@@ -50,7 +50,7 @@ function PeopleGrid({ members, type }) {
               {member.name}
             </h3>
             <p className={isBoard ? 'board-person-position' : undefined}
-              style={!isBoard ? {fontSize:'0.95rem',fontWeight:700,color:'var(--accent-gold-dark)',marginBottom:'0.75rem'} : undefined}>
+              style={!isBoard ? {fontSize:'1rem',fontWeight:750,color:'#163B70',lineHeight:1.55,marginBottom:'0.75rem'} : undefined}>
               {member.position}
             </p>
             {member.workplace && (
