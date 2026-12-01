@@ -389,6 +389,8 @@ jobs:
         run: node tests/RC34StaffPositionNavyTest.mjs
       - name: Verify RC35 manager and staff portrait
         run: node tests/RC35StaffManagerPortraitTest.mjs
+      - name: Verify RC36 complete staff portrait visibility
+        run: node tests/RC36StaffPortraitContainTest.mjs
 
       - name: Verify all 23 subsystem CRUD audit classifications and handbook
         run: |
