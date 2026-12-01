@@ -600,7 +600,7 @@ export default function HomePage() {
 
           <div className="section-title-wrap">
             <span className="section-badge">ผลิตภัณฑ์สินเชื่อ</span>
-            <h2 className="section-title">สินเชื่อเพื่อบุคลากรสาธารณสุข</h2>
+            <h2 className="section-title">ผลิตภัณฑ์เงินกู้ของสหกรณ์</h2>
             <p className="section-subtitle">ตรวจสอบผลิตภัณฑ์เงินกู้ที่สหกรณ์เผยแพร่แล้ว</p>
             <div className="section-line" />
           </div>
