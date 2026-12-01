@@ -71,12 +71,14 @@ export default function LoanCalculator() {
 
     for (let i = 1; i <= n; i++) {
       const interest = balance * r;
-      const principalPaid = monthly - interest;
+      const openingBalance = balance;
+      const principalPaid = Math.min(balance, Math.max(0, monthly - interest));
       balance = Math.max(0, balance - principalPaid);
       totalInterest += interest;
 
-      if (i <= 24 || i === n || i % 12 === 0) {
+      {
         schedule.push({
+          openingBalance,
           month: i,
           payment: monthly,
           principalPaid,
@@ -182,30 +184,20 @@ export default function LoanCalculator() {
                 {Number(principal).toLocaleString()} บาท
               </span>
             </div>
-            <input 
-              type="range"
-              min="10000"
+            <input
+              id="loan-principal-amount"
+              type="number"
+              inputMode="decimal"
+              min="1"
               max={activeProduct.maxLimit}
-              step="5000"
+              step="1"
+              className="form-control"
+              aria-label="กรอกวงเงินกู้เป็นบาท"
               value={principal}
-              onChange={(e) => setPrincipal(Number(e.target.value))}
-              style={{ width: '100%', accentColor: 'var(--primary-600)', height: '6px', cursor: 'pointer' }}
+              onChange={(e) => setPrincipal(e.target.value === '' ? '' : Number(e.target.value))}
+              onBlur={() => setPrincipal(value => Math.min(activeProduct.maxLimit, Math.max(1, Number(value) || 1)))}
             />
-            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
-              {[50000, 100000, 300000, 500000, 1000000, 2000000, 3000000]
-                .filter(a => a <= activeProduct.maxLimit)
-                .map((amt) => (
-                  <button
-                    key={amt}
-                    type="button"
-                    onClick={() => setPrincipal(amt)}
-                    className="btn btn-subtle btn-sm"
-                    style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem' }}
-                  >
-                    {amt >= 1000000 ? `${amt / 1000000}M` : `${amt / 1000}k`}
-                  </button>
-                ))}
-            </div>
+            <small style={{display:'block',marginTop:6,color:'var(--text-muted)'}}>กรอกจำนวนเงินตั้งแต่ 1 ถึง {activeProduct.maxLimit.toLocaleString('th-TH')} บาท</small>
           </div>
 
           {/* Interest Rate */}
@@ -233,30 +225,20 @@ export default function LoanCalculator() {
                 {months} งวด ({(months / 12).toFixed(1)} ปี)
               </span>
             </div>
-            <input 
-              type="range"
-              min="6"
+            <input
+              id="loan-months"
+              type="number"
+              inputMode="numeric"
+              min="1"
               max={activeProduct.maxTerm}
-              step="6"
+              step="1"
+              className="form-control"
+              aria-label="กรอกจำนวนงวดผ่อนชำระ"
               value={months}
-              onChange={(e) => setMonths(Number(e.target.value))}
-              style={{ width: '100%', accentColor: 'var(--accent-teal)', height: '6px', cursor: 'pointer' }}
+              onChange={(e) => setMonths(e.target.value === '' ? '' : Number(e.target.value))}
+              onBlur={() => setMonths(value => Math.min(activeProduct.maxTerm, Math.max(1, Math.trunc(Number(value)) || 1)))}
             />
-            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
-              {[12, 36, 60, 120, 180, 240, 360]
-                .filter(m => m <= activeProduct.maxTerm)
-                .map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setMonths(m)}
-                    className="btn btn-subtle btn-sm"
-                    style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem' }}
-                  >
-                    {m} งวด
-                  </button>
-                ))}
-            </div>
+            <small style={{display:'block',marginTop:6,color:'var(--text-muted)'}}>กรอกจำนวนงวดตั้งแต่ 1 ถึง {activeProduct.maxTerm} งวด</small>
           </div>
 
         </div>
@@ -347,6 +329,7 @@ export default function LoanCalculator() {
               <thead>
                 <tr style={{ background: 'var(--bg-subtle)', color: 'var(--text-main)', borderBottom: '2px solid var(--border-subtle)' }}>
                   <th style={{ padding: '0.6rem', textAlign: 'center' }}>งวดที่</th>
+                  <th style={{ padding: '0.6rem' }}>เงินต้นก่อนชำระ</th>
                   <th style={{ padding: '0.6rem' }}>ยอดผ่อนชำระ</th>
                   <th style={{ padding: '0.6rem' }}>ชำระเงินต้น</th>
                   <th style={{ padding: '0.6rem' }}>ชำระดอกเบี้ย</th>
@@ -357,6 +340,7 @@ export default function LoanCalculator() {
                 {calculation.schedule.map((row) => (
                   <tr key={row.month} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
                     <td style={{ padding: '0.6rem', textAlign: 'center', fontWeight: 600 }}>{row.month}</td>
+                    <td style={{ padding: '0.6rem' }}>{Math.round(row.openingBalance).toLocaleString()}</td>
                     <td style={{ padding: '0.6rem', fontWeight: 600, color: 'var(--primary-600)' }}>{Math.round(row.payment).toLocaleString()}</td>
                     <td style={{ padding: '0.6rem', color: 'var(--accent-teal-dark)' }}>{Math.round(row.principalPaid).toLocaleString()}</td>
                     <td style={{ padding: '0.6rem', color: 'var(--accent-rose)' }}>{Math.round(row.interest).toLocaleString()}</td>
