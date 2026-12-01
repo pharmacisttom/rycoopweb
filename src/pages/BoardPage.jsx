@@ -67,23 +67,23 @@ function PeopleGrid({ members, type }) {
   );
 }
 
-export function PeopleDirectoryPage({ badge, title, subtitle, heading, Icon, members, type, toolbar, children }) {
+export function PeopleDirectoryPage({ badge, title, subtitle, heading, Icon, members, type, toolbar, children, hideIntro = false }) {
   return (
     <div className="section">
       <div className="container">
-        <div className="section-title-wrap">
+        {!hideIntro && <div className="section-title-wrap">
           <span className="section-badge">{badge}</span>
           <h1 className="section-title">{title}</h1>
           <p className="section-subtitle">{subtitle}</p>
           <div className="section-line" />
-        </div>
+        </div>}
 
         {toolbar}
-        <section aria-labelledby="directory-heading">
-          <div className="board-directory-section-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.65rem', marginBottom: '1.5rem' }}>
+        <section aria-labelledby={hideIntro ? undefined : 'directory-heading'} aria-label={hideIntro ? heading : undefined}>
+          {!hideIntro && <div className="board-directory-section-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.65rem', marginBottom: '1.5rem' }}>
             <Icon size={25} color={type === 'board' ? 'var(--primary-600)' : 'var(--accent-teal-dark)'} aria-hidden="true" />
             <h2 id="directory-heading" style={{ fontSize: '1.5rem', color: 'var(--primary-900)' }}>{heading}</h2>
-          </div>
+          </div>}
           <PeopleGrid members={members} type={type} />
         </section>
         {children}
