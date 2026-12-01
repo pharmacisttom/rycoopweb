@@ -18,7 +18,7 @@ function PeopleGrid({ members, type }) {
         return (
           <article
             key={member.id}
-            className={isBoard ? `board-person-card ${isFeaturedLeader ? 'board-person-chair' : ''}` : 'surface-card'}
+            className={isBoard ? `board-person-card ${isFeaturedLeader ? 'board-person-chair' : ''}` : `surface-card staff-person-card ${isFeaturedLeader ? 'staff-person-manager' : ''}`}
             style={!isBoard ? {
               padding: '2rem',
               textAlign: 'center',
@@ -32,12 +32,12 @@ function PeopleGrid({ members, type }) {
               }),
             } : undefined}
           >
-            <div className={isBoard ? 'board-person-portrait' : 'board-staff-avatar'}>
+            <div className={isBoard ? 'board-person-portrait' : 'staff-person-portrait'}>
               <SafeImage
                 src={member.image}
                 alt={`ภาพ ${member.name}`}
                 loading="lazy"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }}
+                style={isBoard ? { width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' } : undefined}
               />
             </div>
             {!isBoard && member.department && (

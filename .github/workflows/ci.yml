@@ -387,6 +387,8 @@ jobs:
         run: node tests/RC33HomeLoanHeadingTest.mjs
       - name: Verify RC34 staff positions use navy
         run: node tests/RC34StaffPositionNavyTest.mjs
+      - name: Verify RC35 manager and staff portrait
+        run: node tests/RC35StaffManagerPortraitTest.mjs
 
       - name: Verify all 23 subsystem CRUD audit classifications and handbook
         run: |

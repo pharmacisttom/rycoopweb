@@ -10,7 +10,7 @@ assert.match(rule,/aspect-ratio:3\s*\/\s*4/);
 assert.match(rule,/transform:scale\(1\.3\)/);
 assert.match(rule,/transform-origin:center bottom/);
 assert.match(rule,/object-fit:cover/);
-assert.match(jsx,/className=\{isBoard \? 'board-person-portrait' : 'board-staff-avatar'\}/);
+assert.match(jsx,/className=\{isBoard \? 'board-person-portrait' : 'staff-person-portrait'\}/,'public committee portrait retains separate class from staff portrait');
 assert.match(jsx,/src=\{member.image\}/);
 assert.match(staff,/hideIntro/);
 assert.match(jsx,/title="คณะกรรมการดำเนินการ ชุดที่ 39"/);
