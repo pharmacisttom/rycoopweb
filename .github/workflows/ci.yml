@@ -381,6 +381,8 @@ jobs:
         run: node tests/BoardTerms38And39AuditTest.mjs
       - name: Validate RC30 public term-39-only portrait presentation
         run: node tests/RC30Board39PublicPresentationTest.mjs
+      - name: Verify RC32 public board portrait framing
+        run: node tests/RC32BoardPortraitFramingTest.mjs
 
       - name: Verify all 23 subsystem CRUD audit classifications and handbook
         run: |
