@@ -20,7 +20,7 @@ for key in ("hero", "quick_services", "statistics", "products", "calculator", "w
 assert "site_settings" in layout and "VERSION_CONFLICT" in controller
 assert "requireFreshStepUpMfa" in controller and "role_slug" in controller
 assert "setLayout(candidate)" in homepage
-assert "เลือกชุดคณะกรรมการ" in board
+assert "เลือกชุดคณะกรรมการ" not in board  # RC30 public tabs removed\nassert "คณะกรรมการดำเนินการ ชุดที่ 39" in board\nassert "BOARD_TERMS.map" in editor  # both terms remain editable in CMS
 assert "group.term" in board and "activeGroups" in board
 assert "copyBoardToTerm" in editor and "uploadPersonPhoto" in editor
 assert "folder:targetSection===" in editor and "'board':'staff'" in editor
