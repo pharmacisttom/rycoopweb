@@ -383,6 +383,8 @@ jobs:
         run: node tests/RC30Board39PublicPresentationTest.mjs
       - name: Verify RC32 public board portrait framing
         run: node tests/RC32BoardPortraitFramingTest.mjs
+      - name: Check RC33 homepage loan heading
+        run: node tests/RC33HomeLoanHeadingTest.mjs
 
       - name: Verify all 23 subsystem CRUD audit classifications and handbook
         run: |
