@@ -6,7 +6,14 @@ import { PeopleDirectoryPage } from './BoardPage';
 
 export default function BoardOfficerPage() {
   const { COOP_INFO, STAFF_MEMBERS, legacyReference } = usePublicInformation();
-  const staff = Array.isArray(STAFF_MEMBERS) ? STAFF_MEMBERS.filter(person => person && !['ผู้จัดการ', 'ผู้จัดการสหกรณ์'].includes(person.position)) : [];
+  const staff = Array.isArray(STAFF_MEMBERS)
+    ? STAFF_MEMBERS.filter(person => person && typeof person === 'object')
+      .map((person, index) => ({ ...person, _originalOrder: index }))
+      .sort((a, b) => {
+        const isManager = (person) => ['ผู้จัดการ', 'ผู้จัดการสหกรณ์'].includes(String(person.position || '').trim());
+        return Number(isManager(b)) - Number(isManager(a)) || a._originalOrder - b._originalOrder;
+      })
+    : [];
   return (
     <PeopleDirectoryPage
       badge="ฝ่ายจัดการ"
