@@ -166,10 +166,10 @@
   height:100%;
   max-width:none;
   max-height:none;
-  object-fit:cover;
+  object-fit:contain;
   object-position:center bottom;
-  transform:scale(1.15);
-  transform-origin:center bottom;
+  transform:none;
+  transform-origin:center center;
 }
 .grid-3 .staff-person-manager{
   border-color:#a8bfd9;
