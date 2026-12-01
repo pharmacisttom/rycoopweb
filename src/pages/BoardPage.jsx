@@ -1,5 +1,5 @@
 import { usePublicInformation } from '../context/PublicContentContext';
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import { Building, Landmark } from 'lucide-react';
 
 import SafeImage from '../components/common/SafeImage';
@@ -18,8 +18,8 @@ function PeopleGrid({ members, type }) {
         return (
           <article
             key={member.id}
-            className={isBoard ? `surface-card board-person-card ${isFeaturedLeader ? 'board-person-chair' : ''}` : 'surface-card'}
-            style={{
+            className={isBoard ? `board-person-card ${isFeaturedLeader ? 'board-person-chair' : ''}` : 'surface-card'}
+            style={!isBoard ? {
               padding: '2rem',
               textAlign: 'center',
               display: 'flex',
@@ -30,49 +30,36 @@ function PeopleGrid({ members, type }) {
                 width: 'min(100%, 380px)',
                 justifySelf: 'center',
               }),
-            }}
+            } : undefined}
           >
-          <div style={{
-            width: '130px',
-            height: '130px',
-            borderRadius: '50%',
-            overflow: 'hidden',
-            border: '4px solid var(--primary-100)',
-            boxShadow: 'var(--shadow-md)',
-            marginBottom: '1.25rem',
-            background: 'var(--bg-subtle)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}>
-            <SafeImage
-              src={member.image}
-              alt={`ภาพ ${member.name}`}
-              loading="lazy"
-              style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center center' }}
-            />
-          </div>
-
-          {(isBoard ? member.term : member.department) && (
-            <span className={`badge ${isBoard ? 'badge-primary' : 'badge-teal'}`} style={{ marginBottom: '0.5rem' }}>
-              {isBoard ? member.term : member.department}
-            </span>
-          )}
-
-          <h3 style={{ fontSize: '1.15rem', color: 'var(--primary-900)', marginBottom: '0.35rem' }}>
-            {member.name}
-          </h3>
-
-          <p style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--accent-gold-dark)', marginBottom: '0.75rem' }}>
-            {member.position}
-          </p>
-
-          {member.workplace && (
-            <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              <Building size={14} aria-hidden="true" />
-              <span>{member.workplace}</span>
+            <div className={isBoard ? 'board-person-portrait' : 'board-staff-avatar'}>
+              <SafeImage
+                src={member.image}
+                alt={`ภาพ ${member.name}`}
+                loading="lazy"
+                style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' }}
+              />
+            </div>
+            {!isBoard && member.department && (
+              <span className="badge badge-teal" style={{ marginBottom: '0.5rem' }}>
+                {member.department}
+              </span>
+            )}
+            <h3 className={isBoard ? 'board-person-name' : undefined}
+              style={!isBoard ? {fontSize:'1.15rem',color:'var(--primary-900)',marginBottom:'0.35rem'} : undefined}>
+              {member.name}
+            </h3>
+            <p className={isBoard ? 'board-person-position' : undefined}
+              style={!isBoard ? {fontSize:'0.95rem',fontWeight:700,color:'var(--accent-gold-dark)',marginBottom:'0.75rem'} : undefined}>
+              {member.position}
             </p>
-          )}
+            {member.workplace && (
+              <p className={isBoard ? 'board-person-workplace' : undefined}
+                style={!isBoard ? {fontSize:'0.82rem',color:'var(--text-muted)',display:'flex',alignItems:'center',gap:'0.35rem'} : undefined}>
+                <Building size={14} aria-hidden="true"/>
+                <span>{member.workplace}</span>
+              </p>
+            )}
           </article>
         );
       })}
@@ -93,7 +80,7 @@ export function PeopleDirectoryPage({ badge, title, subtitle, heading, Icon, mem
 
         {toolbar}
         <section aria-labelledby="directory-heading">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.65rem', marginBottom: '1.5rem' }}>
+          <div className="board-directory-section-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.65rem', marginBottom: '1.5rem' }}>
             <Icon size={25} color={type === 'board' ? 'var(--primary-600)' : 'var(--accent-teal-dark)'} aria-hidden="true" />
             <h2 id="directory-heading" style={{ fontSize: '1.5rem', color: 'var(--primary-900)' }}>{heading}</h2>
           </div>
@@ -110,10 +97,9 @@ export default function BoardPage() {
   const members = Array.isArray(BOARD_MEMBERS) ? BOARD_MEMBERS.filter(person=>person && typeof person === 'object') : [];
   const boardGroups = Array.isArray(legacyReference?.boardGroups) ? legacyReference.boardGroups.filter(Boolean) : [];
   const publishedSources = legacyReference?.sources?.board;
-  const terms = useMemo(() => [...new Set(members.map(person => person.term).filter(Boolean))].sort((a,b) => b.localeCompare(a,'th', {numeric:true})), [members]);
-  const [selectedTerm, setSelectedTerm] = useState('ชุดที่ 39');
-  const activeTerm = terms.includes(selectedTerm) ? selectedTerm : (terms.includes('ชุดที่ 39') ? 'ชุดที่ 39' : terms[0]);
-  const selectedMembers = members.filter(person => (!activeTerm || person.term === activeTerm) && person.status !== 'former');
+  // Public directory is intentionally fixed to term 39; earlier terms stay in CMS.
+  const activeTerm = 'ชุดที่ 39';
+  const selectedMembers = members.filter(person => person.term === activeTerm && person.status !== 'former');
   const formerMembers = members.filter(person => person.term === activeTerm && person.status === 'former');
   const activeGroups = boardGroups.filter(group => {
     if (group.term) return group.term === activeTerm;
@@ -124,20 +110,15 @@ export default function BoardPage() {
   return (
     <PeopleDirectoryPage
       badge="คณะผู้บริหาร"
-      title={activeTerm ? `คณะกรรมการดำเนินงาน ${activeTerm}` : 'คณะกรรมการดำเนินงาน'}
+      title="คณะกรรมการดำเนินการ ชุดที่ 39"
       subtitle={`ทำเนียบคณะกรรมการดำเนินการ ${COOP_INFO.nameTh}`}
-      heading={activeTerm ? `คณะกรรมการดำเนินงาน ${activeTerm}` : 'คณะกรรมการดำเนินงาน'}
+      heading="คณะกรรมการดำเนินการ ชุดที่ 39"
       Icon={Landmark}
       members={selectedMembers}
       type="board"
-      toolbar={<>
-      {terms.length > 0 && <nav aria-label="เลือกชุดคณะกรรมการ" className="board-term-switcher">
-        {terms.map(term=><button type="button" key={term} className={term===activeTerm?'board-term-active':''}
-          aria-pressed={term===activeTerm} onClick={()=>setSelectedTerm(term)}>{term}</button>)}
-      </nav>}
-      {!terms.length && <p className="board-term-empty" role="status">ยังไม่มีรายชื่อคณะกรรมการที่เผยแพร่ผ่านระบบหลังบ้าน</p>}
-      {!!activeTerm && selectedMembers.length === 0 && <p className="board-term-empty" role="status">ยังไม่มีรายชื่อกรรมการที่ดำรงตำแหน่งใน {activeTerm} ที่เผยแพร่</p>}
-      </>}
+      toolbar={selectedMembers.length === 0
+        ? <p className="board-term-empty" role="status">ยังไม่มีรายชื่อกรรมการที่ดำรงตำแหน่งในชุดที่ 39 ที่เผยแพร่</p>
+        : null}
     >
       {typeof publishedSources?.url==='string' && /^https:\/\//i.test(publishedSources.url) && <p style={{margin:'1.5rem 0',color:'var(--text-muted)'}}>แหล่งข้อมูลที่เผยแพร่: <a href={publishedSources.url} target="_blank" rel="noopener noreferrer">เอกสารอ้างอิงสหกรณ์</a>{publishedSources.checkedOn && <> · ตรวจเทียบ {publishedSources.checkedOn}</>}</p>}
       {activeGroups.map(group => (

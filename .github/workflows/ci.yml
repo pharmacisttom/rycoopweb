@@ -379,6 +379,8 @@ jobs:
 
       - name: Verify board terms 38 and 39 seat allocation
         run: node tests/BoardTerms38And39AuditTest.mjs
+      - name: Validate RC30 public term-39-only portrait presentation
+        run: node tests/RC30Board39PublicPresentationTest.mjs
 
       - name: Verify all 23 subsystem CRUD audit classifications and handbook
         run: |
