@@ -297,6 +297,11 @@ jobs:
       - name: Install PHP QR encoder for round-trip tests
         run: composer install --no-dev --no-interaction --prefer-dist --no-progress
 
+      - name: Verify dependency registry metadata for RC30 lock refresh
+        run: |
+          npm view react-router@7.18.7 version dist.integrity --json
+          npm view react-router-dom@7.18.7 version dist.integrity dependencies --json
+
       - name: Install frontend dependencies
         run: npm ci
 
