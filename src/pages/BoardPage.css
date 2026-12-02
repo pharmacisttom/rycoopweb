@@ -189,3 +189,6 @@
   transform:none;
   transform-origin:center center;
 }
+
+/* UI trial: soft gold glow on the chair card only (scoped; easy to revert). */
+.board-org-chart .board-person-chair{box-shadow:0 14px 34px rgba(212,180,97,.38)}
