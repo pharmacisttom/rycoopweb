@@ -1,0 +1,147 @@
+[
+  {
+    "command": "php tests/MediaUrlTest.php",
+    "exit_code": 1,
+    "seconds": 0.41
+  },
+  {
+    "command": "php tests/ActivityGalleryRouteTest.php",
+    "exit_code": 0,
+    "seconds": 0.77
+  },
+  {
+    "command": "php tests/ActivityGalleryDataTest.php",
+    "exit_code": 0,
+    "seconds": 0.41
+  },
+  {
+    "command": "php tests/ActivityFrontendBackendContractTest.php",
+    "exit_code": 0,
+    "seconds": 0.45
+  },
+  {
+    "command": "php tests/SecurityRegressionTest.php",
+    "exit_code": 0,
+    "seconds": 1.09
+  },
+  {
+    "command": "php tests/PublicContentWorkflowTest.php",
+    "exit_code": 0,
+    "seconds": 0.69
+  },
+  {
+    "command": "php tests/RC23StaffPhotoSecurityTest.php",
+    "exit_code": 0,
+    "seconds": 0.44
+  },
+  {
+    "command": "php tests/WorkflowRoutesTest.php",
+    "exit_code": 0,
+    "seconds": 4.97
+  },
+  {
+    "command": "php tests/PermissionBehaviorTest.php",
+    "exit_code": 0,
+    "seconds": 0.5
+  },
+  {
+    "command": "php tests/RequestSecurityTest.php",
+    "exit_code": 0,
+    "seconds": 0.33
+  },
+  {
+    "command": "php tests/GoogleAuthCoreTest.php",
+    "exit_code": 0,
+    "seconds": 0.42
+  },
+  {
+    "command": "php tests/GoogleMfaIdentityMappingRegressionTest.php",
+    "exit_code": 0,
+    "seconds": 0.38
+  },
+  {
+    "command": "php tests/MegaMenuValidationTest.php",
+    "exit_code": 0,
+    "seconds": 0.36
+  },
+  {
+    "command": "php tests/FeatureFlagContractTest.php",
+    "exit_code": 0,
+    "seconds": 0.33
+  },
+  {
+    "command": "php tests/DividendImportTest.php",
+    "exit_code": 0,
+    "seconds": 0.91
+  },
+  {
+    "command": "php tests/MfaWorkflowTest.php",
+    "exit_code": 0,
+    "seconds": 3.64
+  },
+  {
+    "command": "php tests/AuthBoundarySessionTest.php",
+    "exit_code": 0,
+    "seconds": 13.19
+  },
+  {
+    "command": "php tests/SessionMfaStabilityTest.php",
+    "exit_code": 0,
+    "seconds": 4.02
+  },
+  {
+    "command": "php tests/MfaRateLimitTest.php",
+    "exit_code": 0,
+    "seconds": 7.17
+  },
+  {
+    "command": "php tests/QrCodeGeneratorTest.php",
+    "exit_code": 0,
+    "seconds": 0.64
+  },
+  {
+    "command": "php tests/TwoFactorServiceTest.php",
+    "exit_code": 0,
+    "seconds": 3.8
+  },
+  {
+    "command": "php tests/NewsWorkflowTest.php",
+    "exit_code": 0,
+    "seconds": 13.06
+  },
+  {
+    "command": "php tests/StaffRouteDispatchTest.php",
+    "exit_code": 0,
+    "seconds": 1.14
+  },
+  {
+    "command": "php tests/PrOfficerWorkflowTest.php",
+    "exit_code": 0,
+    "seconds": 5.64
+  },
+  {
+    "command": "php tests/NewsGalleryTest.php",
+    "exit_code": 0,
+    "seconds": 9.25
+  },
+  {
+    "command": "php tests/NewsGalleryAccessTest.php",
+    "exit_code": 0,
+    "seconds": 0.53
+  },
+  {
+    "command": "php tests/PasswordWorkflowTest.php",
+    "exit_code": 0,
+    "seconds": 2.53
+  },
+  {
+    "command": "php tests/MigrationRunnerTest.php",
+    "exit_code": 0,
+    "seconds": 1.0
+  },
+  {
+    "command": "php tests/LegacyMemberMigrationTest.php",
+    "exit_code": 0,
+    "seconds": 2.47
+  }
+]

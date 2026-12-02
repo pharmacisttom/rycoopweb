@@ -1,0 +1,17 @@
+[
+  {
+    "group": "php",
+    "count": 242,
+    "failed": []
+  },
+  {
+    "group": "javascript",
+    "count": 77,
+    "failed": []
+  },
+  {
+    "group": "json",
+    "count": 5,
+    "failed": []
+  }
+]

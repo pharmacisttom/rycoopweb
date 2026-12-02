@@ -1,0 +1,152 @@
+[
+  {
+    "command": "node tests/AdminLteIntegrationTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.39
+  },
+  {
+    "command": "node tests/AdminTypographyLegacyRegressionTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.08
+  },
+  {
+    "command": "node tests/AdminHealthRenderRegressionTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.08
+  },
+  {
+    "command": "node tests/QrCodeRoundTripTest.mjs",
+    "exit_code": 0,
+    "seconds": 3.06
+  },
+  {
+    "command": "node tests/AdminLayoutPolishRC02Test.mjs",
+    "exit_code": 0,
+    "seconds": 0.09
+  },
+  {
+    "command": "node tests/PublicContentNullSafetyRC02Test.mjs",
+    "exit_code": 0,
+    "seconds": 0.09
+  },
+  {
+    "command": "node tests/RC23PersonPhotoDraftTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.08
+  },
+  {
+    "command": "node tests/RC23StaffPhotoNavigationContractTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.08
+  },
+  {
+    "command": "node tests/BoardAdminCardLayoutRC02Test.mjs",
+    "exit_code": 0,
+    "seconds": 0.06
+  },
+  {
+    "command": "node tests/SiteChromeVisibilityRC02Test.mjs",
+    "exit_code": 0,
+    "seconds": 0.08
+  },
+  {
+    "command": "node tests/DynamicLayoutFieldsRC02Test.mjs",
+    "exit_code": 0,
+    "seconds": 0.08
+  },
+  {
+    "command": "node tests/AdminVisualConsistencyRC03Test.mjs",
+    "exit_code": 0,
+    "seconds": 0.12
+  },
+  {
+    "command": "node tests/BoardTerms38And39AuditTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.12
+  },
+  {
+    "command": "node tests/RC30Board39PublicPresentationTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.08
+  },
+  {
+    "command": "node tests/RC32BoardPortraitFramingTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.06
+  },
+  {
+    "command": "node tests/RC33HomeLoanHeadingTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.09
+  },
+  {
+    "command": "node tests/RC34StaffPositionNavyTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.08
+  },
+  {
+    "command": "node tests/RC35StaffManagerPortraitTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.06
+  },
+  {
+    "command": "node tests/RC36StaffPortraitContainTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.11
+  },
+  {
+    "command": "node tests/RC37BoardHeadingsHiddenTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.08
+  },
+  {
+    "command": "node tests/AdminCrudAuditCoverageContractTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.09
+  },
+  {
+    "command": "node tests/AdminUserManualRC03Test.mjs",
+    "exit_code": 0,
+    "seconds": 0.12
+  },
+  {
+    "command": "node tests/CookieModalSweetAlert2ContractTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.09
+  },
+  {
+    "command": "node tests/MegaMenuSourceContractTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.11
+  },
+  {
+    "command": "node tests/AdminSidebarIconContractTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.09
+  },
+  {
+    "command": "node tests/RC28NewsReaderResponsiveContractTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.08
+  },
+  {
+    "command": "node tests/RC29LoanDocumentPreparationContractTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.11
+  },
+  {
+    "command": "node tests/RC31StaffLoanUxContractTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.08
+  },
+  {
+    "command": "node tests/AdminGlassColorRC21SourceContract.mjs",
+    "exit_code": 0,
+    "seconds": 0.08
+  },
+  {
+    "command": "node tests/BrandingTest.mjs",
+    "exit_code": 0,
+    "seconds": 0.11
+  }
+]

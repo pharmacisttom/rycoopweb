@@ -1,0 +1,24 @@
+PASS: /app/board 1440x900; expected heading, 15 board / staff data, chair contain/none, no overflow/errors/404, remaining portraits unchanged
+PASS: /app/board_committee 1440x900; expected heading, 15 board / staff data, chair contain/none, no overflow/errors/404, remaining portraits unchanged
+PASS: /app/board_officer 1440x900; expected heading, 15 board / staff data, chair contain/none, no overflow/errors/404, remaining portraits unchanged
+PASS: /app/board 1920x1080; expected heading, 15 board / staff data, chair contain/none, no overflow/errors/404, remaining portraits unchanged
+PASS: /app/board_committee 1920x1080; expected heading, 15 board / staff data, chair contain/none, no overflow/errors/404, remaining portraits unchanged
+PASS: /app/board_officer 1920x1080; expected heading, 15 board / staff data, chair contain/none, no overflow/errors/404, remaining portraits unchanged
+AssertionError [ERR_ASSERTION]: unchanged normalized complete card pixels /app/board 768 member 1
++ actual - expected
+
++ '4e44c093c0609f8f29ad4b849e6f8df1b86797f98e8e58dfec1819010720a85c'
+- 'a0830890b76e49a3abfaab060c64e1b23489c405e453a11f26b6d30ed9639a09'
+
+    at file:///D:/rycoopweb/outputs/rc38-release-20261202/rc38-visual-uat.mjs:129:293
+AssertionError [ERR_ASSERTION]: unchanged normalized complete card pixels /app/board_committee 768 member 1
++ actual - expected
+
++ '4e44c093c0609f8f29ad4b849e6f8df1b86797f98e8e58dfec1819010720a85c'
+- 'a0830890b76e49a3abfaab060c64e1b23489c405e453a11f26b6d30ed9639a09'
+
+    at file:///D:/rycoopweb/outputs/rc38-release-20261202/rc38-visual-uat.mjs:129:293
+PASS: /app/board_officer 768x1024; expected heading, 15 board / staff data, chair contain/none, no overflow/errors/404, remaining portraits unchanged
+PASS: /app/board 390x844; expected heading, 15 board / staff data, chair contain/none, no overflow/errors/404, remaining portraits unchanged
+PASS: /app/board_committee 390x844; expected heading, 15 board / staff data, chair contain/none, no overflow/errors/404, remaining portraits unchanged
+PASS: /app/board_officer 390x844; expected heading, 15 board / staff data, chair contain/none, no overflow/errors/404, remaining portraits unchanged

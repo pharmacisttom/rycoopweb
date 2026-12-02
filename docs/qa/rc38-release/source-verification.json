@@ -1,0 +1,31 @@
+{
+  "candidate_sha": "b8a9b59575a88371cc0f384ca0c3bf213dcf5509",
+  "baseline_sha": "13c8a9e2ed026e5221d5073c4f901948e856e302",
+  "changed_files": [
+    ".github/workflows/ci.yml",
+    "src/pages/BoardPage.css",
+    "src/pages/BoardPage.jsx",
+    "tests/RC37BoardHeadingsHiddenTest.mjs"
+  ],
+  "exactly_four_files": true,
+  "baseline_source_sha256": {
+    "src/pages/BoardPage.jsx": "986275d6019b674795aa2da94273024b48abd6fd5dea6b34d6d30978468d0945",
+    "src/pages/BoardPage.css": "52940878e5479c453bf22b0c3abab04e315c3e34ec3735f2f7dea5de4f4525aa"
+  },
+  "shared_board_page_routes": [
+    "/board",
+    "/board_committee"
+  ],
+  "chair_rule_specificity": [
+    0,
+    3,
+    1
+  ],
+  "base_rule_specificity": [
+    0,
+    2,
+    1
+  ],
+  "backend_database_original_images_changed": false,
+  "active_production_release_verified": false
+}

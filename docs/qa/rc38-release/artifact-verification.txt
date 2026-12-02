@@ -1,0 +1,1 @@
+PASS: archive SHA256 and every built frontend entry verified. Python scripts parsed. Deployment prohibited; production parity unverified.

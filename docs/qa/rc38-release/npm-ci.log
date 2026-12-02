@@ -1,0 +1,13 @@
+npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
+
+> rayongcoop-react@1.0.0 postinstall
+> node scripts/build-adminlte-scoped.mjs
+
+PASS: scoped 4008 AdminLTE CSS selectors into D:\rycoopweb\outputs\rc38-release-20261202\source\node_modules\admin-lte\dist\css\adminlte.rycoop.css
+
+added 154 packages, and audited 155 packages in 24s
+
+28 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
