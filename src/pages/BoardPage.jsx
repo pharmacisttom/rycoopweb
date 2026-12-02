@@ -110,6 +110,7 @@ export default function BoardPage() {
   return (
     <PeopleDirectoryPage
       badge="คณะผู้บริหาร"
+      hideIntro
       title="คณะกรรมการดำเนินการ ชุดที่ 39"
       subtitle={`ทำเนียบคณะกรรมการดำเนินการ ${COOP_INFO.nameTh}`}
       heading="คณะกรรมการดำเนินการ ชุดที่ 39"
