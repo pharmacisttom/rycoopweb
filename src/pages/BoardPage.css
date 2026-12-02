@@ -181,3 +181,11 @@
   .grid-3 .staff-person-card{width:min(100%,390px);justify-self:center}
   .grid-3 .staff-person-portrait{width:min(100%,245px)}
 }
+
+/* RC38: preserve the complete chair portrait without altering other cards. */
+.board-org-chart .board-person-chair .board-person-portrait img{
+  object-fit:contain;
+  object-position:center center;
+  transform:none;
+  transform-origin:center center;
+}
