@@ -37,7 +37,7 @@ function PeopleGrid({ members, type }) {
                 src={member.image}
                 alt={`ภาพ ${member.name}`}
                 loading="lazy"
-                style={isBoard ? { width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' } : undefined}
+                style={isBoard && !isFeaturedLeader ? { width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' } : undefined}
               />
             </div>
             {!isBoard && member.department && (
@@ -78,8 +78,14 @@ export function PeopleDirectoryPage({ badge, title, subtitle, heading, Icon, mem
           <div className="section-line" />
         </div>}
 
+        {hideIntro && type === 'board' && (
+          <div className="section-title-wrap">
+            <h1 id="board-directory-title" className="section-title">{title}</h1>
+            <div className="section-line" />
+          </div>
+        )}
         {toolbar}
-        <section aria-labelledby={hideIntro ? undefined : 'directory-heading'} aria-label={hideIntro ? heading : undefined}>
+        <section aria-labelledby={hideIntro ? (type === 'board' ? 'board-directory-title' : undefined) : 'directory-heading'} aria-label={hideIntro && type !== 'board' ? heading : undefined}>
           {!hideIntro && <div className="board-directory-section-heading" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.65rem', marginBottom: '1.5rem' }}>
             <Icon size={25} color={type === 'board' ? 'var(--primary-600)' : 'var(--accent-teal-dark)'} aria-hidden="true" />
             <h2 id="directory-heading" style={{ fontSize: '1.5rem', color: 'var(--primary-900)' }}>{heading}</h2>
