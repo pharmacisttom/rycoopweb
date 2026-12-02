@@ -182,9 +182,9 @@
   .grid-3 .staff-person-portrait{width:min(100%,245px)}
 }
 
-/* RC38: preserve the complete chair portrait without altering other cards. */
+/* RC38A: chair portrait fills the frame (source parity with production hotfix rc38a-chair-portrait.css). */
 .board-org-chart .board-person-chair .board-person-portrait img{
-  object-fit:contain;
+  object-fit:cover;
   object-position:center center;
   transform:none;
   transform-origin:center center;

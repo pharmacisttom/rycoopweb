@@ -14,10 +14,10 @@ assert.match(src,/aria-labelledby=\{hideIntro \? \(type === 'board' \? 'board-di
 assert.match(src,/style=\{isBoard && !isFeaturedLeader \?/);
 const rule=css.match(/\.board-org-chart \.board-person-chair \.board-person-portrait img\s*\{([^}]+)\}/)?.[1];
 assert.ok(rule);
-assert.match(rule,/object-fit:contain/);
+assert.match(rule,/object-fit:cover/);
 assert.match(rule,/object-position:center center/);
 assert.match(rule,/transform:none/);
-assert.doesNotMatch(rule,/object-fit:cover|scale\(/);
+assert.doesNotMatch(rule,/object-fit:contain|scale\(/);
 assert.match(component,/members=\{selectedMembers\}/);
 assert.match(component,/type="board"/);
 assert.match(component,/const activeTerm = 'ชุดที่ 39'/);
