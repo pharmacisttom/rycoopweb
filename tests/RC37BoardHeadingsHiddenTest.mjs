@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const src=readFileSync('src/pages/BoardPage.jsx','utf8');
+const component=src.slice(src.indexOf('export default function BoardPage()'));
+assert.match(component,/<PeopleDirectoryPage[\s\S]*?badge="คณะผู้บริหาร"\s+hideIntro/,'public board header block should be hidden');
+assert.match(src,/\{!hideIntro && <div className="section-title-wrap">/,'intro title and subtitle hidden');
+assert.match(src,/\{!hideIntro && <div className="board-directory-section-heading"/,'duplicated section heading hidden');
+assert.match(component,/members=\{selectedMembers\}/,'committee portraits must remain');
+assert.match(component,/type="board"/,'committee card styling unchanged');
+assert.match(component,/const activeTerm = 'ชุดที่ 39'/,'published term filtering unchanged');
+assert.match(src,/aria-label=\{hideIntro \? heading : undefined\}/,'accessible section name retained');
+console.log('RC37_BOARD_HEADINGS_HIDDEN=PASS');
