@@ -25,7 +25,7 @@ export default function BoardOfficerPage() {
       members={staff}
       type="staff"
     >
-      <p style={{ marginTop: '1.5rem' }}>ข้อมูลอ้างอิงจาก <a href={legacyReference.sources.staff.url}>เว็บไซต์เดิมของสหกรณ์</a> ตรวจเทียบ {legacyReference.sources.staff.checkedOn}</p>
+      <p className="board-source-note">ข้อมูลอ้างอิงจาก <a href={legacyReference.sources.staff.url}>เว็บไซต์เดิมของสหกรณ์</a> ตรวจเทียบ {legacyReference.sources.staff.checkedOn}</p>
     </PeopleDirectoryPage>
   );
 }

@@ -5,20 +5,35 @@ import { Building, Landmark } from 'lucide-react';
 import SafeImage from '../components/common/SafeImage';
 import './BoardPage.css';
 
+// Public display wording only; the stored CMS position is not changed.
+function publicPosition(position) {
+  return String(position || '')
+    .replace('รองประธานสหกรณ์', 'รองประธาน')
+    .replace(/กรรมการและ(?=เลขานุการ|เหรัญญิก)/, '');
+}
+
+// Staff photos come in two proportions; mark the shorter ones so CSS can frame the head.
+function markPhotoShape(event) {
+  const { naturalWidth, naturalHeight } = event.currentTarget;
+  event.currentTarget.dataset.shape = naturalWidth / naturalHeight > 0.7 ? 'short' : 'tall';
+}
+
 function PeopleGrid({ members, type }) {
   const isBoard = type === 'board';
 
   return (
-    <div className={isBoard ? 'board-org-chart' : 'grid-3'}>
+    <div className={isBoard ? 'board-org-chart' : 'grid-3 staff-directory'}>
       {members.map((member) => {
         const isFeaturedLeader =
           (isBoard && member.position === 'ประธานกรรมการ') ||
           (!isBoard && ['ผู้จัดการ', 'ผู้จัดการสหกรณ์'].includes(member.position));
 
+        const isOfficer = isBoard && /^รองประธาน|เลขานุการ|เหรัญญิก/.test(member.position || '');
+
         return (
           <article
             key={member.id}
-            className={isBoard ? `board-person-card ${isFeaturedLeader ? 'board-person-chair' : ''}` : `surface-card staff-person-card ${isFeaturedLeader ? 'staff-person-manager' : ''}`}
+            className={isBoard ? `board-person-card ${isFeaturedLeader ? 'board-person-chair' : ''} ${isOfficer ? 'board-person-officer' : ''}` : `surface-card staff-person-card ${isFeaturedLeader ? 'staff-person-manager' : ''}`}
             style={!isBoard ? {
               padding: '2rem',
               textAlign: 'center',
@@ -37,7 +52,7 @@ function PeopleGrid({ members, type }) {
                 src={member.image}
                 alt={`ภาพ ${member.name}`}
                 loading="lazy"
-                style={isBoard && !isFeaturedLeader ? { width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top' } : undefined}
+                onLoad={isBoard ? undefined : markPhotoShape}
               />
             </div>
             {!isBoard && member.department && (
@@ -51,7 +66,7 @@ function PeopleGrid({ members, type }) {
             </h3>
             <p className={isBoard ? 'board-person-position' : undefined}
               style={!isBoard ? {fontSize:'1rem',fontWeight:750,color:'#163B70',lineHeight:1.55,marginBottom:'0.75rem'} : undefined}>
-              {member.position}
+              {isBoard ? publicPosition(member.position) : member.position}
             </p>
             {member.workplace && (
               <p className={isBoard ? 'board-person-workplace' : undefined}
@@ -127,7 +142,7 @@ export default function BoardPage() {
         ? <p className="board-term-empty" role="status">ยังไม่มีรายชื่อกรรมการที่ดำรงตำแหน่งในชุดที่ 39 ที่เผยแพร่</p>
         : null}
     >
-      {typeof publishedSources?.url==='string' && /^https:\/\//i.test(publishedSources.url) && <p style={{margin:'1.5rem 0',color:'var(--text-muted)'}}>แหล่งข้อมูลที่เผยแพร่: <a href={publishedSources.url} target="_blank" rel="noopener noreferrer">เอกสารอ้างอิงสหกรณ์</a>{publishedSources.checkedOn && <> · ตรวจเทียบ {publishedSources.checkedOn}</>}</p>}
+      {typeof publishedSources?.url==='string' && /^https:\/\//i.test(publishedSources.url) && <p className="board-source-note">แหล่งข้อมูลที่เผยแพร่: <a href={publishedSources.url} target="_blank" rel="noopener noreferrer">เอกสารอ้างอิงสหกรณ์</a>{publishedSources.checkedOn && <> · ตรวจเทียบ {publishedSources.checkedOn}</>}</p>}
       {activeGroups.map(group => (
         <section key={group.title} className="surface-card" style={{ padding: '1.5rem', marginBottom: '1rem' }}>
           <h2>{group.title}</h2>
@@ -135,7 +150,7 @@ export default function BoardPage() {
             const person=selectedMembers.find(member=>member.id===Number(id));
             return <article key={id} className="board-subcommittee-person">
               <div className="board-subcommittee-photo"><SafeImage src={person?.image} alt={`ภาพ ${person?.name||''}`} loading="lazy"/></div>
-              <div><strong>{person?.name}</strong><span>{position}</span></div>
+              <div><strong>{person?.name}</strong><span>{publicPosition(position)}</span></div>
             </article>;
           })}</div>
         </section>
@@ -143,7 +158,7 @@ export default function BoardPage() {
       {formerMembers.length > 0 && (
         <section className="surface-card" style={{padding:'1.5rem',marginBottom:'1rem'}}>
           <h2>ทำเนียบกรรมการพ้นตำแหน่ง {activeTerm}</h2>
-          <div className="board-subcommittee-grid">{formerMembers.map(person=><article key={person.id} className="board-subcommittee-person"><div className="board-subcommittee-photo"><SafeImage src={person.image} alt={`ภาพ ${person.name}`} loading="lazy"/></div><div><strong>{person.name}</strong><span>{person.position} · พ้นตำแหน่ง</span></div></article>)}</div>
+          <div className="board-subcommittee-grid">{formerMembers.map(person=><article key={person.id} className="board-subcommittee-person"><div className="board-subcommittee-photo"><SafeImage src={person.image} alt={`ภาพ ${person.name}`} loading="lazy"/></div><div><strong>{person.name}</strong><span>{publicPosition(person.position)} · พ้นตำแหน่ง</span></div></article>)}</div>
         </section>
       )}
       {[["ที่ปรึกษาสหกรณ์", legacyReference?.advisors || []], ["คณะผู้ตรวจสอบกิจการสหกรณ์", legacyReference?.auditors || []]].map(([title, people]) => (

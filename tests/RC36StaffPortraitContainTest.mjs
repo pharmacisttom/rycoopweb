@@ -15,3 +15,5 @@ assert.match(jsx,/className=\{isBoard \? 'board-person-portrait' : 'staff-person
 assert.match(staff,/isManager\(b\)/,'manager remains featured');
 assert.match(jsx,/color:'#163B70'/,'staff positions remain deep navy');
 console.log('RC36_STAFF_PORTRAIT_CONTAIN=PASS');
+// UI refresh supersedes the uncropped frame above: the public staff directory now uses circles.
+assert.match(readFileSync('src/pages/BoardPage.css','utf8'),/staff-directory .staff-person-portrait{[^}]*border-radius:50%/);

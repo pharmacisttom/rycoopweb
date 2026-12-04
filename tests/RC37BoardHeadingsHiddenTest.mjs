@@ -11,7 +11,8 @@ assert.match(src,/\{!hideIntro && <div className="board-directory-section-headin
 assert.match(src,/\{hideIntro && type === 'board' && \([\s\S]*?<h1 id="board-directory-title" className="section-title">\{title\}<\/h1>/);
 assert.equal((src.match(/id="board-directory-title"/g)||[]).length,1);
 assert.match(src,/aria-labelledby=\{hideIntro \? \(type === 'board' \? 'board-directory-title' : undefined\)/);
-assert.match(src,/style=\{isBoard && !isFeaturedLeader \?/);
+// UI refresh: portrait framing lives in CSS as circles (supersedes the inline member style).
+assert.match(css,/\.board-org-chart \.board-person-portrait\{[^}]*aspect-ratio:1 \/ 1[^}]*border-radius:50%/);
 const rule=css.match(/\.board-org-chart \.board-person-chair \.board-person-portrait img\s*\{([^}]+)\}/)?.[1];
 assert.ok(rule);
 assert.match(rule,/object-fit:cover/);
