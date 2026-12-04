@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { CheckCircle2, AlertTriangle, AlertCircle, Info, X, ShieldAlert } from 'lucide-react';
+import { showConfirm, showDeleteConfirm, showToast as swalToast } from '../utils/swal';
 
 const ToastContext = createContext(null);
 
@@ -15,44 +16,43 @@ export function ToastProvider({ children }) {
 
   const showToast = useCallback(({ type = 'info', title = '', message = '', duration = 4000 }) => {
     const id = Date.now() + Math.random().toString(36).substring(2, 7);
-    const newToast = { id, type, title, message, duration };
-
-    setToasts((prev) => [...prev.slice(-4), newToast]); // keep at most 5 toasts
-
-    if (duration > 0) {
-      setTimeout(() => {
-        removeToast(id);
-      }, duration);
+    // React routes use the bundled SweetAlert2 integration, not the legacy
+    // public/assets/js/swal-config.js script (which is not loaded by Vite).
+    // Preserve a local fallback if SweetAlert2 cannot open for any reason.
+    try {
+      void swalToast([title, message].filter(Boolean).join(' — '), type, duration);
+    } catch {
+      setToasts((prev) => [...prev.slice(-4), { id, type, title, message, duration }]);
+      if (duration > 0) {
+        setTimeout(() => removeToast(id), duration);
+      }
     }
     return id;
   }, [removeToast]);
 
   // Shortcut helpers
   const toast = {
-    success: (message, title = 'สำเร็จ') => showToast({ type: 'success', title, message }),
-    error: (message, title = 'ข้อผิดพลาด') => showToast({ type: 'error', title, message }),
-    warning: (message, title = 'แจ้งเตือน') => showToast({ type: 'warning', title, message }),
-    info: (message, title = 'ข้อมูล') => showToast({ type: 'info', title, message }),
+    success: (message, title = 'เธชเธณเน€เธฃเนเธ') => showToast({ type: 'success', title, message }),
+    error: (message, title = 'เธเนเธญเธเธดเธ”เธเธฅเธฒเธ”') => showToast({ type: 'error', title, message }),
+    warning: (message, title = 'เนเธเนเธเน€เธ•เธทเธญเธ') => showToast({ type: 'warning', title, message }),
+    info: (message, title = 'เธเนเธญเธกเธนเธฅ') => showToast({ type: 'info', title, message }),
   };
 
-  // Accessible Confirm Dialog returning Promise<boolean>
-  const confirmDialog = useCallback(({
-    title = 'ยืนยันการทำรายการ',
-    message = 'ท่านต้องการดำเนินการต่อหรือไม่?',
-    confirmText = 'ยืนยัน',
-    cancelText = 'ยกเลิก',
+  // Standardized SweetAlert2 Confirm Dialog returning Promise<boolean>
+  const confirmDialog = useCallback(async ({
+    title = 'เธขเธทเธเธขเธฑเธเธเธฒเธฃเธ—เธณเธฃเธฒเธขเธเธฒเธฃ',
+    message = 'เธ—เนเธฒเธเธ•เนเธญเธเธเธฒเธฃเธ”เธณเน€เธเธดเธเธเธฒเธฃเธ•เนเธญเธซเธฃเธทเธญเนเธกเน?',
+    confirmText = 'เธขเธทเธเธขเธฑเธ',
+    cancelText = 'เธขเธเน€เธฅเธดเธ',
     type = 'danger' // 'danger' | 'primary' | 'warning'
   }) => {
-    return new Promise((resolve) => {
-      confirmResolveRef.current = resolve;
-      setConfirmState({
-        isOpen: true,
-        title,
-        message,
-        confirmText,
-        cancelText,
-        type
-      });
+    if (type === 'danger') {
+      return showDeleteConfirm(title, message, { confirmText, cancelButtonText: cancelText });
+    }
+    return showConfirm(title, message, {
+      confirmText,
+      cancelButtonText: cancelText,
+      icon: type === 'warning' ? 'warning' : 'question'
     });
   }, []);
 
@@ -84,7 +84,7 @@ export function ToastProvider({ children }) {
         className="toast-container"
         aria-live="polite"
         role="region"
-        aria-label="การแจ้งเตือนระบบ"
+        aria-label="เธเธฒเธฃเนเธเนเธเน€เธ•เธทเธญเธเธฃเธฐเธเธ"
         style={{
           position: 'fixed',
           top: '1.25rem',
@@ -166,7 +166,7 @@ export function ToastProvider({ children }) {
               <button
                 type="button"
                 onClick={() => removeToast(t.id)}
-                aria-label="ปิดการแจ้งเตือน"
+                aria-label="เธเธดเธ”เธเธฒเธฃเนเธเนเธเน€เธ•เธทเธญเธ"
                 style={{
                   background: 'none',
                   border: 'none',

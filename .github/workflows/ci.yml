@@ -117,13 +117,18 @@ jobs:
       - name: Run isolated workflow checks
         run: |
           php tests/PublicContentWorkflowTest.php
+          php tests/RC23StaffPhotoSecurityTest.php
           php tests/WorkflowRoutesTest.php
           php tests/PermissionBehaviorTest.php
           php tests/RequestSecurityTest.php
           php tests/GoogleAuthCoreTest.php
+          php tests/GoogleMfaIdentityMappingRegressionTest.php
+          php tests/MegaMenuValidationTest.php
           php tests/FeatureFlagContractTest.php
           php tests/DividendImportTest.php
           php tests/MfaWorkflowTest.php
+          php tests/AuthBoundarySessionTest.php
+          php tests/SessionMfaStabilityTest.php
           php tests/MfaRateLimitTest.php
           php tests/QrCodeGeneratorTest.php
           php tests/TwoFactorServiceTest.php
@@ -131,6 +136,7 @@ jobs:
           php tests/StaffRouteDispatchTest.php
           php tests/PrOfficerWorkflowTest.php
           php tests/NewsGalleryTest.php
+          php tests/NewsGalleryAccessTest.php
           php tests/PasswordWorkflowTest.php
           php tests/MigrationRunnerTest.php
           php tests/LegacyMemberMigrationTest.php
@@ -140,6 +146,9 @@ jobs:
 
       - name: Syntax-check TEST-only Admin RC06 deployment
         run: bash -n scripts/deploy-test-admin-rc06.sh
+
+      - name: Syntax-check guarded layout / board TEST deployment
+        run: bash -n scripts/deploy-test-layout-board-rc01.sh
 
       - name: Syntax-check read-only production frontend inventory
         run: bash -n scripts/inventory-production-frontend-readonly.sh
@@ -183,10 +192,44 @@ jobs:
           php bin/console db:seed
           php bin/console db:seed
 
+      - name: Real MySQL 8 homepage layout and navigation publication contract
+        env:
+          CRUD_DISPOSABLE_MYSQL: "1"
+        run: php tests/LayoutNavigationMySqlTest.php
+
+      - name: Verify nested Dynamic Layout on disposable MySQL 8
+        env:
+          CRUD_DISPOSABLE_MYSQL: "1"
+        run: php tests/DynamicLayoutMySqlTest.php
+
+      - name: Verify site navigation/footer visibility on disposable MySQL 8
+        env:
+          CRUD_DISPOSABLE_MYSQL: "1"
+        run: php tests/SiteChromeVisibilityMySqlTest.php
+
       - name: Real MySQL 8 admin CRUD and concurrency
         env:
           CRUD_DISPOSABLE_MYSQL: "1"
         run: php tests/AdminCrudMySqlTest.php
+
+      - name: Generate full registered Admin API CRUD inventory (source-level only)
+        run: |
+          php scripts/export-admin-crud-coverage.php
+          test -s docs/audit/ADMIN_CRUD_COVERAGE_MATRIX.md
+          grep -Fq '/api/admin/media' docs/audit/ADMIN_CRUD_COVERAGE_MATRIX.md
+
+      - name: Upload registered API CRUD coverage for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-crud-source-coverage-php-${{ matrix.php }}
+          path: docs/audit/ADMIN_CRUD_COVERAGE_MATRIX.md
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Mega Menu real MySQL draft, CRUD, publish, audit and rollback
+        env:
+          CRUD_DISPOSABLE_MYSQL: "1"
+        run: php tests/MegaMenuMySqlTest.php
 
       - name: Real MySQL 8 legacy member migration and rollback
         env:
@@ -272,8 +315,38 @@ jobs:
       - name: Check public reference content
         run: node tests/PublicContentReferenceTest.mjs
 
-      - name: Reject moderate, high or critical npm advisories
-        run: npm audit --audit-level=moderate
+      - name: Reject moderate, high or critical production dependency advisories
+        run: npm audit --omit=dev --audit-level=moderate
+
+      - name: Audit all dependencies and enforce restricted TEST-only build-tool exception
+        shell: bash
+        env:
+          CI_BASE_REF: ${{ github.base_ref }}
+          CI_HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          # Capture the full, non-zero audit and do not hide unexpected command errors.
+          set +e
+          npm audit --json > /tmp/rycoop-npm-audit.json
+          audit_status=$?
+          set -e
+          if [ "$audit_status" -gt 1 ]; then
+            echo "npm audit failed with an unexpected command error: $audit_status"
+            exit "$audit_status"
+          fi
+          if [ "$audit_status" -eq 0 ]; then
+            echo "PASS: full npm audit clean"
+          else
+            # Explicit TEST-only advisory exception for the two reviewed RC01/RC02 draft PRs.
+            # Never applies to branch pushes or a Production/main candidate.
+            if [[ "$GITHUB_EVENT_NAME" != "pull_request" ]] ||
+               ! { [[ "$CI_BASE_REF" == "Test" && "$CI_HEAD_REF" == "feature/admin-layout-manager-rc01" ]] ||
+                   [[ "$CI_BASE_REF" == "feature/admin-layout-manager-rc01" && "$CI_HEAD_REF" == "feature/dynamic-layout-gallery-rc02" ]]; }; then
+              echo "STOP: unpatched npm advisory cannot be waived on branch pushes or production candidates"
+              exit 1
+            fi
+            node scripts/check-test-only-npm-advisory-exception.mjs /tmp/rycoop-npm-audit.json
+          fi
 
       - name: Test frontend workflow contracts
         run: |
@@ -281,8 +354,72 @@ jobs:
           node tests/AdminUIComponentsTest.mjs
           node tests/MfaUiRedesignTest.mjs
 
+      - name: Verify admin responsive CSS RC02 contracts
+        run: node tests/AdminLayoutPolishRC02Test.mjs
+
+      - name: Verify Public Content null and revision safety RC02
+        run: node tests/PublicContentNullSafetyRC02Test.mjs
+
+      - name: Verify RC23 staff portrait draft and navigation isolation
+        run: |
+          node tests/RC23PersonPhotoDraftTest.mjs
+          node tests/RC23StaffPhotoNavigationContractTest.mjs
+
+      - name: Verify board admin responsive card layout RC02
+        run: node tests/BoardAdminCardLayoutRC02Test.mjs
+
+      - name: Verify published site chrome visibility RC02
+        run: node tests/SiteChromeVisibilityRC02Test.mjs
+
+      - name: Verify Dynamic Layout field contrast RC02
+        run: node tests/DynamicLayoutFieldsRC02Test.mjs
+
+      - name: Verify Admin visual consistency and section color controls RC03
+        run: node tests/AdminVisualConsistencyRC03Test.mjs
+
+      - name: Verify board terms 38 and 39 seat allocation
+        run: node tests/BoardTerms38And39AuditTest.mjs
+      - name: Validate RC30 public term-39-only portrait presentation
+        run: node tests/RC30Board39PublicPresentationTest.mjs
+      - name: Verify RC32 public board portrait framing
+        run: node tests/RC32BoardPortraitFramingTest.mjs
+      - name: Check RC33 homepage loan heading
+        run: node tests/RC33HomeLoanHeadingTest.mjs
+      - name: Verify RC34 staff positions use navy
+        run: node tests/RC34StaffPositionNavyTest.mjs
+      - name: Verify RC35 manager and staff portrait
+        run: node tests/RC35StaffManagerPortraitTest.mjs
+      - name: Verify RC36 complete staff portrait visibility
+        run: node tests/RC36StaffPortraitContainTest.mjs
+      - name: Verify RC38 single board heading and chair portrait
+        run: node tests/RC37BoardHeadingsHiddenTest.mjs
+
+      - name: Verify all 23 subsystem CRUD audit classifications and handbook
+        run: |
+          node tests/AdminCrudAuditCoverageContractTest.mjs
+          node tests/AdminUserManualRC03Test.mjs
+
+      - name: Verify staff manual sidebar and route RC03
+        run: node tests/AdminUserManualRC03Test.mjs
+
       - name: Build frontend
         run: npm run build
+
+      - name: Verify cookie modal and SweetAlert2 integration
+        run: node tests/CookieModalSweetAlert2ContractTest.mjs
+
+      - name: Verify Mega Menu CRUD and e-Service hold contracts
+        run: node tests/MegaMenuSourceContractTest.mjs
+
+      - name: Verify Admin Lucide icon accessibility and sidebar coverage
+        run: |
+          node tests/AdminSidebarIconContractTest.mjs
+          node tests/RC28NewsReaderResponsiveContractTest.mjs
+          node tests/RC29LoanDocumentPreparationContractTest.mjs
+          node tests/RC31StaffLoanUxContractTest.mjs
+
+      - name: Verify RC21 Glass Admin design scope and accessibility
+        run: node tests/AdminGlassColorRC21SourceContract.mjs
 
       - name: Verify official branding build
         run: node tests/BrandingTest.mjs
@@ -318,8 +455,12 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           sudo apt-get install -y fonts-noto-core
+      - name: Verify visible cookie consent and SweetAlert2 in Chromium
+        run: node tests/CookieSweetAlertBrowserTest.mjs
       - name: Verify admin UI and critical action contracts
         run: node tests/AdminUIBrowserTest.mjs
+      - name: Verify staff portrait CRUD and section isolation in Chromium
+        run: node tests/RC23StaffPhotoBrowserTest.mjs
       - name: Set up PHP for real staff-session integration
         uses: shivammathur/setup-php@v2
         with:
