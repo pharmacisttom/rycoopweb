@@ -297,7 +297,7 @@ export default function HomePage() {
               <div className="hero-portrait-frame">
                 <img
                   src={heroPortrait}
-                  alt="นางสาวอุษา อิศรางกูร ณ อยุธยา ประธานกรรมการสหกรณ์"
+                  alt="นางสาวอุษา อิศรางกูร ณ อยุธยา ประธานกรรมการ"
                   width="294"
                   height="394"
                   fetchPriority="high"
@@ -305,7 +305,7 @@ export default function HomePage() {
               </div>
               <figcaption className="hero-portrait-caption">
                 <strong>นางสาวอุษา อิศรางกูร ณ อยุธยา</strong>
-                <span>ประธานกรรมการสหกรณ์</span>
+                <span>ประธานกรรมการ</span>
               </figcaption>
             </figure>
 

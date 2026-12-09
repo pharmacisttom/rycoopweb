@@ -13,10 +13,8 @@ import { useVisitorTracker } from './hooks/useVisitorTracker';
 import TopBar from './components/layout/TopBar';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
-import QuickActionDock from './components/layout/QuickActionDock';
 import AuthModal from './components/member/AuthModal';
 import CampaignModal from './components/common/CampaignModal';
-import AIChatWidget from './components/common/AIChatWidget';
 import CookieConsent from './components/common/CookieConsent';
 import PageSkeletonLoader from './components/common/PageSkeletonLoader';
 import SessionTimeoutModal from './components/common/SessionTimeoutModal';
@@ -299,7 +297,7 @@ export default function App() {
 
       {/* Consent must remain available on public and admin routes, including /admin/cms. */}
       <CookieConsent />
-      {!memberAdminPage && <><Footer /><QuickActionDock /><AIChatWidget />{memberPortalEnabled && <AuthModal />}<CampaignModal /></>}
+      {!memberAdminPage && <><Footer />{memberPortalEnabled && <AuthModal />}<CampaignModal /></>}
 
       {/* Inactivity Warning Modal */}
       <SessionTimeoutModal
