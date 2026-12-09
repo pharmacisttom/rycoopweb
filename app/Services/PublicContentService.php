@@ -73,6 +73,36 @@ class PublicContentService
         $catalog['publication'] = $metadata;
         return $catalog;
     }
+    /** Public-only view: legacy seed values are never evidence of staff publication.
+     * Do not mutate the editorial baseline or any stored revision.
+     */
+    public static function publishedCatalog(): array
+    {
+        $catalog = self::catalog();
+        $approved = $catalog['publication'] ?? [];
+        foreach (self::SECTIONS as $section => $definition) {
+            if (isset($approved[$section])) continue;
+            $empty = $section === 'profile'
+                ? array_fill_keys(array_keys($catalog['coopInfo'] ?? []), '')
+                : [];
+            self::assign($catalog, $section, $empty);
+        }
+        // Sources and rate metadata bundled with the original reference are not
+        // publication records. Approved revision metadata is retained separately.
+        if (isset($catalog['sources']) && is_array($catalog['sources'])) {
+            $catalog['sources'] = array_map(
+                static fn($source): array => ['url' => '', 'checkedOn' => ''],
+                $catalog['sources']
+            );
+        }
+        if (!isset($approved['deposits']) && !isset($approved['loan_rates'])) {
+            $catalog['interestRates']['effectiveDate'] = '';
+        }
+        $catalog['interestRates']['depositSource'] = null;
+        $catalog['interestRates']['loanSource'] = null;
+        return $catalog;
+    }
+
     public static function apiRates(array $catalog): array {
         $result=['deposit'=>[],'loan'=>[]];
         foreach(['deposit'=>'deposits','loan'=>'loans'] as $type=>$key)foreach($catalog['interestRates'][$key] as $index=>$rate){
@@ -88,7 +118,7 @@ class PublicContentService
         $value = self::payload(self::catalog(),$section);
         $latest = Database::value("SELECT MAX(id) FROM public_content_revisions WHERE section=? AND state='published'",[$section]);
         return ['value'=>$value,'version'=>hash('sha256',self::json([$value,(int)$latest])),
-            'history'=>Database::query('SELECT id,section,payload,previous_payload,source_url,effective_on,expires_on,note,state,created_by,published_by,created_at,published_at FROM public_content_revisions WHERE section=? ORDER BY id DESC LIMIT 50',[$section])];
+            'history'=>Database::query('SELECT r.id,r.section,r.payload,r.previous_payload,r.source_url,r.effective_on,r.expires_on,r.note,r.state,r.created_by,r.published_by,r.created_at,r.published_at,u1.name AS creator_name,u2.name AS publisher_name FROM public_content_revisions r LEFT JOIN users u1 ON r.created_by=u1.id LEFT JOIN users u2 ON r.published_by=u2.id WHERE r.section=? ORDER BY r.id DESC LIMIT 50',[$section])];
     }
     private static function text(mixed $value, int $limit = 255, bool $required = false): string
     {
@@ -132,35 +162,61 @@ class PublicContentService
         }
         if (!array_is_list($value) || count($value)>200) throw new InvalidArgumentException('รายการข้อมูลไม่ถูกต้องหรือเกิน 200 รายการ');
         $keys=[];
-        foreach ($value as &$item) {
-            if (!is_array($item)) throw new InvalidArgumentException('รูปแบบรายการไม่ถูกต้อง');
+        foreach ($value as $rowIndex => &$item) {
+            if (!is_array($item)) throw new InvalidArgumentException('รายการที่ '.($rowIndex+1).' มีรูปแบบไม่ถูกต้อง');
             if (in_array($section,['advisors','auditors'],true)) {
                 if (count($item)!==2 || !array_is_list($item)) throw new InvalidArgumentException('รูปแบบชื่อและตำแหน่งไม่ถูกต้อง');
                 $item=[self::text($item[0],150,true),self::text($item[1],150,true)]; continue;
             }
             if ($section==='groups') {
                 $title=self::text($item['title']??null,150,true);$members=$item['members']??null;
+                $term=isset($item['term'])?self::text($item['term'],100,true):null;
+                if ($term !== null && !in_array($term,array_column(self::catalog()['boardMembers'],'term'),true)) throw new InvalidArgumentException('ไม่พบชุดกรรมการที่เลือก');
                 if (!is_array($members) || !array_is_list($members) || count($members)>50) throw new InvalidArgumentException('รายชื่อคณะย่อยไม่ถูกต้อง');
                 $boardIds=array_column(self::catalog()['boardMembers'],'id');$seen=[];
                 foreach ($members as $member) { if (!is_array($member) || count($member)!==2 || !in_array((int)$member[0],array_map('intval',$boardIds),true) || isset($seen[(int)$member[0]])) throw new InvalidArgumentException('กรรมการในคณะย่อยไม่ถูกต้องหรือซ้ำ');self::text($member[1],150,true);$seen[(int)$member[0]]=true; }
-                $item=['title'=>$title,'members'=>$members];continue;
+                $item=['title'=>$title,'members'=>$members];if ($term !== null) $item['term']=$term;
+                foreach ($members as [$memberId]) {
+                    $person = current(array_filter(self::catalog()['boardMembers'], static fn($p) => (int)$p['id']===(int)$memberId));
+                    if ($term !== null && ($person['term']??null)!==$term) throw new InvalidArgumentException('กรรมการไม่อยู่ในชุดที่เลือก');
+                }
+                continue;
             }
             $allowed=match($section){
-                'boards'=>['id','name','position','image','term','workplace'],
+                'boards'=>['id','name','position','image','term','workplace','status','is_chairperson'],
                 'staff'=>['id','name','position','image','department'],
                 'deposits'=>['type','rate','minDeposit','payFreq','highlight'],
                 'loan_rates'=>['type','rate','maxTerm','condition','productId'],
                 'products'=>['id','title','subtitle','badge','badgeColor','maxAmount','interestRate','rateValue','maxLimit','period','maxTerm','guarantee','features'],
             };
-            if (array_diff(array_keys($item),$allowed)) throw new InvalidArgumentException('มีฟิลด์ที่ไม่ได้รับอนุญาต');
+            $unknownKeys=array_diff(array_keys($item),$allowed);
+            if ($unknownKeys) throw new InvalidArgumentException('รายการที่ '.($rowIndex+1).' มีฟิลด์ที่ไม่ได้รับอนุญาต: '.implode(', ',$unknownKeys));
             foreach ($item as $key=>$field) {
+                try {
                 if ($key==='image') $item[$key]=self::url($field,true);
                 elseif ($key==='features') { if (!is_array($field) || !array_is_list($field) || count($field)>20) throw new InvalidArgumentException('รายละเอียดไม่ถูกต้อง');foreach($field as $line)self::text($line,1000,true); }
                 elseif ($section==='products' && in_array($key,['maxLimit','maxTerm'],true)) $item[$key]=self::integer($field,$key==='maxTerm'?600:999999999);
                 elseif ($key==='id' && $section!=='products') $item[$key]=self::integer($field,999999);
+                elseif ($key==='status' && $section==='boards') { if (!in_array($field,['active','former'],true)) throw new InvalidArgumentException('สถานะกรรมการไม่ถูกต้อง'); }
+                elseif ($key==='is_chairperson' && $section==='boards') {
+                    if (!is_bool($field) && !in_array($field,[0,1,'0','1'],true)) throw new InvalidArgumentException('ค่าสถานะประธานกรรมการไม่ถูกต้อง');
+                    // Preserve the legacy field when editing existing board records.
+                    // New entries need not include it; the current role is held in position.
+                }
                 elseif ($key==='highlight') $item[$key]=(bool)$field;
                 elseif (in_array($key,['rate','rateValue'],true)) { $number=rtrim((string)$field,'%');if (!preg_match('/^\d{1,3}(?:\.\d{1,3})?$/D',$number) || (float)$number>100) throw new InvalidArgumentException('ดอกเบี้ยต้องอยู่ระหว่าง 0–100% และทศนิยมไม่เกิน 3 ตำแหน่ง'); }
+                elseif ($field===null && (
+                    ($section==='boards' && in_array($key,['workplace','term'],true)) ||
+                    ($section==='staff' && $key==='department')
+                )) { /* Preserve optional null values from existing published records. */ }
                 else $item[$key]=self::text($field,1000);
+                } catch (InvalidArgumentException $e) {
+                    throw new InvalidArgumentException(
+                        'ข้อมูลหมวด '.$section.' รายการที่ '.($rowIndex+1).' ฟิลด์ '.$key.': '.$e->getMessage(),
+                        422,
+                        $e
+                    );
+                }
             }
             $required=match($section){'boards','staff'=>['id','name','position'],'deposits'=>['type','rate','minDeposit','payFreq'],'loan_rates'=>['type','rate','maxTerm','condition'],'products'=>['id','title','rateValue','maxLimit','maxTerm','guarantee','features']};
             foreach($required as $key)if(!array_key_exists($key,$item) || $item[$key]==='')throw new InvalidArgumentException('กรุณากรอกข้อมูลที่จำเป็นให้ครบ');
@@ -181,7 +237,10 @@ class PublicContentService
         }
         if ($section==='boards') {
             $ids=array_column($value,'id');
-            foreach(self::catalog()['boardGroups'] as $group)foreach($group['members'] as [$id])if(!in_array((int)$id,array_map('intval',$ids),true))throw new InvalidArgumentException('กรุณานำกรรมการออกจากคณะย่อยและเผยแพร่ก่อนนำออกจากทำเนียบ');
+            foreach(self::catalog()['boardGroups'] as $group)foreach($group['members'] as [$id]){
+                $match = current(array_filter($value, static fn($person) => (int)$person['id']===(int)$id));
+                if(!$match || ($match['status']??'active')==='former') throw new InvalidArgumentException('กรุณาย้ายสมาชิกคณะอนุกรรมการไปยังผู้รับตำแหน่งและเผยแพร่ก่อนเปลี่ยนสถานะกรรมการเดิม');
+            }
         }
         return $value;
     }

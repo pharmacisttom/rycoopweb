@@ -1,3 +1,4 @@
+import { ESERVICE_PUBLIC_ENABLED } from './config/publicServiceVisibility';
 import AdminStoredContentPage from './pages/AdminStoredContentPage';
 import AdminActionProvider from './components/admin/AdminActionProvider';
 import AdminAppShell from './components/admin/AdminAppShell';
@@ -12,10 +13,8 @@ import { useVisitorTracker } from './hooks/useVisitorTracker';
 import TopBar from './components/layout/TopBar';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
-import QuickActionDock from './components/layout/QuickActionDock';
 import AuthModal from './components/member/AuthModal';
 import CampaignModal from './components/common/CampaignModal';
-import AIChatWidget from './components/common/AIChatWidget';
 import CookieConsent from './components/common/CookieConsent';
 import PageSkeletonLoader from './components/common/PageSkeletonLoader';
 import SessionTimeoutModal from './components/common/SessionTimeoutModal';
@@ -33,6 +32,7 @@ const AdminMembersPage = lazy(() => import('./pages/AdminMembersPage'));
 const AdminMembersHealthPage = lazy(() => import('./pages/AdminMembersHealthPage'));
 const AdminMemberDetailPage = lazy(() => import('./pages/AdminMemberDetailPage'));
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
+const AdminPopupCampaignPage = lazy(() => import('./pages/AdminPopupCampaignPage'));
 const AdminControlCenterPage = lazy(() => import('./pages/AdminControlCenterPage'));
 const AdminMediaLibraryPage = lazy(() => import('./pages/AdminMediaLibraryPage'));
 const AdminAccessPage = lazy(() => import('./pages/AdminAccessPage'));
@@ -46,9 +46,14 @@ const DepositsPage = lazy(() => import('./pages/DepositsPage'));
 const LoanChecklistPage = lazy(() => import('./pages/LoanChecklistPage'));
 const WelfarePage = lazy(() => import('./pages/WelfarePage'));
 const AdminWelfarePage = lazy(() => import('./pages/AdminWelfarePage'));
+const AdminHomepageLayoutPage = lazy(() => import('./pages/AdminHomepageLayoutPage'));
+const AdminUserManualPage = lazy(() => import('./pages/AdminUserManualPage'));
+const AdminNavigationCopyPage = lazy(() => import('./pages/AdminNavigationCopyPage'));
+const AdminMegaMenuPage = lazy(() => import('./pages/AdminMegaMenuPage'));
 const ActivitiesPage = lazy(() => import('./pages/ActivitiesPage'));
 const AdminActivitiesPage = lazy(() => import('./pages/AdminActivitiesPage'));
 const EServicePage = lazy(() => import('./pages/EServicePage'));
+const EServiceUnavailablePage = lazy(() => import('./pages/EServiceUnavailablePage'));
 const DocumentsPage = lazy(() => import('./pages/DocumentsPage'));
 const NewsPage = lazy(() => import('./pages/NewsPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
@@ -64,6 +69,7 @@ const ServiceUnavailablePage = lazy(() => import('./pages/ServiceUnavailablePage
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 
 const memberPortalEnabled = import.meta.env.VITE_FEATURE_MEMBER_PORTAL === 'true';
+const eservicePublicEnabled = ESERVICE_PUBLIC_ENABLED;
 
 // RYCOOP LED Member Check Pages
 const AdminLedDashboardPage = lazy(() => import('./pages/AdminLedDashboardPage'));
@@ -105,6 +111,8 @@ const publicRoutes = [
   ['/rates', DepositsPage],
   ['/loans', LoansPage],
   ['/calculator', CalculatorPage],
+  ['/loan-calculator', CalculatorPage],
+  ['/loans/calculator', CalculatorPage],
   ['/loan-checklist', LoanChecklistPage],
   ['/loan-readiness', LoanChecklistPage],
   ['/loans/checklist', LoanChecklistPage],
@@ -137,6 +145,14 @@ const staffRoles = [
   'document_officer', 'complaint_officer', 'auditor', 'it_admin'
 ];
 
+/** Canonical admin entry: CMS for the site owner, not the analytics-only dashboard. */
+function AdminLandingRedirect() {
+  const { user } = useAuth();
+  if (user?.role === 'super_admin') return <Navigate to="/admin/cms" replace />;
+  if (user?.role === 'member_admin') return <Navigate to="/admin/members/dashboard" replace />;
+  return <Navigate to="/admin/workspace" replace />;
+}
+
 function StaffProtectedRoute({ children, roles, permission, anyPermissions }) {
   const { user, isLoggedIn, sessionStatus, can } = useAuth();
 
@@ -150,7 +166,7 @@ function StaffProtectedRoute({ children, roles, permission, anyPermissions }) {
   }
   if (user?.role === 'member') return <Navigate to="/service-unavailable" replace />;
   if (roles && !roles.includes(user?.role)) {
-    return <Navigate to={user?.role === 'member_admin' ? '/admin/members/dashboard' : user?.role === 'member' ? '/member/dividends' : user?.role === 'super_admin' ? '/admin/dashboard' : '/admin/workspace'} replace />;
+    return <Navigate to={user?.role === 'member_admin' ? '/admin/members/dashboard' : user?.role === 'member' ? '/member/dividends' : user?.role === 'super_admin' ? '/admin/cms' : '/admin/workspace'} replace />;
   }
   if(permission && !can(permission))return <div className="container section"><p>คุณไม่มีสิทธิ์เข้าถึงส่วนนี้</p><Link to="/admin/workspace">กลับพื้นที่ทำงาน</Link></div>;
   if (anyPermissions && !anyPermissions.some(can)) return <div className="container section"><p role="alert">คุณไม่มีสิทธิ์เข้าถึงส่วนนี้</p></div>;
@@ -161,7 +177,7 @@ export default function App() {
   useVisitorTracker();
   const { isLoggedIn, logout } = useAuth();
   const { pathname } = useLocation();
-  const memberAdminPage = pathname === '/admin' || pathname === '/staff' || pathname.startsWith('/staff/') || pathname === '/dashboard' || pathname === '/admin/dividends/import' || /^\/admin\/(members|access|workspace|public-content|content|mfa|dashboard|analytics|operations|users|roles|permissions|departments|audit-logs|security|backups|health|reports|settings|cms|documents|led|control-center|approvals|welfare|activities|media|login|2fa)(?:\/|$)/.test(pathname);
+  const memberAdminPage = pathname === '/admin' || pathname === '/staff' || pathname.startsWith('/staff/') || pathname === '/dashboard' || pathname === '/admin/dividends/import' || /^\/admin\/(members|access|workspace|public-content|content|mfa|dashboard|analytics|operations|users|roles|permissions|departments|audit-logs|security|backups|health|reports|settings|cms|documents|led|control-center|approvals|welfare|activities|media|layout|popups|login|2fa)(?:\/|$)/.test(pathname);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -207,7 +223,7 @@ export default function App() {
               <Route
                 key={path}
                 path={path}
-                element={path === '/eservice' && !memberPortalEnabled ? <ServiceUnavailablePage /> : <Page />}
+                element={path === '/eservice' && !eservicePublicEnabled ? <EServiceUnavailablePage /> : <Page />}
               />
             ))}
 
@@ -219,11 +235,12 @@ export default function App() {
             <Route path="/service-unavailable" element={<ServiceUnavailablePage />} />
             <Route path="/staff" element={<StaffProtectedRoute roles={staffRoles}><AdminDashboardPage /></StaffProtectedRoute>} />
             <Route path="/staff/dashboard" element={<StaffProtectedRoute roles={staffRoles}><AdminDashboardPage /></StaffProtectedRoute>} />
-            {adminRoutes.map((path) => <Route key={path} path={path} element={<StaffProtectedRoute><AdminControlCenterPage section="dashboard" /></StaffProtectedRoute>} />)}
+            {adminRoutes.map((path) => <Route key={path} path={path} element={<StaffProtectedRoute><AdminLandingRedirect /></StaffProtectedRoute>} />)}
             <Route path="/admin/approvals" element={<StaffProtectedRoute><AdminControlCenterPage section="approvals" /></StaffProtectedRoute>} />
             <Route path="/admin/control-center" element={<StaffProtectedRoute><AdminControlCenterPage section="dashboard" /></StaffProtectedRoute>} />
             <Route path="/admin/analytics/visitors" element={<StaffProtectedRoute><AdminControlCenterPage section="visitor-analytics" /></StaffProtectedRoute>} />
             <Route path="/admin/cms" element={<StaffProtectedRoute roles={['super_admin', ...staffRoles]}><AdminDashboardPage /></StaffProtectedRoute>} />
+            <Route path="/admin/popups" element={<StaffProtectedRoute roles={['super_admin']}><AdminPopupCampaignPage /></StaffProtectedRoute>} />
             <Route path="/admin/operations" element={<StaffProtectedRoute><AdminControlCenterPage section="operations" /></StaffProtectedRoute>} />
             <Route path="/admin/users" element={<StaffProtectedRoute><AdminControlCenterPage section="users" /></StaffProtectedRoute>} />
             <Route path="/admin/roles" element={<StaffProtectedRoute><AdminControlCenterPage section="roles" /></StaffProtectedRoute>} />
@@ -242,6 +259,10 @@ export default function App() {
             <Route path="/admin/workspace" element={<StaffProtectedRoute><AdminWorkspacePage /></StaffProtectedRoute>} />
             <Route path="/admin/media" element={<StaffProtectedRoute permission="news.view"><AdminMediaLibraryPage /></StaffProtectedRoute>} />
 
+            <Route path="/admin/navigation-copy" element={<StaffProtectedRoute roles={['super_admin']}><AdminNavigationCopyPage /></StaffProtectedRoute>} />
+            <Route path="/admin/mega-menu" element={<StaffProtectedRoute roles={['super_admin']}><AdminMegaMenuPage /></StaffProtectedRoute>} />
+            <Route path="/admin/layout" element={<StaffProtectedRoute roles={['super_admin']}><AdminHomepageLayoutPage /></StaffProtectedRoute>} />
+            <Route path="/admin/manual" element={<StaffProtectedRoute><AdminUserManualPage /></StaffProtectedRoute>} />
             <Route path="/admin/public-content" element={<StaffProtectedRoute anyPermissions={['coop_info.view','people.view','rates.view','products.view']}><PublicContentAdminPage /></StaffProtectedRoute>} />
             <Route path="/admin/welfare" element={<StaffProtectedRoute roles={['super_admin']}><AdminWelfarePage /></StaffProtectedRoute>} />
             <Route path="/admin/activities" element={<StaffProtectedRoute permission="news.view"><AdminActivitiesPage /></StaffProtectedRoute>} />
@@ -274,7 +295,9 @@ export default function App() {
         </Suspense>
       </main>
 
-      {!memberAdminPage && <><Footer /><QuickActionDock /><AIChatWidget /><CookieConsent />{memberPortalEnabled && <AuthModal />}<CampaignModal /></>}
+      {/* Consent must remain available on public and admin routes, including /admin/cms. */}
+      <CookieConsent />
+      {!memberAdminPage && <><Footer />{memberPortalEnabled && <AuthModal />}<CampaignModal /></>}
 
       {/* Inactivity Warning Modal */}
       <SessionTimeoutModal

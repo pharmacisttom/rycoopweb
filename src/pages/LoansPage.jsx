@@ -1,10 +1,12 @@
 import React from 'react';
-import { Banknote, CheckCircle2, Download, FileCheck, Home, Zap } from 'lucide-react';
+import { Banknote, CheckCircle2, FileCheck, Home, Zap } from 'lucide-react';
+import LoanReadinessChecklist from '../components/calculators/LoanReadinessChecklist';
 import { Link } from 'react-router-dom';
 import { usePublicInformation } from '../context/PublicContentContext';
 
 function makeCategories(LOAN_PRODUCTS) {
-const loanById = (id) => LOAN_PRODUCTS.find((product) => product.id === id);
+const products = Array.isArray(LOAN_PRODUCTS) ? LOAN_PRODUCTS.filter(product => product && typeof product === 'object' && product.id) : [];
+const loanById = (id) => products.find((product) => product.id === id);
 
 const categories = [
   {
@@ -30,7 +32,7 @@ const categories = [
   },
  ];
 const assigned = new Set(categories.flatMap(c=>c.products.filter(Boolean).map(p=>p.id)));
-categories[categories.length-1].products.push(...LOAN_PRODUCTS.filter(p=>!assigned.has(p.id)));
+categories[categories.length-1].products.push(...products.filter(p=>!assigned.has(p.id)));
 return categories;
 
 }
@@ -52,7 +54,7 @@ function LoanProductCard({ product }) {
           <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>หลักประกัน: {product.guarantee}</div>
         </div>
         <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.5rem', fontSize: '0.87rem' }}>
-          {product.features.map((feature) => (
+          {(Array.isArray(product.features) ? product.features : []).map((feature) => (
             <li key={feature} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem' }}>
               <CheckCircle2 size={16} style={{ color: 'var(--accent-teal)', flexShrink: 0, marginTop: '0.2rem' }} aria-hidden="true" />
               <span>{feature}</span>
@@ -62,7 +64,7 @@ function LoanProductCard({ product }) {
       </div>
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
         <Link to={`/calculator?loan=${product.id}`} className="btn btn-outline btn-sm" style={{ flex: '1 1 140px' }}>คำนวณค่างวด</Link>
-        <Link to="/eservice" className="btn btn-primary btn-sm" style={{ flex: '1 1 140px' }}>ยื่นคำขอกู้</Link>
+        <a href="#loan-document-checklist" className="btn btn-primary btn-sm" style={{ flex: '1 1 140px' }}><FileCheck size={16} aria-hidden="true"/> เช็กลิสต์เอกสาร</a>
       </div>
     </article>
   );
@@ -75,11 +77,11 @@ export default function LoansPage() {
     <div className="section">
       <div className="container">
         <div className="section-title-wrap">
-          <span className="section-badge">ผลิตภัณฑ์สินเชื่อ</span>
-          <h1 className="section-title">สินเชื่อและอัตราดอกเบี้ยเงินกู้</h1>
-          <p className="section-subtitle">เลือกประเภทสินเชื่อให้เหมาะกับวัตถุประสงค์และแผนการชำระเงินของคุณ</p>
+          <span className="section-badge">ข้อมูลเงินกู้และการเตรียมเอกสาร</span>
+          <h1 className="section-title">ข้อมูลเงินกู้และรายการเอกสารที่ควรเตรียม</h1>
+          <p className="section-subtitle">ศึกษาประเภทเงินกู้และตรวจสอบรายการเอกสารก่อนติดต่อสหกรณ์ พร้อมดาวน์โหลดแบบฟอร์มที่เผยแพร่จริงจากศูนย์เอกสาร</p>
           <div className="section-line" />
-          <p className="section-subtitle">{INTEREST_RATES.loanSource.note}{' '}<a href={INTEREST_RATES.loanSource.url}>ดูข้อมูลอ้างอิง</a></p>
+          <p className="section-subtitle">{INTEREST_RATES.loanSource?.note || 'โปรดตรวจสอบประกาศสินเชื่อและอัตราดอกเบี้ยที่ได้รับอนุมัติจากสหกรณ์'}{' '}{typeof INTEREST_RATES.loanSource?.url === 'string' && /^https?:\/\//i.test(INTEREST_RATES.loanSource.url) && <a href={INTEREST_RATES.loanSource.url}>ดูข้อมูลอ้างอิง</a>}</p>
         </div>
 
         <nav aria-label="ประเภทเงินกู้" style={{ display: 'flex', justifyContent: 'center', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '2.5rem' }}>
@@ -100,6 +102,7 @@ export default function LoansPage() {
                     <p style={{ color: 'var(--text-muted)', lineHeight: 1.6 }}>{category.description}</p>
                   </div>
                 </div>
+                {products.length === 0 && <p role="status" style={{padding:'1rem',color:'var(--text-muted)'}}>ยังไม่มีผลิตภัณฑ์สินเชื่อที่เผยแพร่ในหมวดนี้</p>}
                 <div className={products.length > 1 ? 'grid-2' : undefined} style={products.length === 1 ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}>
                   {products.map((product) => <LoanProductCard key={product.id} product={product} />)}
                 </div>
@@ -108,16 +111,8 @@ export default function LoansPage() {
           })}
         </div>
 
-        <div style={{ background: 'var(--gradient-hero)', color: '#ffffff', borderRadius: 'var(--radius-lg)', padding: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
-          <div>
-            <h2 style={{ fontSize: '1.3rem', color: '#fff', marginBottom: '0.4rem' }}>ต้องการตรวจเช็คความพร้อมและเอกสารก่อนยื่นกู้?</h2>
-            <p style={{ color: '#cbd5e1', fontSize: '0.9rem' }}>ใช้เครื่องมือตรวจสอบคุณสมบัติ หรือดาวน์โหลดแบบฟอร์มเพื่อเตรียมยื่นเรื่อง</p>
-          </div>
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <Link to="/loan-checklist" className="btn btn-gold"><FileCheck size={18} aria-hidden="true" />ตรวจเช็คความพร้อมกู้</Link>
-            <Link to="/documents" className="btn btn-outline" style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.1)' }}><Download size={18} aria-hidden="true" />ดาวน์โหลดแบบฟอร์ม</Link>
-          </div>
-        </div>
+        <LoanReadinessChecklist />
+
       </div>
     </div>
   );

@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const css=readFileSync('src/pages/BoardPage.css','utf8');
+const jsx=readFileSync('src/pages/BoardPage.jsx','utf8');
+const staff=readFileSync('src/pages/BoardOfficerPage.jsx','utf8');
+assert.match(css,/RC32: published portraits contain extra blue headroom/);
+const rule=css.slice(css.indexOf('/* RC32:'));
+assert.match(rule,/\.board-org-chart \.board-person-portrait\s*\{/);
+assert.match(rule,/aspect-ratio:3\s*\/\s*4/);
+assert.match(rule,/transform:scale\(1\.3\)/);
+assert.match(rule,/transform-origin:center bottom/);
+assert.match(rule,/object-fit:cover/);
+assert.match(jsx,/className=\{isBoard \? 'board-person-portrait' : 'staff-person-portrait'\}/,'public committee portrait retains separate class from staff portrait');
+assert.match(jsx,/src=\{member.image\}/);
+assert.match(staff,/hideIntro/);
+assert.match(jsx,/title="คณะกรรมการดำเนินการ ชุดที่ 39"/);
+console.log('RC32_BOARD_PORTRAIT_FRAMING=PASS');

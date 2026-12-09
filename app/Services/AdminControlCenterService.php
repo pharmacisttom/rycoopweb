@@ -791,6 +791,17 @@ class AdminControlCenterService
             "SELECT COUNT(*) FROM login_logs WHERE status = '2fa_failed' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)"
         ) ?? 0;
 
+        // Authentication stages are deliberately separate; do not sum them as completed logins.
+        $googleIdentitySuccess7d = self::safeCount(
+            "SELECT COUNT(*) FROM login_logs WHERE auth_provider = 'google' AND status = 'success' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)"
+        );
+        $localCredentialSuccess7d = self::safeCount(
+            "SELECT COUNT(*) FROM login_logs WHERE auth_provider = 'local' AND status = 'success' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)"
+        );
+        $mfaVerifiedEvents7d = self::safeCount(
+            "SELECT COUNT(*) FROM audit_logs WHERE module = 'auth' AND action = '2fa_verified' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)"
+        );
+
         $sessionRevocations30d = self::safeCount(
             "SELECT COUNT(*) FROM audit_logs WHERE action IN ('revoke_sessions', 'suspend_account', 'reset_google_link') AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)"
         ) ?? 0;
@@ -848,6 +859,7 @@ class AdminControlCenterService
         $totalScore = array_sum(array_column($scoreRules, 'earned'));
 
         $recentEvents = [];
+        $recentEventsReadError = false;
         try {
             $rows = Database::query(
                 "SELECT l.id, l.user_id, l.email, l.status, l.failure_reason, l.ip_address, l.created_at,
@@ -871,6 +883,42 @@ class AdminControlCenterService
             }
         } catch (\Throwable $e) {
             $recentEvents = [];
+            $recentEventsReadError = true;
+        }
+
+        // Distinct sources, never add counts together: they describe overlapping
+        // types of activity. Missing activity is not proof of a broken writer.
+        $logSources = [];
+        $sourceColumns = [
+            'security_audit_logs' => 'timestamp_utc',
+            'audit_logs' => 'created_at',
+            'login_logs' => 'created_at',
+            'cookie_consents' => 'consented_at',
+            'popup_events' => 'created_at',
+        ];
+        foreach ($sourceColumns as $table => $timeColumn) {
+            try {
+                $row = Database::first(
+                    "SELECT COUNT(*) AS total, MAX($timeColumn) AS latest_event,
+                      SUM(CASE WHEN $timeColumn >= NOW() - INTERVAL 24 HOUR THEN 1 ELSE 0 END) AS events_24h
+                     FROM $table"
+                );
+                $logSources[] = [
+                    'source' => $table,
+                    'status' => 'available',
+                    'total' => (int)($row['total'] ?? 0),
+                    'latest_event' => $row['latest_event'] ?? null,
+                    'events_24h' => (int)($row['events_24h'] ?? 0),
+                ];
+            } catch (\Throwable $e) {
+                $logSources[] = [
+                    'source' => $table,
+                    'status' => 'query_error',
+                    'total' => null,
+                    'latest_event' => null,
+                    'events_24h' => null,
+                ];
+            }
         }
 
         return [
@@ -889,6 +937,10 @@ class AdminControlCenterService
                 'failed_logins_7d' => $failedLogins7d,
                 'lockouts_7d' => $lockouts7d,
                 'mfa_failures_7d' => $mfaFailures7d,
+                'google_identity_success_7d' => $googleIdentitySuccess7d,
+                'local_credential_success_7d' => $localCredentialSuccess7d,
+                'mfa_verified_events_7d' => $mfaVerifiedEvents7d,
+                'authentication_stage_note' => 'Google and local credential success are pre-MFA; MFA events are not deduplicated completed sessions.',
                 'session_revocations_30d' => $sessionRevocations30d,
                 'privileged_role_changes_30d' => $privilegedRoleChanges30d,
             ],
@@ -900,6 +952,8 @@ class AdminControlCenterService
                 'totp_cipher' => 'AES-256-GCM',
                 'qr_generator' => 'Local SVG (BaconQrCode 3.1.1 — Zero External Leakage)',
             ],
+            'log_sources' => $logSources,
+            'recent_events_read_error' => $recentEventsReadError,
             'recent_events' => $recentEvents,
         ];
     }
@@ -1089,6 +1143,7 @@ class AdminControlCenterService
         $whereSql = implode(' AND ', $where);
         $total = 0;
         $records = [];
+        $recordsReadError = false;
 
         try {
             $total = (int) Database::value(
@@ -1146,6 +1201,7 @@ class AdminControlCenterService
             }
         } catch (\Throwable $e) {
             $records = [];
+            $recordsReadError = true;
         }
 
         // Distinct modules for filter dropdown
@@ -1171,6 +1227,7 @@ class AdminControlCenterService
                 'total_pages' => max(1, (int) ceil($total / $perPage)),
             ],
             'available_modules' => $availableModules,
+            'records_read_error' => $recordsReadError,
             'records' => $records,
             'items' => $records,
         ];
