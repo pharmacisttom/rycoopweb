@@ -237,7 +237,7 @@ export default function ContactPage() {
 
             {/* Tracking ID Format Hint */}
             <div style={{ marginBottom: '1.5rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              
+
             </div>
 
             {trackingResult && (
