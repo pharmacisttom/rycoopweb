@@ -44,18 +44,6 @@ import './AdminCardSystemRC20.css';
 import './AdminGlassColorRC21.css';
 const ShellContext=createContext(false);
 
-/** Everyday tasks: shown at the top of the sidebar and as large buttons on the admin home. */
-export const ADMIN_QUICK_TASKS = [
-  { label: 'ข่าวสาร & ประกาศ', task: 'ลงข่าว / ประกาศ', hint: 'เพิ่มข่าวพร้อมรูปภาพ', to: '/admin/content?tab=news', permissions: ['news.view'] },
-  { label: 'สไลด์หน้าแรก', task: 'เปลี่ยนรูปสไลด์หน้าแรก', hint: 'เพิ่มหรือแก้รูปใหญ่บนหน้าแรก', to: '/admin/hero-slides', roles: ['super_admin'] },
-  { label: 'ศูนย์เอกสาร', task: 'อัปโหลดเอกสาร', hint: 'แบบฟอร์ม ระเบียบ ข้อบังคับ', to: '/admin/documents', permissions: ['documents.view'] },
-  { label: 'เอกสารใช้บ่อย', task: 'เลือกเอกสารใช้บ่อย', hint: 'ติ๊กไฟล์ที่จะโชว์บนหน้าแรก', to: '/admin/frequent-documents', roles: ['super_admin'] },
-  { label: 'รายงานประจำปี (Ebook)', task: 'เพิ่มรายงานประจำปี', hint: 'อัปโหลด PDF และรูปปก', to: '/admin/ebooks', roles: ['super_admin'] },
-  { label: 'สินทรัพย์และหนี้สิน', task: 'เพิ่มสินทรัพย์และหนี้สิน', hint: 'อัปโหลดรายการย่อ', to: '/admin/balance-sheets', roles: ['super_admin'] },
-  { label: 'อัตราดอกเบี้ย', task: 'แก้อัตราดอกเบี้ย', hint: 'เงินฝากและเงินกู้', to: '/admin/public-content?section=deposits', permissions: ['rates.view'] },
-  { label: 'คณะกรรมการและเจ้าหน้าที่', task: 'แก้รายชื่อกรรมการ / เจ้าหน้าที่', hint: 'ชื่อ ตำแหน่ง และรูป', to: '/admin/public-content?section=staff', permissions: ['people.view'] },
-];
-
 export const ADMIN_SIDEBAR_GROUPS = [
   {
     id: 'help',
@@ -339,8 +327,6 @@ function FullAdminControlCenterShell({
     }).filter((group) => group.items.length > 0);
   }, [user, can, navSearch]);
 
-  const quickTasks = ADMIN_QUICK_TASKS.filter((item) => hasControlCenterAccess(user, can, item.permissions || [], item.roles || []));
-
   // Keep everyday tasks in the sidebar; move operational/system utilities into the footer.
   // Search continues to reveal all permitted menu groups.
   const footerGroupIds = new Set(['security', 'monitoring', 'audit', 'backups', 'settings', 'compliance', 'reports', 'tools']);
@@ -429,28 +415,10 @@ function FullAdminControlCenterShell({
         )}
 
         <nav className="acc-sidebar-nav" aria-label="หมวดหมู่การจัดการระบบ">
-          {!collapsed && !navSearch && quickTasks.length > 0 && (
-            <div className="acc-nav-group acc-nav-quick">
-              <p className="acc-nav-quick-title">ใช้บ่อย</p>
-              <div className="acc-nav-items">
-                {quickTasks.map((item) => {
-                  const active = isItemActive(item.to);
-                  return (
-                    <Link key={item.to} to={item.to} aria-current={active ? 'page' : undefined} className={`acc-nav-link ${active ? 'is-active' : ''}`}>
-                      <AdminSidebarItemIcon path={item.to} />
-                      <span className="acc-nav-item-text">{item.label}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          )}
           {primaryGroups.map((group) => {
             const Icon = group.icon;
             const groupActive = group.items.some((item) => isItemActive(item.to));
-            // A page reached from "ใช้บ่อย" does not unfold its long group.
-            const inQuick = location.pathname === '/admin/cms' || quickTasks.some((item) => isItemActive(item.to));
-            const isOpen = collapsed ? false : Boolean(navSearch) || openGroups[group.id] === true || (groupActive && !inQuick);
+            const isOpen = collapsed ? false : Boolean(navSearch) || openGroups[group.id] === true || (groupActive && location.pathname !== '/admin/cms');
 
             return (
               <div key={group.id} className="acc-nav-group">

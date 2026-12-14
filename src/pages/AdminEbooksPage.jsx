@@ -12,12 +12,14 @@ const blank = { category: 'annual', title: '', year: '', visible: true, cover_ur
 const pages = {
   annual: {
     label: 'รายงานประจำปี',
+    add: '+ เพิ่มรายงาน',
     title: 'จัดการ Ebook',
     description: 'เพิ่มหนังสือจากไฟล์ PDF จัดลำดับ และเลือกตำแหน่งบนหน้าแรก',
     empty: 'ยังไม่มีหนังสือ ระหว่างนี้หน้าแรกจะใช้รายงานประจำปีจากศูนย์เอกสาร',
   },
   balance: {
     label: 'รายการย่อแสดงสินทรัพย์และหนี้สิน',
+    add: '+ เพิ่มไฟล์',
     title: 'รายการย่อแสดงสินทรัพย์และหนี้สิน',
     description: 'เพิ่มไฟล์ PDF แล้วการ์ดจะขึ้นบนหน้าแรกเป็นแผ่น A4 (ตำแหน่งเดียวกับการ์ดรายงานประจำปี)',
     empty: 'ยังไม่มีไฟล์ การ์ดนี้จะยังไม่ขึ้นบนหน้าแรก',
@@ -110,23 +112,12 @@ export default function AdminEbooksPage({ category = 'annual' }) {
       <AdminPageHeader
         title={text.title}
         description={text.description}
-        actions={<Link className="acc-btn" to="/">ดูหน้าแรก</Link>}
+        actions={<>
+          <Link className="acc-btn" to="/">ดูหน้าแรก</Link>
+          <button type="button" className="acc-btn primary hs-add" disabled={busy || loading} onClick={() => open({ ...blank, category })}>{text.add}</button>
+        </>}
       />
       {error && <AdminErrorState message={error} />}
-
-      {category === 'annual' && <AdminCard title="การ์ด Ebook บนหน้าแรก">
-        <div className="hs-form">
-          <label className="hs-check">
-            <input type="checkbox" checked={data.show} disabled={busy || loading} onChange={(e) => send('/layout', { show: e.target.checked }, 'บันทึกไม่สำเร็จ')} />
-            แสดงการ์ด Ebook บนหน้าแรก
-          </label>
-          <label className="admin-field">ตำแหน่ง
-            <select className="form-control" value={data.position} disabled={busy || loading} onChange={(e) => send('/layout', { position: e.target.value }, 'บันทึกไม่สำเร็จ')}>
-              {positions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-        </div>
-      </AdminCard>}
 
       {editing && (
         <AdminCard title={editing.id ? 'แก้ไขไฟล์' : 'เพิ่มไฟล์'}>
@@ -159,10 +150,23 @@ export default function AdminEbooksPage({ category = 'annual' }) {
         </AdminCard>
       )}
 
+      {category === 'annual' && <AdminCard title="การ์ด Ebook บนหน้าแรก">
+        <div className="eb-settings">
+          <label className="hs-check">
+            <input type="checkbox" checked={data.show} disabled={busy || loading} onChange={(e) => send('/layout', { show: e.target.checked }, 'บันทึกไม่สำเร็จ')} />
+            แสดงการ์ด Ebook บนหน้าแรก
+          </label>
+          <label className="admin-field">ตำแหน่ง
+            <select className="form-control" value={data.position} disabled={busy || loading} onChange={(e) => send('/layout', { position: e.target.value }, 'บันทึกไม่สำเร็จ')}>
+              {positions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+        </div>
+      </AdminCard>}
+
       {loading && <p role="status">กำลังโหลดข้อมูล...</p>}
       {!loading && (
-      <AdminCard title={`${text.label} (ลากเพื่อสลับลำดับ ซ้ายแสดงก่อน)`}>
-        <button type="button" className="acc-btn primary" disabled={busy} onClick={() => open({ ...blank, category })}>เพิ่มไฟล์ในหมวดนี้</button>
+      <AdminCard title={text.label} description="ลากการ์ดเพื่อสลับลำดับ ใบซ้ายแสดงก่อน">
         {items.length === 0 ? <AdminEmptyState>{text.empty}</AdminEmptyState> : (
           <ul className="eb-shelf">
             {items.map((book, i) => (
@@ -182,9 +186,11 @@ export default function AdminEbooksPage({ category = 'annual' }) {
                 <strong>{book.title}</strong>
                 {!book.visible && <AdminStatusBadge status="inactive">ซ่อนไว้</AdminStatusBadge>}
                 <a href={book.pdf_url} target="_blank" rel="noopener noreferrer" draggable={false}>เปิดไฟล์ PDF</a>
+                <div className="eb-move">
+                  <button type="button" className="acc-btn" disabled={busy || i === 0} onClick={() => move(at(book), at(items[i - 1]))} aria-label={`เลื่อน ${book.title} ไปทางซ้าย`}>◀ เลื่อน</button>
+                  <button type="button" className="acc-btn" disabled={busy || i === items.length - 1} onClick={() => move(at(book), at(items[i + 1]))} aria-label={`เลื่อน ${book.title} ไปทางขวา`}>เลื่อน ▶</button>
+                </div>
                 <div className="hs-actions">
-                  <button type="button" className="acc-btn" disabled={busy || i === 0} onClick={() => move(at(book), at(items[i - 1]))} aria-label={`เลื่อน ${book.title} ไปทางซ้าย`}>◀</button>
-                  <button type="button" className="acc-btn" disabled={busy || i === items.length - 1} onClick={() => move(at(book), at(items[i + 1]))} aria-label={`เลื่อน ${book.title} ไปทางขวา`}>▶</button>
                   <button type="button" className="acc-btn" disabled={busy} onClick={() => open(book)}>แก้ไข</button>
                   <button type="button" className="acc-btn" disabled={busy} onClick={() => remove(book)}>ลบ</button>
                 </div>

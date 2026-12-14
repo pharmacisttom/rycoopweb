@@ -1,9 +1,15 @@
-.eb-shelf { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem; }
-.eb-book { display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: .5rem; border: 2px solid transparent; border-radius: 12px; text-align: center; cursor: grab; user-select: none; }
+.eb-shelf { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 1.25rem; }
+.eb-book { display: flex; flex-direction: column; align-items: center; gap: .55rem; padding: .9rem; border: 1px solid var(--acc-border); border-radius: 14px; text-align: center; cursor: grab; user-select: none; }
 .eb-book.is-over { border-color: #2563eb; background: rgba(37, 99, 235, .08); }
 .eb-book.is-dragging { opacity: .45; }
-.eb-book .hs-actions { justify-content: center; }
-.eb-cover { width: 100%; max-width: 150px; aspect-ratio: 3 / 4.2; object-fit: cover; border-radius: 4px 10px 10px 4px; }
+.eb-book .hs-actions, .eb-move { display: flex; gap: .5rem; width: 100%; }
+.eb-book .hs-actions > *, .eb-move > * { flex: 1; min-height: 44px; }
+.eb-book .hs-actions { margin-top: auto; }
+.eb-cover { width: 100%; max-width: 180px; aspect-ratio: 3 / 4.2; object-fit: cover; border-radius: 4px 10px 10px 4px; box-shadow: 0 8px 18px rgba(15, 23, 42, .18); }
 .eb-auto { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; background: #1e3a8a; color: #fff; }
-.eb-auto b { font-size: 1.6rem; color: #f2d27a; }
-.eb-a4 { width: 100%; max-width: 150px; }
+.eb-auto b { font-size: 1.8rem; color: #f2d27a; }
+.eb-a4 { width: 100%; max-width: 180px; }
+.eb-settings { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem 2rem; }
+.eb-settings .admin-field { display: grid; gap: .3rem; flex: 1; min-width: 240px; max-width: 420px; margin: 0; }
+.eb-settings .hs-check { display: flex; flex-direction: row; align-items: center; gap: .5rem; min-height: 44px; margin: 0; }
+.eb-settings .hs-check input { width: auto; margin: 0; }

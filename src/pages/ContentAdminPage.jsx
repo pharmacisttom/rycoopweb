@@ -1,4 +1,4 @@
-import { AdminPageHeader, AdminErrorState } from '../components/admin/AdminUI';
+import { AdminPageHeader, AdminErrorState, AdminStatusBadge } from '../components/admin/AdminUI';
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -73,7 +73,7 @@ export default function ContentAdminPage(){
  {tab==='news'&&edit.id&&<p>การแก้ไขจะกลับเป็นร่าง / ส่งตรวจ และพักการแสดงข่าวนี้จนเผยแพร่อีกครั้ง</p>}
  <div><button className="btn btn-primary" disabled={busy||readingImages}>บันทึก</button><button type="button" className="btn btn-outline" disabled={busy||readingImages} onClick={()=>setEdit(null)}>ยกเลิก</button></div></form>}
  {!items.length&&<p>ยังไม่มีรายการ</p>}
- <div style={{overflowX:'auto'}}><table style={{width:'100%'}}><thead><tr><th scope="col">หัวข้อ</th><th scope="col">สถานะ</th><th scope="col">ดำเนินการ</th></tr></thead><tbody>{items.map(item=><tr key={item.id}><td>{item.title||item.question}</td><td>{item.workflow_status||(item.status==='inactive'?'ปิดใช้งาน':'ใช้งาน')}</td><td><button className="btn btn-outline btn-sm" onClick={()=>setPreview(item)}>ดูตัวอย่าง</button>{can(`${tab}.update`)&&<button className="btn btn-outline btn-sm" disabled={busy||readingImages} onClick={()=>setEdit({...item,workflow_status:item.workflow_status==='submitted'?'submitted':'draft'})}>แก้ไข</button>}{can(`${tab}.delete`)&&<button className="btn btn-outline btn-sm" disabled={busy||readingImages} onClick={()=>disable(item)}>ปิดรายการ</button>}</td></tr>)}</tbody></table></div>
+ <div style={{overflowX:'auto'}}><table style={{width:'100%'}}><thead><tr><th scope="col">หัวข้อ</th><th scope="col">สถานะ</th><th scope="col">ดำเนินการ</th></tr></thead><tbody>{items.map(item=><tr key={item.id}><td>{item.title||item.question}</td><td><AdminStatusBadge status={item.workflow_status||(item.status==='inactive'?'inactive':'active')}/></td><td><button className="btn btn-outline btn-sm" onClick={()=>setPreview(item)}>ดูตัวอย่าง</button>{can(`${tab}.update`)&&<button className="btn btn-outline btn-sm" disabled={busy||readingImages} onClick={()=>setEdit({...item,workflow_status:item.workflow_status==='submitted'?'submitted':'draft'})}>แก้ไข</button>}{can(`${tab}.delete`)&&<button className="btn btn-outline btn-sm" disabled={busy||readingImages} onClick={()=>disable(item)}>ปิดรายการ</button>}</td></tr>)}</tbody></table></div>
  {preview&&<article className="surface-card" style={{padding:24,marginTop:24}}><h2>{preview.title||preview.question}</h2>{tab==='news'&&<ActivitySlideshow images={preview.gallery_images||[]} title={preview.title}/>}<RichTextContent value={preview.content||preview.answer}/>{tab==='news'&&can('news.publish')&&preview.workflow_status==='submitted'&&<button disabled={busy||readingImages} className="btn btn-primary" onClick={()=>publish(preview)}>อนุมัติและเผยแพร่ข่าวนี้</button>}</article>}
  </>}
  </section>;

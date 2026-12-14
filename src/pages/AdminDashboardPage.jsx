@@ -1,6 +1,6 @@
+import { ArrowRight } from 'lucide-react';
 import { AdminPageHeader } from '../components/admin/AdminUI';
 import { iconForAdminPath } from '../components/admin/AdminSidebarItemIcon';
-import { ADMIN_QUICK_TASKS, hasControlCenterAccess } from '../components/admin/AdminControlCenterShell';
 import './AdminHomeTasks.css';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -9,7 +9,7 @@ import {
   UserPlus, KeyRound, RefreshCw, Download, Search,
   Trash2, Edit, CheckCircle2, AlertTriangle, Lock,
   Sliders, Shield, HardDrive, Cpu, Terminal, Sparkles,
-  LogOut, ArrowRight, Eye, Bell, Newspaper, Image,
+  LogOut, Eye, Bell, Newspaper, Image,
   Megaphone, MessageSquare, HelpCircle, Plus, Check, X, ExternalLink,
   UploadCloud, FileImage, ImagePlus, Edit3, Phone, Camera, Percent, Scale, History, Landmark
 } from 'lucide-react';
@@ -2025,61 +2025,60 @@ const modalHeaderStyle = {
 };
 
 // Legacy prototype retained for reference; routes use the database-backed workspace below.
-// The canonical CMS hub: every card navigates to a real protected React route.
-// Modules not yet wired for server-side CRUD remain clearly marked in their own screens.
+// The canonical CMS hub: every row navigates to a real protected React route.
+// Grouped by where the change shows up. A null permission means super_admin only.
+const CMS_SECTIONS = [
+  { title: 'ข่าวและเอกสาร', note: 'สิ่งที่สมาชิกอ่านและดาวน์โหลด', items: [
+    { path: '/admin/content?tab=news', label: 'ข่าวประชาสัมพันธ์และอัลบั้มข่าว', hint: 'ลงข่าวพร้อมรูปภาพ', permission: 'news.view' },
+    { path: '/admin/workspace', label: 'ประกาศสำคัญ', hint: 'ประกาศถึงสมาชิก', permission: 'announcements.view' },
+    { path: '/admin/documents', label: 'ศูนย์เอกสารดาวน์โหลด', hint: 'แบบฟอร์ม ระเบียบ ข้อบังคับ', permission: 'documents.view' },
+    { path: '/admin/content?tab=faqs', label: 'คำถามที่พบบ่อย', hint: 'คำถามและคำตอบ', permission: 'faqs.view' },
+    { path: '/admin/activities', label: 'คลังภาพกิจกรรม', hint: 'อัลบั้มรูปกิจกรรม', permission: 'news.view' },
+    { path: '/admin/media', label: 'คลังรูปภาพ (Media Library)', hint: 'รูปทั้งหมดที่อัปโหลด', permission: 'news.view' },
+  ] },
+  { title: 'หน้าแรกเว็บไซต์', note: 'สิ่งที่เห็นเมื่อเข้าเว็บ', items: [
+    { path: '/admin/hero-slides', label: 'สไลด์หน้าแรก', hint: 'เปลี่ยนรูปใหญ่บนหน้าแรก', permission: null },
+    { path: '/admin/popups', label: 'Popup ประชาสัมพันธ์', hint: 'หน้าต่างเด้งตอนเข้าเว็บ', permission: null },
+    { path: '/admin/ebooks', label: 'รายงานประจำปี (Ebook)', hint: 'อัปโหลด PDF และรูปปก', permission: null },
+    { path: '/admin/balance-sheets', label: 'สินทรัพย์และหนี้สิน', hint: 'อัปโหลดรายการย่อ', permission: null },
+    { path: '/admin/frequent-documents', label: 'เอกสารใช้บ่อย', hint: 'ติ๊กไฟล์ที่จะโชว์บนหน้าแรก', permission: null },
+  ] },
+  { title: 'ข้อมูลสหกรณ์', note: 'ข้อมูลองค์กร บุคลากร และอัตรา', items: [
+    { path: '/admin/public-content?section=profile', label: 'ข้อมูลสหกรณ์', hint: 'ที่อยู่ เบอร์โทร ประวัติ', permission: 'coop_info.view' },
+    { path: '/admin/public-content?section=boards', label: 'คณะกรรมการชุดที่ 38 / 39', hint: 'รายชื่อและรูปกรรมการ', permission: 'people.view' },
+    { path: '/admin/public-content?section=staff', label: 'เจ้าหน้าที่และรูปบุคลากร', hint: 'ชื่อ ตำแหน่ง และรูป', permission: 'people.view' },
+    { path: '/admin/public-content?section=deposits', label: 'อัตราดอกเบี้ย', hint: 'เงินฝากและเงินกู้', permission: 'rates.view' },
+    { path: '/admin/public-content?section=products', label: 'ผลิตภัณฑ์สหกรณ์', hint: 'ประเภทเงินฝากและเงินกู้', permission: 'products.view' },
+  ] },
+  { title: 'ตั้งค่าเว็บไซต์', note: 'นานๆ แก้ครั้ง', items: [
+    { path: '/admin/layout', label: 'Hero, สี และ Layout หน้าแรก', hint: 'สีและลำดับกล่องบนหน้าแรก', permission: null },
+    { path: '/admin/navigation-copy', label: 'จัดการข้อความเมนูเว็บไซต์', hint: 'ชื่อเมนูที่คนเข้าเว็บเห็น', permission: null },
+    { path: '/admin/settings/content', label: 'ตั้งค่าเนื้อหาเว็บไซต์', hint: 'ข้อมูลเว็บที่แก้ได้', permission: 'settings.view' },
+  ] },
+];
+
 export default function AdminDashboardPage() {
   const { can, user } = useAuth();
-  const modules = [
-    { permission: 'news.view', path: '/admin/content?tab=news', label: 'ข่าวประชาสัมพันธ์และอัลบั้มข่าว' },
-    { permission: 'announcements.view', path: '/admin/workspace', label: 'ประกาศสำคัญ' },
-    { permission: 'faqs.view', path: '/admin/content?tab=faqs', label: 'คำถามที่พบบ่อย' },
-    { permission: 'documents.view', path: '/admin/documents', label: 'ศูนย์เอกสารดาวน์โหลด' },
-    { permission: 'coop_info.view', path: '/admin/public-content?section=profile', label: 'ข้อมูลสหกรณ์' },
-    { permission: 'people.view', path: '/admin/public-content?section=boards', label: 'คณะกรรมการชุดที่ 38 / 39' },
-    { permission: 'people.view', path: '/admin/public-content?section=staff', label: 'เจ้าหน้าที่และรูปบุคลากร' },
-    { permission: 'rates.view', path: '/admin/public-content?section=deposits', label: 'อัตราดอกเบี้ย' },
-    { permission: 'products.view', path: '/admin/public-content?section=products', label: 'ผลิตภัณฑ์สหกรณ์' },
-    { permission: 'news.view', path: '/admin/media', label: 'คลังรูปภาพ (Media Library)' },
-    { permission: 'news.view', path: '/admin/activities', label: 'คลังภาพกิจกรรม' },
-    { permission: 'settings.view', path: '/admin/settings/content', label: 'ตั้งค่าเนื้อหาเว็บไซต์' },
-  ];
-  if (user?.role === 'super_admin') {
-    modules.push({ permission: null, path: '/admin/layout', label: 'Hero, สี และ Layout หน้าแรก' });
-    modules.push({ permission: null, path: '/admin/navigation-copy', label: 'จัดการข้อความเมนูเว็บไซต์' });
-    modules.push({ permission: null, path: '/admin/popups', label: 'Popup ประชาสัมพันธ์' });
-  }
-  const visible = modules.filter(item => !item.permission || can(item.permission));
-  const tasks = ADMIN_QUICK_TASKS.filter(item => hasControlCenterAccess(user, can, item.permissions || [], item.roles || []));
+  const allowed = item => (item.permission ? can(item.permission) : user?.role === 'super_admin');
+  const sections = CMS_SECTIONS
+    .map((section, index) => ({ ...section, index, items: section.items.filter(allowed) }))
+    .filter(section => section.items.length > 0);
   return <section className="admin-module">
-    <AdminPageHeader title="ศูนย์จัดการเว็บไซต์สหกรณ์ (CMS)"
-      description="เลือกงานที่ต้องการทำ" />
-    {tasks.length > 0 && <>
-      <h2 className="adm-home-heading">งานที่ทำบ่อย</h2>
-      <div className="adm-task-grid">
-        {tasks.map(item => {
-          const Icon = iconForAdminPath(item.to);
-          return <Link key={item.to} className="surface-card adm-task" to={item.to}>
-            <span className="adm-task-icon"><Icon size={26} strokeWidth={1.9} aria-hidden="true" /></span>
-            <span className="adm-task-name">{item.task}</span>
-            <span className="adm-task-hint">{item.hint}</span>
+    <AdminPageHeader title="ศูนย์จัดการเว็บไซต์สหกรณ์ (CMS)" description="เลือกสิ่งที่ต้องการทำ" />
+    <div className="rc21-cms-grid adm-cms">
+      {sections.map(section => <section key={section.title} className="adm-group" aria-label={section.title}>
+        <header className="adm-group-head"><h2>{section.title}</h2><p>{section.note}</p></header>
+        {section.items.map(item => {
+          const Icon = iconForAdminPath(item.path);
+          return <Link key={item.path} className={`rc21-cms-tile rc21-accent-${section.index}`} to={item.path}>
+            <span className="rc21-cms-icon"><Icon size={20} strokeWidth={1.9} aria-hidden="true" /></span>
+            <span className="rc21-cms-tile-title">{item.label}<small>{item.hint}</small></span>
+            <ArrowRight className="rc21-cms-arrow" size={18} aria-hidden="true" />
           </Link>;
         })}
-      </div>
-      <h2 className="adm-home-heading">เมนูจัดการเว็บไซต์ทั้งหมด</h2>
-    </>}
-    <div className="grid-3 rc21-cms-grid">
-      {visible.map((item, index) => {
-        const Icon = iconForAdminPath(item.path);
-        return <Link key={item.path} className={`surface-card rc21-cms-tile rc21-accent-${index % 6}`}
-          to={item.path}>
-          <span className="rc21-cms-icon"><Icon size={22} strokeWidth={1.9} aria-hidden="true" /></span>
-          <span className="rc21-cms-tile-title">{item.label}</span>
-          <ArrowRight className="rc21-cms-arrow" size={18} aria-hidden="true" />
-        </Link>;
-      })}
+      </section>)}
     </div>
-    {!visible.length && <p role="status">ยังไม่มีสิทธิ์ใช้งานโมดูล CMS กรุณาติดต่อผู้ดูแลระบบ</p>}
-    <p role="status" style={{marginTop:18}}>ประกาศ Popup และ Hero ที่ยังไม่ได้เชื่อมระบบ CRUD กลางครบถ้วนจะไม่แสดงข้อมูลจำลองแทนรายการจริง</p>
-    <p><Link to="/admin/control-center" className="btn btn-outline">ดูภาพรวมและสถานะระบบ</Link></p>
+    {!sections.length && <p role="status">ยังไม่มีสิทธิ์ใช้งานโมดูล CMS กรุณาติดต่อผู้ดูแลระบบ</p>}
+    <p style={{marginTop:20}}><Link to="/admin/control-center" className="btn btn-outline">ดูภาพรวมและสถานะระบบ</Link></p>
   </section>;
 }

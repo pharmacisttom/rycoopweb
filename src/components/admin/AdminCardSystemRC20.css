@@ -78,7 +78,6 @@
   .acc-shell .acc-sidebar-nav .acc-nav-group {transition:none;}
 }
 
-.acc-shell .acc-sidebar-nav .acc-nav-quick-title { margin: 0; padding: .6rem .9rem .25rem; font-size: .82rem; font-weight: 700; color: #f2d27a; }
 
 /* easier to scan: room around page content, folded groups as quiet rows */
 .acc-shell .acc-content > .admin-module { padding: clamp(12px, 2vw, 28px); }
@@ -91,3 +90,10 @@
 .acc-shell .acc-content :is(button, .acc-btn, .btn, a.acc-btn) { border-radius: 12px !important; }
 .acc-shell .acc-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-radius: 10px !important; }
 .acc-shell .acc-content input[type="file"]::file-selector-button { border-radius: 10px; }
+
+/* folded menu: AdminLTE forces a 250px minimum, which covered the page */
+@media (min-width: 921px) {
+  .acc-shell.is-collapsed .acc-sidebar { min-width: 0; max-width: 76px; width: 76px; }
+  .acc-shell.is-collapsed .acc-sidebar-nav { padding-inline: 8px; }
+  .acc-shell.is-collapsed .acc-nav-group-btn { justify-content: center; padding-inline: 0; }
+}

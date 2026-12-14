@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { CheckCircle2, Clock, MinusCircle, PencilLine, XCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import './AdminUI.css';
 
@@ -13,9 +14,19 @@ export function AdminCard({ title, description, children, actions }) {
 export function AdminFormField({ label, children, help, required = false }) {
   return <label className="admin-field"><span>{label}{required && <span aria-hidden="true"> *</span>}</span>{children}{help && <small>{help}</small>}</label>;
 }
-const statuses = { active: 'ใช้งาน', inactive: 'ไม่ใช้งาน', suspended: 'ระงับ', pending: 'รอตรวจสอบ', approved: 'อนุมัติ', rejected: 'ไม่อนุมัติ', expired: 'หมดอายุ', cancelled: 'ยกเลิก', published: 'เผยแพร่', draft: 'ฉบับร่าง', submitted: 'ส่งตรวจ' };
+// One look for every status: a Thai word, a colour and an icon, so colour is never the only clue.
+const statusTones = {
+  success: [CheckCircle2, { published: 'เผยแพร่แล้ว', active: 'ใช้งาน', approved: 'อนุมัติแล้ว', accepted: 'รับคำเชิญแล้ว', success: 'สำเร็จ', healthy: 'ปกติ', completed: 'เสร็จแล้ว', verified: 'ตรวจแล้ว', enabled: 'เปิดใช้งาน', ok: 'ปกติ' }],
+  waiting: [Clock, { pending: 'รอตรวจสอบ', submitted: 'รอตรวจ', scheduled: 'รอถึงเวลาเผยแพร่', processing: 'กำลังทำงาน', running: 'กำลังทำงาน', warning: 'ควรตรวจสอบ' }],
+  danger: [XCircle, { rejected: 'ไม่อนุมัติ', suspended: 'ระงับ', expired: 'หมดอายุ', failed: 'ไม่สำเร็จ', failure: 'ไม่สำเร็จ', error: 'มีปัญหา', locked: 'ถูกล็อก', unhealthy: 'มีปัญหา' }],
+  draft: [PencilLine, { draft: 'ฉบับร่าง' }],
+  off: [MinusCircle, { inactive: 'ปิดใช้งาน', archived: 'ปิดรายการแล้ว', cancelled: 'ยกเลิก', revoked: 'ยกเลิกแล้ว', disabled: 'ปิดใช้งาน' }],
+};
 export function AdminStatusBadge({ status, children }) {
-  return <span className={`admin-status admin-status--${['active','approved','published'].includes(status)?'success':['suspended','rejected','expired'].includes(status)?'danger':'neutral'}`}>{children || statuses[status] || status || '—'}</span>;
+  const key = String(status ?? '').toLowerCase();
+  const tone = Object.keys(statusTones).find(name => Object.hasOwn(statusTones[name][1], key)) || 'off';
+  const [Icon, labels] = statusTones[tone];
+  return <span className={`admin-status admin-status--${tone}`}><Icon size={14} strokeWidth={2.2} aria-hidden="true" />{children || labels[key] || status || '—'}</span>;
 }
 export function AdminEmptyState({ children = 'ยังไม่มีข้อมูล' }) { return <p className="admin-empty" role="status">{children}</p>; }
 export function AdminErrorState({ message, onRetry }) { return <div className="admin-error" role="alert"><p>{message}</p>{onRetry && <button type="button" className="acc-btn" onClick={onRetry}>ลองใหม่</button>}</div>; }
