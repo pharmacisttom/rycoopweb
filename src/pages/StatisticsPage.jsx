@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { Users, Landmark, PiggyBank, Wallet, HandCoins, Percent, BadgePercent, BarChart3 } from 'lucide-react';
 import { fetchHomeData } from '../services/api';
+import './ListingPages.css';
 
 export default function StatisticsPage() {
   const [stats, setStats] = useState(null);
@@ -14,6 +16,7 @@ export default function StatisticsPage() {
     return () => { active = false; };
   }, []);
 
+  const ICONS = { total_members: Users, total_assets: Landmark, total_shares: PiggyBank, total_deposits: Wallet, total_loans: HandCoins, dividend_rate: Percent, loan_refund_rate: BadgePercent };
   const fields = [
     ['จำนวนสมาชิก', 'total_members', 'คน'],
     ['สินทรัพย์รวม', 'total_assets', 'บาท'],
@@ -29,18 +32,28 @@ export default function StatisticsPage() {
       <span className="section-badge">ข้อมูลสถิติ</span>
       <h1 className="section-title">สถิติและข้อมูลทางการเงิน</h1>
       <p className="section-subtitle">แสดงเฉพาะข้อมูลที่เจ้าหน้าที่เผยแพร่ผ่านระบบจริง</p>
+      <div className="section-line" />
     </div>
-    {loading && <p role="status">กำลังโหลดข้อมูล...</p>}
-    {!loading && !available && <p role="status" className="surface-card" style={{padding:24}}>ยังไม่มีข้อมูลสถิติที่ได้รับการยืนยันและเผยแพร่ กรุณารอเจ้าหน้าที่สหกรณ์ปรับปรุงข้อมูล</p>}
+    {loading && <p role="status" className="dl-count">กำลังโหลดข้อมูล...</p>}
+    {!loading && !available && (
+      <div className="st-empty" role="status">
+        <BarChart3 size={36} aria-hidden="true" />
+        <p>ยังไม่มีข้อมูลสถิติที่ได้รับการยืนยันและเผยแพร่ กรุณารอเจ้าหน้าที่สหกรณ์ปรับปรุงข้อมูล</p>
+      </div>
+    )}
     {!loading && available && <>
-      <p>งวดข้อมูล {stats.month ?? '—'}/{stats.year ?? '—'} (กรุณาตรวจสอบความถูกต้องของข้อมูลกับสหกรณ์)</p>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:20,marginTop:24}}>
-        {fields.filter(([,key])=>stats[key]!==null && stats[key]!==undefined && stats[key]!=='').map(([label,key,unit])=>(
-          <article className="surface-card" key={key} style={{padding:24}}>
-            <h2 style={{fontSize:'1rem'}}>{label}</h2>
-            <strong style={{fontSize:'1.6rem'}}>{Number(stats[key]).toLocaleString('th-TH',{maximumFractionDigits:3})}</strong> {unit}
-          </article>
-        ))}
+      <p className="dl-count">งวดข้อมูล {stats.month ?? '—'}/{stats.year ?? '—'} (กรุณาตรวจสอบความถูกต้องของข้อมูลกับสหกรณ์)</p>
+      <div className="st-grid">
+        {fields.filter(([,key])=>stats[key]!==null && stats[key]!==undefined && stats[key]!=='').map(([label,key,unit])=>{
+          const Icon = ICONS[key] || BarChart3;
+          return (
+            <article className="st-card" key={key}>
+              <span className="st-icon"><Icon size={20} aria-hidden="true" /></span>
+              <h2>{label}</h2>
+              <p><strong>{Number(stats[key]).toLocaleString('th-TH',{maximumFractionDigits:3})}</strong> <span>{unit}</span></p>
+            </article>
+          );
+        })}
       </div>
     </>}
   </div></div>;

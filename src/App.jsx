@@ -10,13 +10,10 @@ import { useInactivityTimeout } from './hooks/useInactivityTimeout';
 import { useVisitorTracker } from './hooks/useVisitorTracker';
 
 // Core Layout Shell (Synchronously loaded for instant UI render)
-import TopBar from './components/layout/TopBar';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
-import QuickActionDock from './components/layout/QuickActionDock';
 import AuthModal from './components/member/AuthModal';
 import CampaignModal from './components/common/CampaignModal';
-import AIChatWidget from './components/common/AIChatWidget';
 import CookieConsent from './components/common/CookieConsent';
 import PageSkeletonLoader from './components/common/PageSkeletonLoader';
 import SessionTimeoutModal from './components/common/SessionTimeoutModal';
@@ -42,12 +39,14 @@ const MfaPage = lazy(() => import('./pages/MfaPage'));
 const PublicContentAdminPage = lazy(() => import('./pages/PublicContentAdminPage'));
 const ContentAdminPage = lazy(() => import('./pages/ContentAdminPage'));
 const AdminWorkspacePage = lazy(() => import('./pages/AdminWorkspacePage'));
-const CalculatorPage = lazy(() => import('./pages/CalculatorPage'));
 const LoansPage = lazy(() => import('./pages/LoansPage'));
 const DepositsPage = lazy(() => import('./pages/DepositsPage'));
 const LoanChecklistPage = lazy(() => import('./pages/LoanChecklistPage'));
 const WelfarePage = lazy(() => import('./pages/WelfarePage'));
 const AdminWelfarePage = lazy(() => import('./pages/AdminWelfarePage'));
+const AdminHeroSlidesPage = lazy(() => import('./pages/AdminHeroSlidesPage'));
+const AdminEbooksPage = lazy(() => import('./pages/AdminEbooksPage'));
+const AdminFrequentDocsPage = lazy(() => import('./pages/AdminFrequentDocsPage'));
 const AdminHomepageLayoutPage = lazy(() => import('./pages/AdminHomepageLayoutPage'));
 const AdminUserManualPage = lazy(() => import('./pages/AdminUserManualPage'));
 const AdminNavigationCopyPage = lazy(() => import('./pages/AdminNavigationCopyPage'));
@@ -59,6 +58,13 @@ const EServiceUnavailablePage = lazy(() => import('./pages/EServiceUnavailablePa
 const DocumentsPage = lazy(() => import('./pages/DocumentsPage'));
 const NewsPage = lazy(() => import('./pages/NewsPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
+const AnnualReportsPage = lazy(() => import('./pages/AnnualReportsPage'));
+const BalanceSheetsPage = lazy(() => import('./pages/BalanceSheetsPage'));
+const AnnouncementsPage = lazy(() => import('./pages/AnnouncementsPage'));
+const CalculatorPage = lazy(() => import('./pages/CalculatorPage'));
+// Calendar is hidden until the events API is deployed; restore CalendarPage here to bring it back.
+const CalendarHidden = () => <Navigate to="/news" replace />;
+const MembershipPage = lazy(() => import('./pages/MembershipPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const BoardPage = lazy(() => import('./pages/BoardPage'));
 const BoardOfficerPage = lazy(() => import('./pages/BoardOfficerPage'));
@@ -118,14 +124,17 @@ const publicRoutes = [
   ['/loan-checklist', LoanChecklistPage],
   ['/loan-readiness', LoanChecklistPage],
   ['/loans/checklist', LoanChecklistPage],
-  ['/dividend-estimator', CalculatorPage],
   ['/welfare', WelfarePage],
   ['/eservice', EServicePage],
   ['/documents', DocumentsPage],
   ['/news', NewsPage],
-  ['/announcements', NewsPage],
-  ['/events', NewsPage],
-  ['/calendar', NewsPage],
+  ['/news/:slug', NewsPage],
+  ['/announcements', AnnouncementsPage],
+  ['/calendar', CalendarHidden],
+  ['/membership', MembershipPage],
+  ['/register', MembershipPage],
+  ['/annual-reports', AnnualReportsPage],
+  ['/balance-sheets', BalanceSheetsPage],
   ['/contact', ContactPage],
   ['/complaints', ContactPage],
   ['/faqs', ContactPage],
@@ -179,7 +188,7 @@ export default function App() {
   useVisitorTracker();
   const { isLoggedIn, logout } = useAuth();
   const { pathname } = useLocation();
-  const memberAdminPage = pathname === '/admin' || pathname === '/staff' || pathname.startsWith('/staff/') || pathname === '/dashboard' || pathname === '/admin/dividends/import' || /^\/admin\/(members|access|workspace|public-content|content|mfa|dashboard|analytics|operations|users|roles|permissions|departments|audit-logs|security|backups|health|reports|settings|cms|documents|led|control-center|approvals|welfare|activities|media|layout|popups|login|2fa)(?:\/|$)/.test(pathname);
+  const memberAdminPage = pathname === '/admin' || pathname === '/staff' || pathname.startsWith('/staff/') || pathname === '/dashboard' || pathname === '/admin/dividends/import' || /^\/admin\/(members|access|workspace|public-content|content|mfa|dashboard|analytics|operations|users|roles|permissions|departments|audit-logs|security|backups|health|reports|settings|cms|documents|led|control-center|approvals|welfare|activities|media|layout|popups|hero-slides|frequent-documents|ebooks|balance-sheets|navigation-copy|mega-menu|manual|login|2fa)(?:\/|$)/.test(pathname);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -215,7 +224,7 @@ export default function App() {
   return (
     <div className="app-container">
       <ScrollToTop />
-      {!memberAdminPage && <><TopBar /><Navbar /></>}
+      {!memberAdminPage && <Navbar />}
 
       <main className="main-content">
         <Suspense fallback={<PageSkeletonLoader />}>
@@ -264,6 +273,10 @@ export default function App() {
             <Route path="/admin/navigation-copy" element={<StaffProtectedRoute roles={['super_admin']}><AdminNavigationCopyPage /></StaffProtectedRoute>} />
             <Route path="/admin/mega-menu" element={<StaffProtectedRoute roles={['super_admin']}><AdminMegaMenuPage /></StaffProtectedRoute>} />
             <Route path="/admin/layout" element={<StaffProtectedRoute roles={['super_admin']}><AdminHomepageLayoutPage /></StaffProtectedRoute>} />
+            <Route path="/admin/hero-slides" element={<StaffProtectedRoute roles={['super_admin']}><AdminHeroSlidesPage /></StaffProtectedRoute>} />
+            <Route path="/admin/ebooks" element={<StaffProtectedRoute roles={['super_admin']}><AdminEbooksPage key="annual" /></StaffProtectedRoute>} />
+            <Route path="/admin/balance-sheets" element={<StaffProtectedRoute roles={['super_admin']}><AdminEbooksPage key="balance" category="balance" /></StaffProtectedRoute>} />
+            <Route path="/admin/frequent-documents" element={<StaffProtectedRoute roles={['super_admin']}><AdminFrequentDocsPage /></StaffProtectedRoute>} />
             <Route path="/admin/manual" element={<StaffProtectedRoute><AdminUserManualPage /></StaffProtectedRoute>} />
             <Route path="/admin/public-content" element={<StaffProtectedRoute anyPermissions={['coop_info.view','people.view','rates.view','products.view']}><PublicContentAdminPage /></StaffProtectedRoute>} />
             <Route path="/admin/welfare" element={<StaffProtectedRoute roles={['super_admin']}><AdminWelfarePage /></StaffProtectedRoute>} />
@@ -299,7 +312,7 @@ export default function App() {
 
       {/* Consent must remain available on public and admin routes, including /admin/cms. */}
       <CookieConsent />
-      {!memberAdminPage && <><Footer /><QuickActionDock /><AIChatWidget />{memberPortalEnabled && <AuthModal />}<CampaignModal /></>}
+      {!memberAdminPage && <><Footer />{memberPortalEnabled && <AuthModal />}<CampaignModal /></>}
 
       {/* Inactivity Warning Modal */}
       <SessionTimeoutModal

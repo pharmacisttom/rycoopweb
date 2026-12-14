@@ -2,6 +2,7 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useAuth} from '../context/AuthContext';
 import {HeartHandshake, FileText, RefreshCw, ChevronDown, Search, ShieldCheck, PhoneCall} from 'lucide-react';
+import './ListingPages.css';
 import './WelfarePage.css';
 
 const normalize = value => Array.isArray(value)
@@ -17,10 +18,12 @@ function WelfareCard({item}) {
     ['ขั้นตอนการขอรับสวัสดิการ',item.application_process],
     ['ช่องทางติดต่อ',item.contact_info]
   ].filter(([,value]) => typeof value==='string' && value.trim());
-  return <article className="welfare-item-card">
-    <div className="welfare-item-symbol" aria-hidden="true"><HeartHandshake size={29}/></div>
+  return <article className={'welfare-item-card'+(expanded?' is-open':'')}>
     <div className="welfare-item-top">
-      <span className="welfare-category-label">{item.category || 'สวัสดิการสมาชิก'}</span>
+      <div className="welfare-item-head">
+        <span className="welfare-item-symbol" aria-hidden="true"><HeartHandshake size={22}/></span>
+        <span className="welfare-category-label">{item.category || 'สวัสดิการสมาชิก'}</span>
+      </div>
       <h2>{item.title}</h2>
       {item.benefit_amount && <div className="welfare-benefit"><span>สิทธิประโยชน์</span><strong>{item.benefit_amount}</strong></div>}
       {item.short_description && <p className="welfare-item-summary">{item.short_description}</p>}
@@ -28,10 +31,10 @@ function WelfareCard({item}) {
     <div className="welfare-item-footer">
       <button type="button" className="welfare-details-button" aria-expanded={expanded}
         aria-controls={'welfare-details-'+item.id} onClick={()=>setExpanded(v=>!v)}>
-        {expanded?'ย่อรายละเอียด':'อ่านเงื่อนไขและวิธีขอรับสิทธิ'}<ChevronDown size={18} className={expanded?'is-open':''}/>
+        {expanded?'ย่อรายละเอียด':'ดูเงื่อนไขและวิธีขอรับสิทธิ'}<ChevronDown size={18} className={expanded?'is-open':''}/>
       </button>
       {expanded && <div id={'welfare-details-'+item.id} className="welfare-item-details">
-        {details.length ? details.map(([label,value])=><section key={label}><h3>{label}</h3><p>{value}</p></section>)
+        {details.length ? details.map(([label,value])=>{const lines=value.split(/[\r\n]+/).map(line=>line.trim()).filter(Boolean);return <section key={label}><h3>{label}</h3>{lines.length>1?<ul className="welfare-lines">{lines.map((line,index)=>{const sub=/^[-–•]+ */.test(line);return <li key={index} className={sub?'is-sub':undefined}>{sub?line.replace(/^[-–•]+ */,''):line}</li>})}</ul>:<p>{value}</p>}</section>})
           : <p>โปรดติดต่อสหกรณ์เพื่อตรวจสอบรายละเอียดและเงื่อนไขล่าสุด</p>}
       </div>}
     </div>
@@ -63,26 +66,27 @@ export default function WelfarePage() {
     && [item.title,item.short_description,item.benefit_amount].some(value=>String(value||'').toLocaleLowerCase('th').includes(search.trim().toLocaleLowerCase('th')))),[rows,category,search]);
   return <main className="section welfare-page">
     <div className="container">
-      <div className="welfare-hero">
-        <span className="welfare-hero-label"><HeartHandshake size={16}/> สิทธิประโยชน์สมาชิก</span>
-        <h1>สวัสดิการสมาชิกและครอบครัว</h1>
-        <p>ตรวจสอบสวัสดิการและเงื่อนไขที่สหกรณ์ประกาศเผยแพร่ พร้อมเตรียมเอกสารก่อนยื่นคำขอ</p>
+      <div className="section-title-wrap">
+        <span className="section-badge">สิทธิประโยชน์สมาชิก</span>
+        <h1 className="section-title">สวัสดิการสมาชิกและครอบครัว</h1>
+        <p className="section-subtitle">ตรวจสอบสวัสดิการและเงื่อนไขที่สหกรณ์ประกาศเผยแพร่ พร้อมเตรียมเอกสารก่อนยื่นคำขอ</p>
+        <div className="section-line"/>
       </div>
       <div className="welfare-service-bar">
-        <div><ShieldCheck size={22}/><span>แสดงเฉพาะข้อมูลที่เผยแพร่จากระบบสหกรณ์</span></div>
+        <div><ShieldCheck size={20}/><span>แสดงเฉพาะข้อมูลที่เผยแพร่จากระบบสหกรณ์</span></div>
         {canManage && <Link to="/admin/welfare"><HeartHandshake size={18}/> จัดการสวัสดิการ (หลังบ้าน)</Link>}
-        <Link to="/documents"><FileText size={18}/> ศูนย์เอกสารและแบบฟอร์ม</Link>
+        <Link to="/documents"><FileText size={18}/> แบบฟอร์มขอสวัสดิการ</Link>
         <Link to="/contact"><PhoneCall size={18}/> ติดต่อสหกรณ์</Link>
       </div>
       {loading ? <div className="welfare-status-panel" role="status"><div className="welfare-loading-mark"/><h2>กำลังโหลดข้อมูลสวัสดิการ</h2><p>กำลังตรวจสอบรายการที่เผยแพร่ล่าสุด</p></div>
       : error ? <div className="welfare-status-panel" role="alert"><HeartHandshake size={40}/><h2>ยังไม่สามารถแสดงข้อมูลสวัสดิการได้</h2><p>{error}</p><button type="button" className="btn btn-primary" onClick={()=>setRefresh(n=>n+1)}><RefreshCw size={17}/> ลองโหลดข้อมูลอีกครั้ง</button></div>
       : !rows.length ? <div className="welfare-status-panel" role="status"><HeartHandshake size={40}/><h2>ยังไม่มีรายการสวัสดิการที่เผยแพร่</h2><p>โปรดติดตามประกาศอย่างเป็นทางการจากสหกรณ์ ขณะนี้ไม่แสดงข้อมูลตัวอย่างหรือสิทธิประโยชน์ที่ยังไม่อนุมัติ</p><Link className="btn btn-outline" to="/documents"><FileText size={17}/> ดูเอกสารและประกาศ</Link></div>
       : <>
-        <div className="welfare-filters">
-          <div><h2>รายการสวัสดิการ</h2><p>ข้อมูลเผยแพร่ {rows.length.toLocaleString('th-TH')} รายการ</p></div>
+        <div className="news-toolbar">
+          <nav className="dl-pills news-pills" aria-label="เลือกหมวดสวัสดิการ">{categories.map(name=><button type="button" key={name} aria-pressed={category===name} onClick={()=>setCategory(name)}>{name}<span className="news-pill-count">{name==='ทั้งหมด'?rows.length:rows.filter(item=>String(item.category||'สวัสดิการสมาชิก').trim()===name).length}</span></button>)}</nav>
           <label className="welfare-search"><Search size={19}/><span className="sr-only">ค้นหาสวัสดิการ</span><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="ค้นหาชื่อหรือสิทธิประโยชน์"/></label>
         </div>
-        <nav className="welfare-categories" aria-label="เลือกหมวดสวัสดิการ">{categories.map(name=><button type="button" key={name} aria-pressed={category===name} className={category===name?'is-active':''} onClick={()=>setCategory(name)}>{name}</button>)}</nav>
+        <p className="dl-count" role="status">แสดง {shown.length.toLocaleString('th-TH')} จาก {rows.length.toLocaleString('th-TH')} รายการ</p>
         {shown.length ? <div className="welfare-card-grid">{shown.map(item=><WelfareCard key={item.id} item={item}/>)}</div>
           : <div className="welfare-status-panel" role="status"><h2>ไม่พบรายการที่ค้นหา</h2><p>ลองใช้คำค้นอื่นหรือเลือกหมวดทั้งหมด</p><button className="btn btn-outline" type="button" onClick={()=>{setSearch('');setCategory('ทั้งหมด')}}>ล้างตัวกรอง</button></div>}
       </>}

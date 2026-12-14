@@ -67,9 +67,17 @@ export const fetchLoanProducts = () => apiFetch('/api/public/loan-products');
 
 /** Fetch news articles with pagination */
 export const fetchNews = (page = 1) => apiFetch(`/api/public/news?page=${page}`);
+export const fetchNewsBySlug = (slug) => apiFetch(`/api/public/news?slug=${encodeURIComponent(slug)}`);
 
 /** Fetch announcements */
 export const fetchAnnouncements = () => apiFetch('/api/public/announcements');
+
+/** Events in one month (the year may be Buddhist), or upcoming events when no month is given */
+export const fetchEvents = (year, month) => apiFetch(
+  year && month
+    ? `/api/public/events?year=${encodeURIComponent(year)}&month=${encodeURIComponent(month)}`
+    : '/api/public/events',
+);
 
 /** Fetch downloadable documents */
 export const fetchDocuments = () => apiFetch('/api/public/documents');
@@ -157,6 +165,15 @@ export const fetchAdminUsers = () => apiFetch('/api/admin/users');
 
 /** Fetch admin complaints list */
 export const fetchAdminComplaints = () => apiFetch('/api/admin/complaints');
+
+/** Staff sets a complaint's status and the reply the complainant will see */
+export const updateAdminComplaint = (id, body) => apiPost(`/api/admin/complaints/${id}/update`, body);
+
+/** Send a complaint / message to the cooperative (saved in the complaints table) */
+export const submitComplaint = (body) => apiPost('/api/public/complaints', body);
+
+/** Look up a complaint by ticket number + the phone number it was sent with */
+export const trackComplaint = (ticket, phone) => apiPost('/api/public/complaints/track', { ticket, phone });
 
 /** Fetch admin audit logs */
 export const fetchAdminAuditLogs = () => apiFetch('/api/admin/audit-logs');

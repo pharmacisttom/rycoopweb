@@ -1,0 +1,198 @@
+/* ==========================================================================
+   Site navbar — one indigo band in two rows (brand + actions, then a row of
+   text links with dropdown lists) finished with a thick gold rule.
+   ========================================================================== */
+
+.site-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  color: #fff;
+  /* brighter than the hero so the two bands read apart */
+  background: linear-gradient(180deg, #3a48b4 0%, #2a3596 100%);
+  border-bottom: 4px solid var(--accent-gold);
+  box-shadow: 0 2px 10px rgba(13, 12, 69, 0.3);
+}
+[data-theme='dark'] .site-nav {
+  background: linear-gradient(180deg, #232c7a 0%, #1a1f5c 100%);
+}
+
+/* ---- row 1: brand + actions ---- */
+.site-nav .navbar-container {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+}
+.site-nav .navbar-container { max-width: 1400px; }
+.site-nav .navbar-brand-link { flex: 0 0 auto; }
+/* one row has no room for the English name; it stays in the footer and page title */
+.site-nav .navbar-brand-link .coop-brand-english { display: none; }
+.site-nav .navbar-actions { margin-left: auto; }
+.site-nav .navbar-brand-link .coop-brand { color: #fff; }
+.site-nav .navbar-brand-link .coop-brand-english { color: #c9cff0; }
+.site-nav .navbar-brand-link .coop-brand-logo {
+  border-radius: 50%;
+  background: #fff;
+  padding: 2px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+.site-nav .navbar-brand-link .coop-brand-name { font-size: 1.02rem; }
+
+/* member button: gold on the indigo band */
+.site-nav .navbar-member-link {
+  background: var(--accent-gold) !important;
+  border-color: var(--accent-gold) !important;
+  color: #1b1500 !important;
+  box-shadow: none !important;
+  border-radius: 999px !important;
+}
+.site-nav .navbar-member-link:hover { filter: brightness(1.06); }
+
+/* mobile menu toggle on the dark band */
+.site-nav .show-mobile-btn {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+.site-nav .show-mobile-btn:hover,
+.site-nav .show-mobile-btn:active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* the user pill keeps its own light surface; only its trigger outline changes */
+.site-nav .user-pill-btn { border-color: rgba(255, 255, 255, 0.3); }
+
+/* ---- menu (same row as the brand) ---- */
+.site-nav-menu { flex: 1 1 auto; min-width: 0; align-self: stretch; display: flex; }
+.site-nav-list {
+  list-style: none;
+  /* menu sits right after the brand; the theme switch stays at the far right */
+  margin: 0 0 0 1rem;
+  padding: 0;
+  display: flex;
+  align-items: stretch;
+}
+.site-nav-item { position: relative; }
+.site-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 100%;
+  min-height: 52px;
+  padding: 0 0.8rem;
+  border-radius: 8px;
+  font: 500 0.95rem var(--font-heading);
+  color: #fff;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  position: relative;
+}
+.site-nav-link:hover,
+.site-nav-item.is-open > .site-nav-link {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+.site-nav-link.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0.8rem;
+  right: 0.8rem;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent-gold);
+}
+.site-nav-caret { transition: transform 0.2s ease; opacity: 0.85; }
+.site-nav-item.is-open .site-nav-caret { transform: rotate(180deg); }
+.site-nav-link:focus-visible,
+.site-nav-sub a:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: -2px;
+}
+
+/* dropdown list — same indigo as the band, white text */
+.site-nav-sub {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 250px;
+  margin: 0;
+  padding: 0.35rem 0;
+  list-style: none;
+  background: linear-gradient(180deg, #2f3a9b 0%, #232c84 100%);
+  border-top: 3px solid var(--accent-gold);
+  border-radius: 0 0 10px 10px;
+  box-shadow: 0 10px 24px rgba(13, 12, 69, 0.35);
+  z-index: 20;
+  animation: site-nav-drop 0.15s ease;
+}
+@keyframes site-nav-drop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.site-nav-sub a {
+  display: block;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.93rem;
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.site-nav-sub a:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  padding-left: 1.35rem;
+  transition: padding 0.15s ease;
+}
+
+/* tighter links on mid-size desktops so brand, menu and actions share one row */
+@media (max-width: 1400px) {
+  .site-nav-link { padding: 0 0.6rem; font-size: 0.9rem; }
+  .site-nav-link.is-active::after { left: 0.6rem; right: 0.6rem; }
+}
+@media (max-width: 992px) {
+  .site-nav .navbar-brand-link .coop-brand-name { font-size: 0.95rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-nav-sub { animation: none; }
+  .site-nav-caret, .site-nav-sub a:hover { transition: none; }
+}
+
+/* light/dark switch (moved here from the removed top bar) */
+.site-nav-theme {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+  color: #f6ecd2;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.site-nav-theme:hover { background: rgba(255, 255, 255, 0.2); }
+.site-nav-theme:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 2px; }
+@media (max-width: 480px) {
+  .site-nav .navbar-container { gap: 0.5rem; padding-left: 0.75rem; padding-right: 0.75rem; }
+  .site-nav .navbar-brand-link .coop-brand-name { font-size: 0.86rem; }
+  .site-nav .navbar-brand-link .coop-brand-logo { width: 40px; height: 40px; }
+  .site-nav-theme { width: 38px; height: 38px; }
+}
+
+/* cooperative name on one line where the row has room for it */
+@media (min-width: 768px) {
+  .site-nav .navbar-brand-link .coop-brand-name { white-space: nowrap; }
+  .site-nav .navbar-brand-link .coop-brand-name-line { display: inline; }
+}
+/* narrow desktops: tighten so the menu still clears the member button */
+@media (min-width: 1100px) and (max-width: 1260px) {
+  .site-nav .navbar-brand-link .coop-brand-name { font-size: 0.88rem; }
+  .site-nav .site-nav-link { padding: 0 0.4rem; font-size: 0.86rem; }
+  .site-nav .site-nav-list { margin-left: 0; }
+}

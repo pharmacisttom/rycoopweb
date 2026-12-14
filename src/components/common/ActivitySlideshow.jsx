@@ -6,7 +6,7 @@ export default function ActivitySlideshow({ images = [], title = 'ภาพก�
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(0);
   const [reduced, setReduced] = useState(true);
   const lightbox = useRef(null);
   const pointer = useRef(null);
@@ -18,7 +18,7 @@ export default function ActivitySlideshow({ images = [], title = 'ภาพก�
     return () => media.removeEventListener('change', update);
   }, []);
   useEffect(() => { setIndex(0); setPlaying(false); }, [images]);
-  useEffect(() => { setFailed(false); setZoom(1); }, [image?.src]);
+  useEffect(() => { setFailed(false); setZoom(0); }, [image?.src]);
   useEffect(() => {
     if (!playing || reduced || images.length < 2) return undefined;
     const timer = window.setInterval(() => setIndex(current => (current + 1) % images.length), 5000);
@@ -26,8 +26,8 @@ export default function ActivitySlideshow({ images = [], title = 'ภาพก�
     document.addEventListener('visibilitychange', stop);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', stop); };
   }, [playing, reduced, images.length]);
-  function move(delta) { setPlaying(false); setZoom(1); setIndex(current => (current + delta + images.length) % images.length); }
-  function openReader() { setPlaying(false); setZoom(1); if(lightbox.current && !lightbox.current.open) lightbox.current.showModal(); }
+  function move(delta) { setPlaying(false); setZoom(0); setIndex(current => (current + delta + images.length) % images.length); }
+  function openReader() { setPlaying(false); setZoom(0); if(lightbox.current && !lightbox.current.open) lightbox.current.showModal(); }
   function keyboard(event) {
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault(); event.stopPropagation(); move(event.key === 'ArrowRight' ? 1 : -1);
@@ -53,17 +53,17 @@ export default function ActivitySlideshow({ images = [], title = 'ภาพก�
       {failed ? <p role="status">โหลดภาพนี้ไม่ได้ กรุณาลองภาพถัดไป</p> : <button type="button" className="activity-stage-open" onClick={openReader} aria-label="แตะเพื่ออ่านภาพขนาดใหญ่"><img src={image.src} alt={image.alt || title} draggable="false" onError={() => setFailed(true)} /></button>}
     </div>
     {image.caption && <p className="activity-caption">{image.caption}</p>}
-    {controls}
+    {images.length > 1 && controls}
     <div className="activity-controls">
-      <button type="button" disabled={images.length < 2 || reduced} onClick={() => setPlaying(value => !value)}>{playing ? 'หยุดสไลด์' : 'เล่นสไลด์'}</button>
+      {images.length > 1 && <button type="button" disabled={reduced} onClick={() => setPlaying(value => !value)}>{playing ? 'หยุดสไลด์' : 'เล่นสไลด์'}</button>}
       <button type="button" onClick={openReader}>เปิดภาพเต็มจอ / ซูมอ่าน</button>
     </div>
-    <div className="activity-thumbnails" aria-label="เลือกภาพ">
+    {images.length > 1 && <div className="activity-thumbnails" aria-label="เลือกภาพ">
       {images.map((item, position) => <button type="button" key={`${item.src}-${position}`} aria-label={`ภาพที่ ${position + 1}`} aria-pressed={index === position}
         onClick={() => { setPlaying(false); setIndex(position); }}>
         <SafeImage src={item.thumbnail || item.src} alt="" loading="lazy" />
       </button>)}
-    </div>
+    </div>}
     <dialog ref={lightbox} className="activity-lightbox" aria-label={`${title} ภาพขยาย`} onKeyDown={event=>{
       if(event.key==='+' || event.key==='='){event.preventDefault();setZoom(v=>Math.min(4,Number(((v===0?1:v)+.25).toFixed(2))));}
       else if(event.key==='-'){event.preventDefault();setZoom(v=>Math.max(1,Number((v-.25).toFixed(2))));}
@@ -86,7 +86,6 @@ export default function ActivitySlideshow({ images = [], title = 'ภาพก�
       </div>
       {image.caption && <p className="activity-reader-caption">{image.caption}</p>}
       {images.length > 1 && controls}
-      <p className="activity-reader-help">เริ่มที่ขนาดพอดีความกว้างเพื่อให้อ่านตัวอักษรได้ชัด · เลื่อนขึ้นลงเพื่ออ่านเอกสารทั้งหน้า · ซูมได้สูงสุด 400% · Esc เพื่อปิด</p>
     </dialog>
   </section>;
 }

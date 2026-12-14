@@ -164,7 +164,12 @@ export default function BoardPage() {
       {[["ที่ปรึกษาสหกรณ์", legacyReference?.advisors || []], ["คณะผู้ตรวจสอบกิจการสหกรณ์", legacyReference?.auditors || []]].map(([title, people]) => (
         <section key={title} className="surface-card" style={{ padding: '1.5rem', marginBottom: '1rem' }}>
           <h2>{title}</h2>
-          <ul>{(Array.isArray(people) ? people : []).map((person,index) => <li key={index}>{Array.isArray(person) ? person.join(' — ') : (person?.name || '') + ' — ' + (person?.position || '')}</li>)}</ul>
+          {(Array.isArray(people) ? people : []).some(person => person?.[2])
+            ? <div className="board-subcommittee-grid">{people.map(([name, position, photo], index) => <article key={index} className="board-subcommittee-person">
+                {photo && <div className="board-subcommittee-photo"><SafeImage src={photo} alt={`ภาพ ${name}`} loading="lazy"/></div>}
+                <div><strong>{name}</strong><span>{position}</span></div>
+              </article>)}</div>
+            : <ul>{(Array.isArray(people) ? people : []).map((person,index) => <li key={index}>{Array.isArray(person) ? person.slice(0, 2).join(' — ') : (person?.name || '') + ' — ' + (person?.position || '')}</li>)}</ul>}
         </section>
       ))}
     </PeopleDirectoryPage>

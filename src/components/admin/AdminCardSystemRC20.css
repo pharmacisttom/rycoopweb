@@ -77,3 +77,17 @@
 @media(prefers-reduced-motion:reduce) {
   .acc-shell .acc-sidebar-nav .acc-nav-group {transition:none;}
 }
+
+.acc-shell .acc-sidebar-nav .acc-nav-quick-title { margin: 0; padding: .6rem .9rem .25rem; font-size: .82rem; font-weight: 700; color: #f2d27a; }
+
+/* easier to scan: room around page content, folded groups as quiet rows */
+.acc-shell .acc-content > .admin-module { padding: clamp(12px, 2vw, 28px); }
+.acc-shell .acc-sidebar-nav .acc-nav-group:not(:has(.acc-nav-items)) { margin-block: 2px; padding-block: 0; border-color: transparent; background: transparent; box-shadow: none; }
+.acc-shell .acc-sidebar-nav .acc-nav-group:not(:has(.acc-nav-items)) .acc-nav-group-btn { min-height: 40px; background: transparent; border-color: transparent; box-shadow: none; }
+.acc-shell .acc-sidebar-nav .acc-nav-group:not(:has(.acc-nav-items)) .acc-nav-group-btn:hover { background: rgba(255, 255, 255, .08); }
+.acc-shell .acc-sidebar-nav .acc-nav-group-label span { white-space: normal; text-align: left; line-height: 1.35; }
+
+/* rounded buttons and inputs across the admin area */
+.acc-shell .acc-content :is(button, .acc-btn, .btn, a.acc-btn) { border-radius: 12px !important; }
+.acc-shell .acc-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-radius: 10px !important; }
+.acc-shell .acc-content input[type="file"]::file-selector-button { border-radius: 10px; }

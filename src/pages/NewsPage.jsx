@@ -1,17 +1,21 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Clock, Eye, ChevronRight, Search, X } from 'lucide-react';
-import { fetchNews } from '../services/api';
+import { CalendarDays, Clock, ChevronRight, Search, X } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { fetchNews, fetchNewsBySlug } from '../services/api';
 import { normalizeNewsItem } from '../utils/news';
 import SafeImage from '../components/common/SafeImage';
 import RichTextContent from '../components/common/RichTextContent';
 
 import ActivitySlideshow from '../components/common/ActivitySlideshow';
 import '../components/common/ContentReaderModal.css';
+import './ListingPages.css';
+
+const ALL_CATEGORIES = 'ทั้งหมด';
 
 export default function NewsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedNews, setSelectedNews] = useState(null);
-  const [readerFontSize, setReaderFontSize] = useState(18);
+  const [readerFontSize] = useState(18);
   const [newsList, setNewsList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -19,6 +23,35 @@ export default function NewsPage() {
   const [total, setTotal] = useState(0);
   const detail = useRef(null);
   useEffect(() => { if (selectedNews && detail.current && !detail.current.open) detail.current.showModal(); }, [selectedNews]);
+
+  // เปิดจากลิงก์ /news/{slug} (เช่น ปุ่ม "อ่านต่อบนเว็บไซต์" ในการ์ด LINE) → เปิดข่าวเรื่องนั้นทันที
+  const { slug } = useParams();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!slug) return;
+    let cancelled = false;
+    fetchNewsBySlug(slug).then((result) => {
+      if (cancelled) return;
+      const item = result?.success && Array.isArray(result.data) ? result.data[0] : null;
+      if (item) setSelectedNews(normalizeNewsItem(item));
+      else navigate('/news', { replace: true });
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [slug, navigate]);
+  const [copied, setCopied] = useState(false);
+  const shareUrl = selectedNews
+    ? `${window.location.origin}/app/news${selectedNews.slug ? `/${selectedNews.slug}` : ''}`
+    : '';
+  const copyShareLink = () => {
+    navigator.clipboard?.writeText(shareUrl).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }).catch(() => {});
+  };
+  const closeNews = () => {
+    setSelectedNews(null);
+    if (slug) navigate('/news', { replace: true });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -35,10 +68,18 @@ export default function NewsPage() {
     return () => { cancelled = true; };
   }, [page]);
 
+  const [activeCategory, setActiveCategory] = useState(ALL_CATEGORIES);
+  const categories = [ALL_CATEGORIES, ...Array.from(new Set(newsList.map(item => item.category).filter(Boolean)))];
+  const keyword = searchTerm.trim().toLowerCase();
   const filteredNews = newsList.filter(item =>
-    item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    item.category.toLowerCase().includes(searchTerm.toLowerCase())
+    (activeCategory === ALL_CATEGORIES || item.category === activeCategory) &&
+    (!keyword || item.title.toLowerCase().includes(keyword) || item.category.toLowerCase().includes(keyword))
   );
+  const showFeatured = page === 1 && !keyword && activeCategory === ALL_CATEGORIES && filteredNews.length > 1;
+  const featured = showFeatured ? filteredNews[0] : null;
+  const gridNews = showFeatured ? filteredNews.slice(1) : filteredNews;
+  const totalPages =Math.max(1, Math.ceil(total / 12));
+  const changePage = (next) => { setPage(next); setActiveCategory(ALL_CATEGORIES); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   return (
     <div className="section">
@@ -51,77 +92,106 @@ export default function NewsPage() {
           <div className="section-line" />
         </div>
 
-        {/* Search Bar */}
-        <div style={{ maxWidth: '500px', margin: '0 auto 2.5rem auto', position: 'relative' }}>
-          <Search size={18} style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-          <input
-            type="text"
-            className="form-control"
-            placeholder="ค้นหาหัวข้อข่าว หรือกิจกรรม..."
-            style={{ paddingLeft: '2.75rem' }}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+        {/* Category pills + search on one bar */}
+        <div className="news-toolbar">
+          {categories.length > 2 && (
+            <div className="dl-pills news-pills" role="group" aria-label="หมวดหมู่ข่าว">
+              {categories.map((name) => (
+                <button key={name} type="button" aria-pressed={activeCategory === name} onClick={() => setActiveCategory(name)}>
+                  {name}
+                  <span className="news-pill-count">{name === ALL_CATEGORIES ? newsList.length : newsList.filter(i => i.category === name).length}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="lp-search">
+            <Search size={18} aria-hidden="true" />
+            <input
+              type="search"
+              className="form-control"
+              placeholder="ค้นหาข่าว เช่น ปันผล, เงินกู้"
+              aria-label="ค้นหาข่าว"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            {searchTerm && (
+              <button type="button" className="lp-search-clear" aria-label="ล้างคำค้นหา" onClick={() => setSearchTerm('')}>
+                <X size={16} aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
+
+        {!loading && !error && (
+          <p className="dl-count" role="status">แสดง {filteredNews.length} ข่าว{total > 0 ? ` จากทั้งหมด ${total} ข่าว` : ''}</p>
+        )}
 
         {loading&&<p role="status">กำลังโหลดข่าวและกิจกรรม…</p>}
         {error&&<p role="alert">{error}</p>}
-        {/* News Grid */}
-        <div className="grid-3">
-          {filteredNews.map((item) => (
-            <div key={item.id} className="surface-card" style={{ overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-              <div style={{ height: '180px', background: 'var(--primary-100)', position: 'relative' }}>
-                <SafeImage
-                  src={item.image}
-                  alt={item.title}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-                <span style={{ position: 'absolute', top: '12px', left: '12px', background: 'rgba(15, 23, 42, 0.8)', color: '#fff', padding: '0.25rem 0.65rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600 }}>
-                  {item.category}
-                </span>
-              </div>
 
-              <div style={{ padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                <div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Clock size={13} /> {item.date}</span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Eye size={13} /> {item.views} ครั้ง</span>
-                  </div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 700, lineHeight: 1.4, marginBottom: '0.65rem', color: 'var(--text-main)' }}>
-                    {item.title}
-                  </h3>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: '1.25rem' }}>
-                    {item.excerpt}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => setSelectedNews(item)}
-                  className="btn btn-outline btn-sm"
-                  style={{ width: '100%' }}
-                >
-                  <span>อ่านต่อฉบับเต็ม</span>
-                  <ChevronRight size={14} />
-                </button>
+        {/* Featured latest story (first page, no filter) */}
+        {featured && (
+          <article className="nl-featured">
+            <div className="nl-featured-img"><SafeImage src={featured.image} alt="" /></div>
+            <div className="nl-featured-body">
+              <span className="nl-featured-tag">ข่าวล่าสุด</span>
+              <h2 className="nl-featured-title">{featured.title}</h2>
+              <div className="nl-meta">
+                <span><Clock size={13} aria-hidden="true" /> {featured.date}</span>
+                {featured.category && <span className="nl-chip">{featured.category}</span>}
               </div>
+              {featured.excerpt && <p className="nl-excerpt">{featured.excerpt}</p>}
+              <button type="button" className="nl-more" onClick={() => setSelectedNews(featured)}>
+                <span>อ่านข่าวนี้</span>
+                <ChevronRight size={15} aria-hidden="true" />
+              </button>
             </div>
+          </article>
+        )}
+
+        {/* News Grid */}
+        <div className="nl-grid">
+          {gridNews.map((item) => (
+            <article key={item.id} className="nl-card">
+              <div className="nl-thumb">
+                <SafeImage src={item.image} alt="" />
+              </div>
+              <div className="nl-body">
+                <div className="nl-meta">
+                  <span className="nl-date"><CalendarDays size={14} aria-hidden="true" /> {item.date}</span>
+                </div>
+                <h3 className="nl-title">{item.title}</h3>
+                {item.excerpt && <p className="nl-excerpt">{item.excerpt}</p>}
+                <div className="nl-foot">
+                  {item.category && <span className="nl-chip">{item.category}</span>}
+                  <button type="button" className="nl-go" aria-label={`อ่านข่าว ${item.title}`} onClick={() => setSelectedNews(item)}>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </article>
           ))}
         </div>
 
         {!loading && filteredNews.length === 0 && (
-          <p style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: '2rem' }}>
-            ยังไม่พบข่าวสารที่ตรงกับเงื่อนไข
-          </p>
+          <div style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: '2rem' }}>
+            <p>ยังไม่พบข่าวสารที่ตรงกับเงื่อนไข</p>
+            {(searchTerm || activeCategory !== ALL_CATEGORIES) && (
+              <button type="button" className="btn btn-outline" onClick={() => { setSearchTerm(''); setActiveCategory(ALL_CATEGORIES); }}>
+                ล้างตัวกรองทั้งหมด
+              </button>
+            )}
+          </div>
         )}
 
         <nav aria-label="หน้าข่าว" className="activity-controls">
-          <button type="button" className="btn btn-outline" disabled={loading||page===1} onClick={()=>setPage(value=>value-1)}>หน้าก่อนหน้า</button>
-          <span>หน้า {page}</span>
-          <button type="button" className="btn btn-outline" disabled={loading||page*12>=total} onClick={()=>setPage(value=>value+1)}>หน้าถัดไป</button>
+          <button type="button" className="btn btn-outline" disabled={loading||page===1} onClick={()=>changePage(page-1)}>หน้าก่อนหน้า</button>
+          <span>หน้า {page} จาก {totalPages}</span>
+          <button type="button" className="btn btn-outline" disabled={loading||page>=totalPages} onClick={()=>changePage(page+1)}>หน้าถัดไป</button>
         </nav>
         {/* News Detail Modal */}
         {selectedNews && (
-          <dialog ref={detail} aria-label={selectedNews.title} onCancel={()=>setSelectedNews(null)} style={{
+          <dialog ref={detail} aria-label={selectedNews.title} onCancel={closeNews} style={{
             border: 0, boxSizing:'border-box', width:'100vw', maxWidth:'100vw', height:'100dvh', maxHeight:'100dvh', margin:0,
             position: 'fixed',
             top: 0,
@@ -136,42 +206,44 @@ export default function NewsPage() {
             justifyContent: 'center',
             padding: 'clamp(8px, 2vw, 20px)'
           }}>
-            <div className="glass-card animate-fade-in rycoop-reader-panel" style={{  background: 'var(--bg-surface)', borderRadius: 'var(--radius-xl)', padding: 'clamp(16px, 3vw, 36px)', position: 'relative' }}>
+            <div className="glass-card animate-fade-in rycoop-reader-panel news-reader" style={{  background: 'var(--bg-surface)', borderRadius: 'var(--radius-xl)', padding: 0, position: 'relative' }}>
 
+              <div className="news-reader-head">
               <button
-                aria-label="ปิดข่าว" onClick={() => setSelectedNews(null)}
-                style={{ position: 'absolute', top: '1rem', right: '1rem', padding: '0.4rem', borderRadius: '50%', background: 'var(--bg-subtle)', color: 'var(--text-main)' }}
+                aria-label="ปิดข่าว" onClick={closeNews}
+                className="news-reader-close"
               >
                 <X size={20} />
               </button>
 
-              <div className="rycoop-reader-font-controls" role="group" aria-label="ปรับขนาดตัวอักษรข่าว">
-                <span>ขนาดตัวอักษร</span>
-                <button type="button" aria-label="ลดขนาดตัวอักษร" disabled={readerFontSize<=16} onClick={()=>setReaderFontSize(size=>Math.max(16,size-2))}>A−</button>
-                <output aria-live="polite">{readerFontSize}px</output>
-                <button type="button" aria-label="เพิ่มขนาดตัวอักษร" disabled={readerFontSize>=28} onClick={()=>setReaderFontSize(size=>Math.min(28,size+2))}>A+</button>
-                <button type="button" onClick={()=>setReaderFontSize(18)}>ค่าเริ่มต้น</button>
+              <div className="news-reader-chips">
+                <span className="news-reader-date"><CalendarDays size={14} aria-hidden="true" /> {selectedNews.date}</span>
+                {selectedNews.category && <span className="nl-chip">{selectedNews.category}</span>}
               </div>
-              <span className="badge badge-primary" style={{ marginBottom: '0.75rem' }}>{selectedNews.category}</span>
-              <h2 style={{ fontSize: `clamp(1.4rem, ${readerFontSize*1.5}px, 2.65rem)`, color: 'var(--primary-900)', marginBottom: '0.75rem', lineHeight: 1.35 }}>
+              <h2 className="news-reader-title" style={{ fontSize: `clamp(1.4rem, ${readerFontSize*1.5}px, 2.65rem)` }}>
                 {selectedNews.title}
               </h2>
+              </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1rem', fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.75rem' }}>
-                <span>วันที่เผยแพร่: {selectedNews.date}</span>
-                <span>ยอดผู้เข้าชม: {selectedNews.views} ครั้ง</span>
+              <div className="news-reader-body">
+              <div className="news-reader-cover">
+                {selectedNews.gallery_images?.length > 0
+                  ? <ActivitySlideshow images={selectedNews.gallery_images} title={selectedNews.title} />
+                  : <SafeImage src={selectedNews.image} alt="" />}
               </div>
 
               <div className="rycoop-reader-copy" style={{ '--reader-font-size': `${readerFontSize}px`, lineHeight: 1.8, color: 'var(--text-main)' }}>
-                {selectedNews.gallery_images?.length > 0 && <p style={{fontSize:'0.95rem',lineHeight:1.6,color:'var(--text-muted)'}}>แตะภาพหรือกด “เปิดภาพเต็มจอ / ซูมอ่าน” เพื่อขยายเอกสารและอ่านข้อความได้ชัดเจน</p>}
-                <ActivitySlideshow images={selectedNews.gallery_images} title={selectedNews.title} />
                 <RichTextContent value={selectedNews.content || selectedNews.excerpt} />
+                {selectedNews.gallery_images?.length > 0 && (
+                  <p className="news-reader-hint">แตะภาพหรือกด “เปิดภาพเต็มจอ / ซูมอ่าน” เพื่อขยายเอกสารและอ่านข้อความได้ชัดเจน</p>
+                )}
               </div>
 
-              <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end' }}>
-                <button onClick={() => setSelectedNews(null)} className="btn btn-primary">
+              <div className="news-reader-foot">
+                <button onClick={closeNews} className="btn btn-primary">
                   <span>ปิดหน้าต่าง</span>
                 </button>
+              </div>
               </div>
 
             </div>

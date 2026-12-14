@@ -105,12 +105,35 @@ $router->get('/api/public/news', 'Api\\SpaApiController@news');
 $router->get('/api/public/news/{id}/gallery/{filename}', 'Api\\NewsGalleryImageController@published');
 $router->get('/api/admin/news/{id}/gallery/{filename}', 'Api\\NewsGalleryImageController@admin', [AuthMiddleware::class, new PermissionMiddleware('news', 'view')]);
 $router->get('/api/public/announcements', 'Api\\SpaApiController@announcements');
+$router->get('/api/public/events', 'Api\\SpaApiController@events');
 $router->get('/api/public/documents', 'Api\\SpaApiController@documents');
 $router->get('/api/public/documents/{id}/download', 'Public\\DocumentController@download');
 $router->get('/api/public/activities', 'Api\\ActivityGalleryController@publicAlbums');
 $router->get('/api/public/activities/{id}', 'Api\\ActivityGalleryController@publicAlbum');
 $router->get('/api/public/activities/{album}/photos/{photo}', 'Api\\ActivityGalleryController@photo');
 $router->get('/api/public/welfare', 'Api\\SpaApiController@welfare');
+
+$router->group(['prefix'=>'api/admin/hero-slides','middleware'=>[AuthMiddleware::class,new RoleMiddleware(['super_admin'])]],function(\App\Core\Router $r){
+    $r->get('','Admin\\HeroSlideCmsController@index');
+    $r->post('','Admin\\HeroSlideCmsController@store',[CsrfMiddleware::class]);
+    $r->post('/{id}/update','Admin\\HeroSlideCmsController@update',[CsrfMiddleware::class]);
+    $r->post('/{id}/delete','Admin\\HeroSlideCmsController@destroy',[CsrfMiddleware::class]);
+});
+
+$router->get('/api/public/frequent-documents', 'Admin\\FrequentDocumentController@published');
+$router->post('/api/admin/frequent-documents', 'Admin\\FrequentDocumentController@store', [AuthMiddleware::class, new RoleMiddleware(['super_admin']), CsrfMiddleware::class]);
+
+// E-book and hero slide files: Nginx does not serve these upload folders directly.
+$router->get('/api/public/files/ebooks/{filename}', 'Api\\UploadedFileController@ebook');
+$router->get('/api/public/files/hero-slides/{filename}', 'Api\\UploadedFileController@heroSlide');
+$router->get('/api/public/ebooks', 'Admin\\EbookController@published');
+$router->group(['prefix'=>'api/admin/ebooks','middleware'=>[AuthMiddleware::class,new RoleMiddleware(['super_admin'])]],function(\App\Core\Router $r){
+    $r->get('','Admin\\EbookController@index');
+    $r->post('','Admin\\EbookController@store',[CsrfMiddleware::class]);
+    $r->post('/layout','Admin\\EbookController@layout',[CsrfMiddleware::class]);
+    $r->post('/{id}/update','Admin\\EbookController@update',[CsrfMiddleware::class]);
+    $r->post('/{id}/delete','Admin\\EbookController@destroy',[CsrfMiddleware::class]);
+});
 
 $router->group(['prefix'=>'api/admin/welfare','middleware'=>[AuthMiddleware::class,new RoleMiddleware(['super_admin'])]],function(\App\Core\Router $r){
     $r->get('','Admin\\WelfareCmsController@index');

@@ -14,8 +14,11 @@ admin_page = Path("src/pages/AdminHomepageLayoutPage.jsx").read_text()
 for route in ("/api/public/layout", "api/admin/layout", "/draft", "/publish"):
     assert route in routes, route
 for key in ("hero", "quick_services", "statistics", "products", "calculator", "welfare"):
+    if key in ("welfare", "calculator"):  # Indigo home keeps only a service tile for these; layout keys stay in the service.
+        assert f"'{key}' =>" in layout, key
+        continue
     # RC15 renders the legacy blocks by semantic ID in a published DOM order.
-    assert f"showSection('{key}')" in homepage or (f"{key}: (" in homepage and "sectionOrder.filter(key=>showSection(key))" in homepage), key
+    assert f"showSection('{key}')" in homepage or (f"{key}: (" in homepage and "showSection(key)" in homepage), key
     assert f"'{key}' =>" in layout, key
 assert "site_settings" in layout and "VERSION_CONFLICT" in controller
 assert "requireFreshStepUpMfa" in controller and "role_slug" in controller

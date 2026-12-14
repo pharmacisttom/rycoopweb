@@ -1,0 +1,9 @@
+.eb-shelf { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem; }
+.eb-book { display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: .5rem; border: 2px solid transparent; border-radius: 12px; text-align: center; cursor: grab; user-select: none; }
+.eb-book.is-over { border-color: #2563eb; background: rgba(37, 99, 235, .08); }
+.eb-book.is-dragging { opacity: .45; }
+.eb-book .hs-actions { justify-content: center; }
+.eb-cover { width: 100%; max-width: 150px; aspect-ratio: 3 / 4.2; object-fit: cover; border-radius: 4px 10px 10px 4px; }
+.eb-auto { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; background: #1e3a8a; color: #fff; }
+.eb-auto b { font-size: 1.6rem; color: #f2d27a; }
+.eb-a4 { width: 100%; max-width: 150px; }

@@ -28,7 +28,7 @@ const fields = {
 };
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const tupleSection = section => ['advisors','auditors'].includes(section);
-const viewRow = (row, section) => tupleSection(section) ? { name: row[0], position: row[1] } : row;
+const viewRow = (row, section) => tupleSection(section) ? { name: row[0], position: row[1], image: row[2] || '' } : row;
 const labelOf = row => row?.name || row?.title || row?.type || 'รายการใหม่';
 const safeRows = (value, section) => section === 'profile'
   ? (value && !Array.isArray(value) && typeof value === 'object' ? [value] : [])
@@ -134,7 +134,12 @@ export default function PublicContentAdminPage() {
   const row=original?viewRow(original,section):null;
   function change(key,newValue){setValue(current=>{
     if(section==='profile')return {...current,[key]:newValue};
-    return current.map((item,index)=>index!==selected?item:tupleSection(section)?[key==='name'?newValue:item[0],key==='position'?newValue:item[1]]:{...item,[key]:newValue});
+    return current.map((item,index)=>{
+      if(index!==selected)return item;
+      if(!tupleSection(section))return {...item,[key]:newValue};
+      const next={...viewRow(item,section),[key]:newValue};
+      return next.image?[next.name,next.position,next.image]:[next.name,next.position];
+    });
   });setDirty(true);}
   function add(){
     if(!Array.isArray(value) || section==='profile' || busy || mediaBusy)return;
@@ -191,7 +196,7 @@ export default function PublicContentAdminPage() {
     setMessage('เพิ่มรายการกรรมการทดแทนเป็นร่างแล้ว: กรอกข้อมูลและเผยแพร่ก่อน จากนั้นปรับคณะอนุกรรมการให้ชี้รายการใหม่ แล้วจึงนำกรรมการเดิมออกตามขั้นตอนรักษาประวัติ');
   }
   async function uploadPersonPhoto(file){
-    if(!file||!['boards','staff'].includes(section)||!row||!definition?.canEdit||busy||mediaBusy)return;
+    if(!file||!(['boards','staff'].includes(section)||tupleSection(section))||!row||!definition?.canEdit||busy||mediaBusy)return;
     const targetSection=section, targetId=row.id, targetIndex=selected;
     if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>10*1024*1024){
       setError('รองรับเฉพาะ JPEG, PNG, WebP ขนาดไม่เกิน 10 MB');
@@ -207,7 +212,10 @@ export default function PublicContentAdminPage() {
         return;
       }
       // Lock the response to the exact row ID and array index used at upload start.
-      setValue(current=>applyPersonPhotoToDraft(current,{currentSection:sectionRef.current,targetSection,targetId,targetIndex,url:photo}));
+      // Advisors and auditors are [name, position, photo] rows without IDs; selection is locked while uploading.
+      setValue(current=>tupleSection(targetSection)
+        ?current.map((item,index)=>index===targetIndex?[item[0],item[1],photo]:item)
+        :applyPersonPhotoToDraft(current,{currentSection:sectionRef.current,targetSection,targetId,targetIndex,url:photo}));
       setDirty(true);
       setMessage('อัปโหลดรูปบุคลากรแล้ว กรุณาบันทึกร่างและอนุมัติเผยแพร่ก่อนภาพเปลี่ยนบนเว็บไซต์');
       showToast('อัปโหลดรูปภาพสำเร็จ');
@@ -338,6 +346,25 @@ export default function PublicContentAdminPage() {
             <img src={row.image} alt={'ตัวอย่างรูป '+row.name} loading="lazy"/>
             <figcaption>ตัวอย่างรูป: {row.name}</figcaption>
           </figure>:<p className="public-content-board-no-photo">ยังไม่มีรูปเจ้าหน้าที่ในรายการนี้</p>}
+        </div>
+      </section>}
+      {tupleSection(section)&&row&&definition?.canEdit&&<section className="surface-card public-content-board-tools" aria-label={'รูปภาพ'+definition.label}>
+        <header className="public-content-board-tools-heading">
+          <h3>รูปภาพ{definition.label}: {row.name||'รายการใหม่'}</h3>
+          <p>เลือกรายการด้านบน แล้วอัปโหลดรูป JPEG, PNG, WebP ไม่เกิน 10 MB (ไม่ใส่ก็ได้)</p>
+        </header>
+        <div className="public-content-board-media">
+          <label htmlFor="public-content-adviser-photo">เพิ่มหรือเปลี่ยนรูป</label>
+          <input id="public-content-adviser-photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||mediaBusy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)uploadPersonPhoto(file);}} />
+          {mediaBusy&&<p role="status">กำลังอัปโหลดรูปภาพ...</p>}
+          {row.image&&<button type="button" className="btn btn-outline" disabled={busy||mediaBusy}
+            onClick={async()=>{const ok=await showDeleteConfirm('นำรูปออกจากร่าง?', 'ภาพเดิมยังอยู่บนเว็บไซต์จริงจนกว่าจะเผยแพร่ร่างใหม่');if(ok)change('image','');}}>
+            นำรูปออกจากร่าง
+          </button>}
+          {row.image ? <figure className="public-content-board-photo-preview">
+            <img src={row.image} alt={'ตัวอย่างรูป '+row.name} loading="lazy"/>
+            <figcaption>ตัวอย่างรูปภาพ: {row.name}</figcaption>
+          </figure> : <p className="public-content-board-no-photo">ยังไม่มีรูปในรายการนี้</p>}
         </div>
       </section>}
       {section==='boards'&&Array.isArray(value)&&<section className="surface-card public-content-board-directory" aria-label="เลือกกรรมการเพื่อแก้ไขข้อมูลและรูปภาพ">

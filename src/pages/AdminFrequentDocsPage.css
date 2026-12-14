@@ -1,0 +1,6 @@
+.fd-chosen { margin: 0; padding-left: 1.25rem; display: grid; gap: .6rem; }
+.fd-chosen li { border-bottom: 1px solid rgba(100, 116, 139, .25); padding-bottom: .6rem; }
+.fd-chosen li > span { display: block; margin-bottom: .35rem; }
+.fd-chosen small { display: block; opacity: .75; }
+.fd-group { border: 0; margin: 1rem 0 0; padding: 0; display: grid; gap: .45rem; }
+.fd-group legend { font-weight: 700; margin-bottom: .4rem; }

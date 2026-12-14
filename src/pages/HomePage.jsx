@@ -1,598 +1,521 @@
-import { MEMBER_COMING_SOON_PROMO_ENABLED } from '../config/publicServiceVisibility';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Calculator, TrendingUp, ShieldCheck, Coins, Users, Building2,
-  ArrowRight, Landmark, FileText, HeartHandshake, PhoneCall,
-  ChevronLeft, ChevronRight, Sparkles, CheckCircle2, Award
+  ArrowRight, Calculator, CheckCircle2, ChevronLeft, ChevronRight, Clock, Coins, Download,
+  ExternalLink, FileText, HeartHandshake, HelpCircle, Landmark, Mail, MapPin, Phone, PiggyBank,
 } from 'lucide-react';
-import { fetchHomeData, fetchCoopInfo } from '../services/api';
-import LoanCalculator from '../components/calculators/LoanCalculator';
-import DividendEstimator from '../components/calculators/DividendEstimator';
-import heroPortrait from '../assets/hero-portrait-official.png';
-import { normalizeNewsItem } from '../utils/news';
-import { useAuth } from '../context/AuthContext';
+import { MEMBER_COMING_SOON_PROMO_ENABLED } from '../config/publicServiceVisibility';
+import { fetchHomeData, fetchDocuments } from '../services/api';
+import heroPortrait from '../assets/chair-portrait.webp';
+import heroOffice from '../assets/hero-coop-office.jpg';
+import { normalizeNewsItem, formatNewsDate } from '../utils/news';
 import SafeImage from '../components/common/SafeImage';
-import PublishedDynamicSections from '../components/layout/PublishedDynamicSections';
-import HomeHighlightSlider from '../components/home/HomeHighlightSlider';
-
+import BalanceSheetShelf from '../components/common/BalanceSheetShelf';
+import { rateText } from '../utils/rateText';
+import AnnualReportShelf, { buildReportShelf } from '../components/common/AnnualReportShelf';
 import { usePublicInformation } from '../context/PublicContentContext';
+import PublishedDynamicSections from '../components/layout/PublishedDynamicSections';
+import './HomePage.css';
 
-// No publication should be simulated when the public API is unavailable.
-const FALLBACK_COOP = { nameTh: '', slogan: '' };
+const SLIDE_INTERVAL_MS = 6500;
+
+const SERVICE_TILES = [
+  { to: '/deposits', icon: PiggyBank, title: 'เงินฝาก', desc: 'ออมทรัพย์ / ออมทรัพย์พิเศษ' },
+  { to: '/loans', icon: Coins, title: 'เงินกู้', desc: 'สามัญ ฉุกเฉิน พิเศษ' },
+  { to: '/welfare', icon: HeartHandshake, title: 'สวัสดิการ', desc: 'ทุนการศึกษา ช่วยเหลือสมาชิก' },
+  { to: "/calculator", icon: Calculator, title: 'คำนวณเงินกู้', desc: 'จำลองค่างวดและดอกเบี้ย' },
+];
+
+const QUICK_LINKS = [
+  { to: '/welfare', icon: HeartHandshake, label: 'สวัสดิการ' },
+  { to: '/documents', icon: FileText, label: 'แบบฟอร์มและเอกสาร' },
+  { to: '/contact', icon: Phone, label: 'ติดต่อเรา' },
+];
+
+const FILE_LABELS = { pdf: 'PDF', msword: 'DOC', wordprocessingml: 'DOCX', 'ms-excel': 'XLS', spreadsheetml: 'XLSX', jpeg: 'JPG', png: 'PNG' };
+/** documents.file_type may hold a MIME type ("application/pdf") or an extension ("pdf"). */
+const fileLabel = (type) => {
+  const t = String(type || '').toLowerCase();
+  const hit = Object.keys(FILE_LABELS).find((k) => t.includes(k));
+  if (hit) return FILE_LABELS[hit];
+  return (t.split('/').pop() || 'file').slice(0, 4).toUpperCase();
+};
+
+const splitDate = (value) => {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return null;
+  return {
+    day: new Intl.DateTimeFormat('th-TH', { day: '2-digit' }).format(date),
+    month: new Intl.DateTimeFormat('th-TH', { month: 'short' }).format(date),
+  };
+};
+
+function DateBadge({ value }) {
+  const parts = splitDate(value);
+  if (!parts) return <span className="hp-date hp-date--empty" aria-hidden="true"><FileText size={18} /></span>;
+  return <span className="hp-date"><b>{parts.day}</b>{parts.month}</span>;
+}
+
+function Card({ title, action, children, className = '' }) {
+  return (
+    <section className={`hp-card ${className}`}>
+      <header className="hp-card-head">
+        <h3>{title}</h3>
+        {action}
+      </header>
+      <div className="hp-card-body">{children}</div>
+    </section>
+  );
+}
+
+function MoreLink({ to, children = 'ดูทั้งหมด' }) {
+  return <Link to={to} className="hp-more">{children}<ChevronRight size={16} aria-hidden="true" /></Link>;
+}
+
+// Annual report e-book shelf is hidden for now; set to true to show it again.
 
 export default function HomePage() {
   const { COOP_INFO, INTEREST_RATES, LOAN_PRODUCTS } = usePublicInformation();
-  const coopInfo = COOP_INFO;
-  const { setShowAuthModal, isLoggedIn } = useAuth();
+  const loanProducts = (LOAN_PRODUCTS || []).slice(0, 3);
+
   // Published-only visibility. No draft config is consumed by the public UI.
   const [layout, setLayout] = useState(null);
-  const [composition,setComposition]=useState(null);
+  const [composition, setComposition] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/public/layout', { signal: controller.signal, credentials: 'same-origin', cache: 'no-cache' })
-      .then(response => response.ok ? response.json() : null)
-      .then(payload => {
-        const candidate = payload?.data;
-        const keys = ['hero','quick_services','statistics','products','calculator','welfare'];
-        if (candidate && keys.every(key => typeof candidate[key] === 'boolean')) setLayout(candidate);
-      })
-      .catch(() => {});
+    const load = url => fetch(url, { signal: controller.signal, credentials: 'same-origin', cache: 'no-cache' })
+      .then(response => response.ok ? response.json() : null);
+    load('/api/public/layout').then(payload => {
+      const candidate = payload?.data;
+      const keys = ['hero', 'quick_services', 'statistics', 'products', 'calculator', 'welfare'];
+      if (candidate && keys.every(key => typeof candidate[key] === 'boolean')) setLayout(candidate);
+    }).catch(() => {});
+    load('/api/public/home-composition').then(result => {
+      const candidate = result?.data;
+      if (candidate && Array.isArray(candidate.order) && Array.isArray(candidate.slides) && candidate.visible) setComposition(candidate);
+    }).catch(() => {});
     return () => controller.abort();
   }, []);
-  useEffect(()=>{
-    const controller=new AbortController();
-    fetch('/api/public/home-composition',{signal:controller.signal,credentials:'same-origin',cache:'no-cache'})
-      .then(response=>response.ok?response.json():null)
-      .then(result=>{
-        const candidate=result?.data;
-        if(candidate&&Array.isArray(candidate.order)&&Array.isArray(candidate.slides)&&candidate.visible){
-          setComposition(candidate);
-        }
-      }).catch(()=>{});
-    return()=>controller.abort();
-  },[]);
   const showSection = key => layout?.[key] !== false && composition?.visible?.[key] !== false;
-  const [activeRateTab, setActiveRateTab] = useState('deposits');
-  const [activeNewsTab, setActiveNewsTab] = useState('news');
-  const [activeNewsSlide, setActiveNewsSlide] = useState(0);
-  const [newsAutoPlay, setNewsAutoPlay] = useState(false);
-  const [reduceNewsMotion, setReduceNewsMotion] = useState(true);
-  useEffect(() => { const media = window.matchMedia('(prefers-reduced-motion: reduce)'); const update = () => {setReduceNewsMotion(media.matches);if(media.matches)setNewsAutoPlay(false);}; update();media.addEventListener('change',update);return()=>media.removeEventListener('change',update); }, []);
-  const [isNewsSlideshowPaused, setIsNewsSlideshowPaused] = useState(false);
-  const [isNewsSlideDragging, setIsNewsSlideDragging] = useState(false);
-  const newsSlideDragStartRef = useRef(null);
-  const newsSlideWasDraggedRef = useRef(false);
-  const [loading, setLoading] = useState(true);
 
-  // API-fetched data state
-  const [apiCoopInfo, setCoopInfo] = useState(FALLBACK_COOP);
-  const [keyStats, setKeyStats] = useState([]);
-  const [depositRates, setDepositRates] = useState([]);
-  const [loanRates, setLoanRates] = useState([]);
-  const loanProducts = LOAN_PRODUCTS.slice(0, 3);
+  const [heroSlides, setHeroSlides] = useState([]);
+  const [homeLoaded, setHomeLoaded] = useState(false);
+  const [ebooks, setEbooks] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/public/ebooks', { headers: { Accept: 'application/json' } })
+      .then((r) => r.json())
+      .then((r) => { if (!cancelled && r?.success) setEbooks(r.data); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
   const [newsList, setNewsList] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
-  const [welfareItems, setWelfareItems] = useState([]);
+  const [apiDepositRates, setApiDepositRates] = useState([]);
+  const [apiLoanRates, setApiLoanRates] = useState([]);
+  const [keyStats, setKeyStats] = useState([]);
+  const [documents, setDocuments] = useState([]);
+  const [newsTab, setNewsTab] = useState('news');
+  const [docTab, setDocTab] = useState('');
+  const [rateTab, setRateTab] = useState('deposit');
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      try {
-        const [homeRes, coopRes] = await Promise.all([
-          fetchHomeData(),
-          fetchCoopInfo(),
-        ]);
-        if (cancelled) return;
-        if (homeRes?.success && homeRes.data) {
-          const d = homeRes.data;
-          setDepositRates(d.depositRates || []);
-          setLoanRates(d.loanRates || []);
-          setNewsList((d.latestNews || []).map(normalizeNewsItem));
-          setAnnouncements(d.importantAnnouncements || []);
-          setWelfareItems(d.heroSlides || []); // welfare comes from separate endpoint if needed
-
-          // Build key stats from latestStats
-          if (d.latestStats) {
-            const s = d.latestStats;
-            setKeyStats([
-              { label: 'จำนวนสมาชิก', value: Number(s.total_members || 0).toLocaleString(), unit: 'คน', change: `ข้อมูล ${s.month}/${s.year}` },
-              { label: 'สินทรัพย์รวม', value: (Number(s.total_assets || 0) / 1e6).toFixed(0), unit: 'ล้านบาท', change: '' },
-              { label: 'ทุนเรือนหุ้น', value: (Number(s.total_shares || 0) / 1e6).toFixed(0), unit: 'ล้านบาท', change: '' },
-              { label: 'เงินฝากรวม', value: (Number(s.total_deposits || 0) / 1e6).toFixed(0), unit: 'ล้านบาท', change: '' },
-              { label: 'เงินกู้คงเหลือ', value: (Number(s.total_loans || 0) / 1e6).toFixed(0), unit: 'ล้านบาท', change: '' },
-              { label: 'อัตราปันผล', value: s.dividend_rate || '-', unit: '% ต่อปี', change: `เฉลี่ยคืน ${s.loan_refund_rate || '-'}%` },
-            ]);
-          }
+      const [homeRes, docRes] = await Promise.allSettled([fetchHomeData(), fetchDocuments()]);
+      if (cancelled) return;
+      const home = homeRes.status === 'fulfilled' && homeRes.value?.success ? homeRes.value.data : null;
+      if (home) {
+        setHeroSlides(home.heroSlides || []);
+        setNewsList((home.latestNews || []).map(normalizeNewsItem));
+        setAnnouncements(home.importantAnnouncements || []);
+        setApiDepositRates(home.depositRates || []);
+        setApiLoanRates(home.loanRates || []);
+        const s = home.latestStats;
+        if (s) {
+          const million = (v) => (Number(v || 0) / 1e6).toLocaleString('th-TH', { maximumFractionDigits: 0 });
+          setKeyStats([
+            { label: 'สมาชิก', value: Number(s.total_members || 0).toLocaleString('th-TH'), unit: 'คน' },
+            { label: 'สินทรัพย์รวม', value: million(s.total_assets), unit: 'ล้านบาท' },
+            { label: 'ทุนเรือนหุ้น', value: million(s.total_shares), unit: 'ล้านบาท' },
+            { label: 'เงินฝากรวม', value: million(s.total_deposits), unit: 'ล้านบาท' },
+            { label: 'อัตราปันผล', value: s.dividend_rate || '-', unit: '% ต่อปี' },
+            { label: 'เฉลี่ยคืน', value: s.loan_refund_rate || '-', unit: '%' },
+          ].map((item) => ({ ...item, asOf: s.month && s.year ? `${s.month}/${s.year}` : '' })));
         }
-        if (coopRes?.success && coopRes.data) {
-          setCoopInfo({
-            nameTh: coopRes.data.name_th || '',
-            nameEn: coopRes.data.name_en || '',
-            slogan: coopRes.data.slogan || '',
-            phone: coopRes.data.phone || '',
-            email: coopRes.data.email || '',
-            address: coopRes.data.address || '',
-          });
-        }
-      } catch (e) {
-        console.warn('Failed to load homepage data:', e);
-      } finally {
-        if (!cancelled) setLoading(false);
+      } else if (homeRes.status === 'rejected') {
+        console.warn('Failed to load homepage data:', homeRes.reason);
       }
+      if (docRes.status === 'fulfilled' && docRes.value?.success) {
+        setDocuments(docRes.value.data || []);
+      }
+      setHomeLoaded(true);
     })();
     return () => { cancelled = true; };
   }, []);
 
+  /* ---------- hero slides: banner images from the CMS; text slides from
+     announcements/news only when no banner is published ---------- */
+  const slides = useMemo(() => {
+    // photo only until the data arrives, so fallback text and buttons do not flash
+    if (!homeLoaded) return [{ key: 'loading', loading: true }];
+    const seen = new Set();
+    const banners = heroSlides
+      .filter((h) => {
+        const key = h.title || String(h.id);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((h) => ({
+        key: `h-${h.id}`,
+        image: h.desktop_image || h.image_url,
+        mobileImage: h.mobile_image,
+        shade: Number(h.overlay_opacity ?? 0.4),
+        kicker: h.subtitle,
+        title: h.title,
+        text: h.description,
+        cta: h.button_text,
+        to: h.button_url,
+        target: h.button_target,
+      }));
+    if (banners.length) return banners.slice(0, 6);
+
+    const fromAnnouncements = announcements.map((a) => ({
+      key: `a-${a.id}`,
+      kicker: [a.badge_text || 'ประกาศสหกรณ์', formatNewsDate(a.publication_date)].filter(Boolean).join(' · '),
+      title: a.title,
+      cta: 'อ่านรายละเอียด',
+      to: '/announcements',
+    }));
+    const fromNews = newsList.slice(0, 3).map((n) => ({
+      key: `n-${n.id}`,
+      kicker: [n.category, n.date].filter(Boolean).join(' · '),
+      title: n.title,
+      text: n.excerpt,
+      cta: 'อ่านรายละเอียด',
+      to: n.slug ? `/news/${n.slug}` : '/news',
+    }));
+    const list = [...fromAnnouncements, ...fromNews].slice(0, 5);
+    if (list.length) return list;
+    return [{ key: 'welcome', kicker: 'ยินดีต้อนรับ', title: COOP_INFO.nameTh, text: COOP_INFO.slogan, cta: 'เกี่ยวกับสหกรณ์', to: '/about' }];
+  }, [homeLoaded, heroSlides, announcements, newsList, COOP_INFO.nameTh, COOP_INFO.slogan]);
+
+  const [slide, setSlide] = useState(0);
+  const touchX = useRef(null);
+  const [paused, setPaused] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
   useEffect(() => {
-    setActiveNewsSlide((currentSlide) => Math.min(currentSlide, Math.max(newsList.length - 1, 0)));
-  }, [newsList.length]);
-
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReduceMotion(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  useEffect(() => { setSlide((s) => Math.min(s, slides.length - 1)); }, [slides.length]);
   useEffect(() => {
-    if (!newsAutoPlay || reduceNewsMotion || activeNewsTab !== 'news' || isNewsSlideshowPaused || newsList.length < 2) return undefined;
-
-    const timer = window.setInterval(() => {
-      setActiveNewsSlide((currentSlide) => (currentSlide + 1) % newsList.length);
-    }, 5000);
-
+    if (paused || reduceMotion || slides.length < 2) return undefined;
+    const timer = window.setInterval(() => setSlide((s) => (s + 1) % slides.length), SLIDE_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [newsAutoPlay, reduceNewsMotion, activeNewsTab, isNewsSlideshowPaused, newsList.length]);
+  }, [paused, reduceMotion, slides.length]);
 
-  const handleNewsSlidePointerDown = (event) => {
-    if (event.target.closest('button,a') || newsList.length < 2 || (event.pointerType === 'mouse' && event.button !== 0)) return;
+  /* ---------- rates: database first, legacy reference as fallback ---------- */
+  const depositRates = apiDepositRates.length
+    ? apiDepositRates.map((r) => ({ name: r.product_name, rate: `${r.rate}%` }))
+    : (INTEREST_RATES.deposits || []).map((r) => ({ name: r.type, rate: r.rate }));
+  const loanRates = apiLoanRates.length
+    ? apiLoanRates.map((r) => ({ name: r.product_name, rate: `${r.rate}%` }))
+    : (INTEREST_RATES.loans || []).map((r) => ({ name: r.type, rate: r.rate }));
 
-    setNewsAutoPlay(false);
-    newsSlideDragStartRef.current = { pointerId: event.pointerId, x: event.clientX };
-    newsSlideWasDraggedRef.current = false;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    setIsNewsSlideDragging(true);
-    setIsNewsSlideshowPaused(true);
-  };
+  /* ---------- documents grouped by category ---------- */
+  // Documents the admin marked as frequently used get their own first tab.
+  const [frequentIds, setFrequentIds] = useState([]);
+  useEffect(() => {
+    fetch('/api/public/frequent-documents', { headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => setFrequentIds(r?.data?.ids || []))
+      .catch(() => {});
+  }, []);
+  const docGroups = useMemo(() => {
+    const groups = new Map();
+    documents.forEach((d) => {
+      const key = d.category || 'เอกสารอื่น ๆ';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(d);
+    });
+    const frequent = frequentIds.map((id) => documents.find((d) => d.id === id)).filter(Boolean);
+    return [...(frequent.length ? [['ใช้บ่อย', frequent]] : []), ...[...groups.entries()].slice(0, 4)];
+  }, [documents, frequentIds]);
+  const activeDocTab = docTab && docGroups.some(([k]) => k === docTab) ? docTab : docGroups[0]?.[0];
+  const activeDocs = (docGroups.find(([k]) => k === activeDocTab)?.[1] || []).slice(0, 7);
 
-  const handleNewsSlidePointerEnd = (event) => {
-    const dragStart = newsSlideDragStartRef.current;
-    if (!dragStart || dragStart.pointerId !== event.pointerId) return;
+  /* ---------- annual reports ---------- */
+  // The card shows the latest five; the full list is on /annual-reports.
+  const shelf = buildReportShelf(ebooks, documents).slice(0, 5);
+  const ebookCard = (
+    <Card title="รายงานประจำปี" action={<MoreLink to="/annual-reports" />} className="hp-ebook-card">
+      {shelf.length > 0 ? (
+        <AnnualReportShelf books={shelf} />
+      ) : <p className="hp-empty">ยังไม่มีรายงานประจำปีที่เผยแพร่</p>}
+    </Card>
+  );
+  const balanceSheets = ebooks?.books.filter((b) => b.category === 'balance') || [];
+  const balanceCard = balanceSheets.length > 0 && (
+    <Card title="รายการย่อแสดงสินทรัพย์และหนี้สิน" action={<MoreLink to="/balance-sheets" />} className="hp-balance-card">
+      <BalanceSheetShelf items={balanceSheets.slice(0, 5)} />
+    </Card>
+  );
+  // The statements card does not depend on the e-book switch; it only shares the position.
+  const reportCards = (position) => ebooks?.position === position && (ebooks.show || balanceCard)
+    && <>{ebooks.show && ebookCard}{balanceCard}</>;
+  const standaloneEbooks = (position) => reportCards(position)
+    && <section className="container hp-ebook-standalone">{reportCards(position)}</section>;
 
-    const distance = event.clientX - dragStart.x;
-    const swipeThreshold = 48;
-    newsSlideDragStartRef.current = null;
-    event.currentTarget.releasePointerCapture?.(event.pointerId);
-    setIsNewsSlideDragging(false);
-    setIsNewsSlideshowPaused(false);
-
-    if (Math.abs(distance) < swipeThreshold) return;
-
-    newsSlideWasDraggedRef.current = true;
-    setActiveNewsSlide((currentSlide) => (
-      distance < 0
-        ? (currentSlide + 1) % newsList.length
-        : (currentSlide - 1 + newsList.length) % newsList.length
-    ));
-  };
-
-  const handleNewsSlidePointerCancel = () => {
-    newsSlideDragStartRef.current = null;
-    setIsNewsSlideDragging(false);
-    setIsNewsSlideshowPaused(false);
-  };
-
-  const heroSettings = {
-    title: coopInfo.nameTh,
-    subtitle: coopInfo.slogan || '',
-    badgeText: 'ยินดีต้อนรับสู่ระบบสหกรณ์ดิจิทัล',
-    bgImageUrl: '/assets/img/hero_bg_coop.jpg'
-  };
+  const phones = String(COOP_INFO.phone || '').split(',').map((p) => p.trim()).filter(Boolean);
 
   const sectionsById = {
     hero: (
-<section style={{
-        position: 'relative',
-        backgroundImage: heroSettings.bgImageUrl ? `linear-gradient(135deg, rgba(15, 43, 92, 0.92) 0%, rgba(30, 64, 175, 0.88) 100%), url(${heroSettings.bgImageUrl})` : 'var(--gradient-hero)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        color: '#ffffff',
-        padding: '4.5rem 0 4rem 0',
-        overflow: 'hidden',
-        borderBottom: '1px solid rgba(255,255,255,0.1)'
-      }}>
-        {/* Background glow & shapes */}
-        <div style={{
-          position: 'absolute',
-          top: '-20%',
-          right: '-10%',
-          width: '500px',
-          height: '500px',
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(37, 99, 235, 0.4) 0%, rgba(37, 99, 235, 0) 70%)',
-          filter: 'blur(50px)',
-          pointerEvents: 'none'
-        }} />
-        <div style={{
-          position: 'absolute',
-          bottom: '-20%',
-          left: '-5%',
-          width: '400px',
-          height: '400px',
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(13, 148, 136, 0.3) 0%, rgba(13, 148, 136, 0) 70%)',
-          filter: 'blur(50px)',
-          pointerEvents: 'none'
-        }} />
-
-        <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          <div className="home-hero-grid">
-
-            {/* Left Hero Content */}
-            <div className="animate-fade-in">
-              <div style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.4rem 1rem',
-                background: 'rgba(255, 255, 255, 0.12)',
-                backdropFilter: 'blur(8px)',
-                borderRadius: 'var(--radius-full)',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                color: '#fbbf24',
-                marginBottom: '1.25rem',
-                border: '1px solid rgba(251, 191, 36, 0.3)'
-              }}>
-                <Sparkles size={16} />
-                <span>{heroSettings.badgeText || 'ยินดีต้อนรับสู่ระบบสหกรณ์ดิจิทัล'}</span>
-              </div>
-
-              <h1 className="home-hero-title" style={{
-                fontSize: 'clamp(1.8rem, 3vw, 3rem)',
-                fontWeight: 800,
-                lineHeight: 1.2,
-                color: '#ffffff',
-                marginBottom: '1rem',
-                letterSpacing: '-0.02em',
-                whiteSpace: 'nowrap'
-              }}>
-                {heroSettings.title || COOP_INFO.nameTh}
-              </h1>
-
-              <p style={{
-                fontSize: '1.15rem',
-                color: '#e2e8f0',
-                lineHeight: 1.6,
-                marginBottom: '2rem',
-                maxWidth: '560px'
-              }}>
-                {heroSettings.subtitle || ''}
-              </p>
-
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-                {MEMBER_COMING_SOON_PROMO_ENABLED && (
-                <Link to="/service-unavailable" className="btn btn-gold btn-lg">
-                  <span>ระบบสมาชิกออนไลน์อยู่ระหว่างดำเนินการ</span>
-                  <ArrowRight size={18} />
-                </Link>
-                )}
-
-                <Link to="/calculator" className="btn btn-outline btn-lg" style={{ color: '#ffffff', borderColor: 'rgba(255,255,255,0.4)', background: 'rgba(255,255,255,0.08)' }}>
-                  <Calculator size={18} />
-                  <span>คำนวณเงินกู้</span>
-                </Link>
-              </div>
-
-              {/* Quick Trust Badges */}
-              <div style={{ display: 'flex', gap: '1.5rem', marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid rgba(255,255,255,0.15)', flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <ShieldCheck size={20} style={{ color: '#38bdf8' }} />
-                  <span style={{ fontSize: '0.85rem', color: '#cbd5e1' }}>บริหารโปร่งใสตามหลักธรรมาภิบาล</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Award size={20} style={{ color: '#fbbf24' }} />
-                  <span style={{ fontSize: '0.85rem', color: '#cbd5e1' }}>ตรวจสอบยอดปันผลในระบบสมาชิก</span>
-                </div>
-              </div>
-
-            </div>
-
-            <figure className="hero-portrait">
-              <div className="hero-portrait-frame">
+      <section
+        className={`hp-hero${paused || reduceMotion ? ' is-paused' : ''}`}
+        style={{ '--slide-ms': `${SLIDE_INTERVAL_MS}ms` }}
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onFocusCapture={() => setPaused(true)}
+        onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false); }}
+        onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+        onTouchEnd={(e) => {
+          /* swipe left/right on phones, same as the arrows */
+          const dx = e.changedTouches[0].clientX - (touchX.current ?? e.changedTouches[0].clientX);
+          touchX.current = null;
+          if (slides.length > 1 && Math.abs(dx) > 50) setSlide((s) => (s + (dx < 0 ? 1 : -1) + slides.length) % slides.length);
+        }}
+        aria-roledescription="carousel"
+        aria-label="แบนเนอร์ประชาสัมพันธ์"
+      >
+        {slides.map((s, i) => {
+          const active = i === slide;
+          const external = /^https?:\/\//i.test(s.to || '');
+          return (
+            <article
+              key={s.key}
+              className={`hp-frame${active ? ' is-active' : ''}${s.image ? ' has-image' : ''}${s.loading ? ' is-loading' : ''}`}
+              aria-hidden={!active}
+              aria-roledescription="slide"
+              aria-label={`${i + 1} จาก ${slides.length}`}
+            >
+              <picture className="hp-frame-img">
                 <img
-                  src={heroPortrait}
-                  alt="นางสาวอุษา อิศรางกูร ณ อยุธยา ประธานกรรมการสหกรณ์"
-                  width="294"
-                  height="394"
-                  fetchPriority="high"
+                  src={s.image && !s.image.includes('hero_bg_default') ? s.image : heroOffice}
+                  alt=""
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  onError={(e) => { if (e.currentTarget.getAttribute('src') !== heroOffice) e.currentTarget.src = heroOffice; }}
                 />
+              </picture>
+              <div className="hp-frame-shade" style={{ '--shade': s.image ? Math.min(Math.max(s.shade, 0.25), 0.8) : 0 }} />
+              <div className="container hp-frame-text">
+                {s.kicker && <span className="hp-kicker">{s.kicker}</span>}
+                {s.title && (i === 0 ? <h1 className="hp-slide-title">{s.title}</h1> : <h2 className="hp-slide-title">{s.title}</h2>)}
+                {s.text && <p className="hp-slide-text">{s.text}</p>}
+                {s.cta && s.to && (
+                  <div className="hp-slide-actions">
+                    {external ? (
+                      <a href={s.to} target={s.target === '_blank' ? '_blank' : undefined} rel="noopener noreferrer" className="btn btn-gold" tabIndex={active ? 0 : -1}>
+                        <span>{s.cta}</span><ArrowRight size={18} aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <Link to={s.to} className="btn btn-gold" tabIndex={active ? 0 : -1}>
+                        <span>{s.cta}</span><ArrowRight size={18} aria-hidden="true" />
+                      </Link>
+                    )}
+                  </div>
+                )}
               </div>
-              <figcaption className="hero-portrait-caption">
-                <strong>นางสาวอุษา อิศรางกูร ณ อยุธยา</strong>
-                <span>ประธานกรรมการสหกรณ์</span>
-              </figcaption>
-            </figure>
+            </article>
+          );
+        })}
 
+        {slides.length > 1 && (
+          <>
+            <button type="button" className="hp-arrow is-prev" onClick={() => setSlide((slide - 1 + slides.length) % slides.length)} aria-label="สไลด์ก่อนหน้า">
+              <ChevronLeft size={26} aria-hidden="true" />
+            </button>
+            <button type="button" className="hp-arrow is-next" onClick={() => setSlide((slide + 1) % slides.length)} aria-label="สไลด์ถัดไป">
+              <ChevronRight size={26} aria-hidden="true" />
+            </button>
+          </>
+        )}
+        {slides.length > 1 && (
+          <div className="container hp-slider-nav">
+            <div className="hp-dots">
+              {slides.map((s, i) => (
+                <button
+                  type="button"
+                  key={s.key}
+                  className={i === slide ? 'is-active' : ''}
+                  aria-label={`แสดงสไลด์ที่ ${i + 1}${s.title ? `: ${s.title}` : ''}`}
+                  aria-pressed={i === slide}
+                  onClick={() => setSlide(i)}
+                />
+              ))}
+            </div>
+            <span className="hp-count" aria-hidden="true">
+              <b>{String(slide + 1).padStart(2, '0')}</b> / {String(slides.length).padStart(2, '0')}
+            </span>
           </div>
-        </div>
+        )}
       </section>
-    ),
-    highlights: (
-<HomeHighlightSlider composition={composition}/>
-    ),
-    rates_news: (
-<div className="home-rates-news-lowered">
-        <div className="container">
-            <div className="hero-dashboard-row">
-            {/* Right Hero Card: Quick Rates & Services Widget */}
-            <div className="glass-card hero-rate-card" style={{
-              background: 'rgba(15, 23, 42, 0.65)',
-              border: '1px solid rgba(255,255,255,0.15)',
-              padding: '2rem',
-              borderRadius: 'var(--radius-xl)',
-              color: '#ffffff'
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-                <h3 style={{ fontSize: '1.15rem', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <TrendingUp style={{ color: '#fbbf24' }} size={20} />
-                  <span>อัตราดอกเบี้ยเด่นวันนี้</span>
-                </h3>
-                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>อัปเดตล่าสุด</span>
-              </div>
-
-              <p style={{ marginBottom: '1.5rem', color: '#cbd5e1' }}>
-                {(Array.isArray(INTEREST_RATES?.deposits) && INTEREST_RATES.deposits.length > 0)
-                  ? INTEREST_RATES.deposits.map(item => `${item.type} ${item.rate} ต่อปี`).join(' / ')
-                  : 'ยังไม่มีอัตราดอกเบี้ยเงินฝากที่เผยแพร่'}
-                {INTEREST_RATES?.depositSource?.url && (
-                  <>
-                    <br />
-                    <a href={INTEREST_RATES.depositSource.url} style={{ color: '#cbd5e1' }}>ตรวจสอบประกาศอัตราดอกเบี้ยล่าสุด</a>
-                  </>
-                )}
-              </p>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                <Link to="/deposits" className="btn btn-sm" style={{ background: 'rgba(56, 189, 248, 0.2)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.4)' }}>
-                  <span>ดูดอกเบี้ยเงินฝาก</span>
-                </Link>
-                <Link to="/loans" className="btn btn-sm" style={{ background: 'rgba(74, 222, 128, 0.2)', color: '#4ade80', border: '1px solid rgba(74, 222, 128, 0.4)' }}>
-                  <span>ดูดอกเบี้ยเงินกู้</span>
-                </Link>
-              </div>
-
-            </div>
-
-            <section className="glass-card hero-news-card" aria-labelledby="hero-news-heading">
-              <div className="hero-news-header">
-                <div>
-                  <h3 id="hero-news-heading">
-                    <FileText aria-hidden="true" size={20} />
-                    <span>ข่าวสารและประกาศ</span>
-                  </h3>
-                  <span>อัปเดตล่าสุดจากสหกรณ์</span>
-                </div>
-                <Link to="/news" className="hero-news-all">
-                  <span>ทั้งหมด</span>
-                  <ChevronRight aria-hidden="true" size={16} />
-                </Link>
-              </div>
-
-              <div className="hero-news-tabs" aria-label="ประเภทข่าวสาร">
-                <button
-                  type="button"
-                  aria-pressed={activeNewsTab === 'news'}
-                  className={activeNewsTab === 'news' ? 'is-active' : ''}
-                  onClick={() => {
-                    setActiveNewsTab('news');
-                    setActiveNewsSlide(0);
-                  }}
-                >
-                  ข่าวประชาสัมพันธ์
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={activeNewsTab === 'announcements'}
-                  className={activeNewsTab === 'announcements' ? 'is-active' : ''}
-                  onClick={() => setActiveNewsTab('announcements')}
-                >
-                  ประกาศทางการ
-                </button>
-              </div>
-
-              <div className="hero-news-list">
-                {activeNewsTab === 'news' ? (
-                  newsList.length > 0 && (
-                    <div
-                      className={`hero-news-slideshow${isNewsSlideDragging ? ' is-dragging' : ''}`}
-                      onMouseEnter={() => setIsNewsSlideshowPaused(true)}
-                      onMouseLeave={() => setIsNewsSlideshowPaused(false)}
-                      onFocusCapture={() => setIsNewsSlideshowPaused(true)}
-                      onBlurCapture={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget)) {
-                          setIsNewsSlideshowPaused(false);
-                        }
-                      }}
-                      onPointerDown={handleNewsSlidePointerDown}
-                      onPointerUp={handleNewsSlidePointerEnd}
-                      onPointerCancel={handleNewsSlidePointerCancel}
-                    >
-                      {(() => {
-                        const item = newsList[activeNewsSlide];
-                        return (
-                          <article className="hero-news-slide" key={item.id}>
-                            <SafeImage src={item.image} alt={item.title} />
-                            <div className="hero-news-slide-overlay">
-                              <span className="hero-news-meta">{item.category || 'ข่าวสาร'} · {item.date}</span>
-                              <h4>{item.title}</h4>
-                              <Link
-                                to="/news"
-                                className="hero-news-read-more"
-                                onClick={(event) => {
-                                  if (newsSlideWasDraggedRef.current) {
-                                    event.preventDefault();
-                                    newsSlideWasDraggedRef.current = false;
-                                  }
-                                }}
-                              >
-                                อ่านข่าวฉบับเต็ม <ChevronRight aria-hidden="true" size={15} />
-                              </Link>
-                            </div>
-                          </article>
-                        );
-                      })()}
-
-                      {newsList.length > 1 && (
-                        <>
-                          <div className="hero-news-slide-actions">
-                            <button type="button" disabled={reduceNewsMotion} onClick={() => setNewsAutoPlay(value=>!value)} aria-label={newsAutoPlay?'หยุดสไลด์ข่าว':'เล่นสไลด์ข่าว'}>{newsAutoPlay?'หยุด':'เล่น'}</button>
-                            <button type="button" onClick={() => {setNewsAutoPlay(false);setActiveNewsSlide((activeNewsSlide - 1 + newsList.length) % newsList.length);}} aria-label="ข่าวก่อนหน้า">
-                              <ChevronLeft aria-hidden="true" size={18} />
-                            </button>
-                            <button type="button" onClick={() => {setNewsAutoPlay(false);setActiveNewsSlide((activeNewsSlide + 1) % newsList.length);}} aria-label="ข่าวถัดไป">
-                              <ChevronRight aria-hidden="true" size={18} />
-                            </button>
-                          </div>
-                          <div className="hero-news-slide-dots" aria-label="เลือกข่าวที่ต้องการดู">
-                            {newsList.map((item, index) => (
-                              <button
-                                type="button"
-                                key={item.id}
-                                className={index === activeNewsSlide ? 'is-active' : ''}
-                                aria-label={`แสดงข่าว ${index + 1}: ${item.title}`}
-                                aria-pressed={index === activeNewsSlide}
-                                onClick={() => {setNewsAutoPlay(false);setActiveNewsSlide(index);}}
-                              />
-                            ))}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  )
-                ) : (
-                  announcements.slice(0, 3).map((item) => (
-                    <Link key={item.id} to="/news" className="hero-news-item">
-                      <span className="hero-news-meta">{item.important ? 'ประกาศสำคัญ' : 'ประกาศ'} · {item.date}</span>
-                      <strong>{item.title}</strong>
-                      <ChevronRight aria-hidden="true" size={16} />
-                    </Link>
-                  ))
-                )}
-                {((activeNewsTab === 'news' && newsList.length === 0) || (activeNewsTab === 'announcements' && announcements.length === 0)) && (
-                  <p className="hero-news-empty">ยังไม่มีรายการในขณะนี้</p>
-                )}
-              </div>
-            </section>
-            </div>
-
-
-        </div>
-      </div>
     ),
     quick_services: (
-<section style={{ padding: '3.5rem 0 2.5rem 0', background: 'var(--bg-main)' }}>
-        <div className="container">
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-            gap: '1.25rem'
-          }}>
-
-            <Link to="/calculator" className="surface-card" style={quickServiceCardStyle}>
-              <div style={{ ...quickServiceIconWrap, background: 'var(--accent-gold-light)', color: 'var(--accent-gold-dark)' }}>
-                <Calculator size={24} />
-              </div>
-              <h4 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.25rem' }}>คำนวณเงินกู้</h4>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>จำลองค่างวดและดอกเบี้ย</p>
+      <nav className="hp-tiles" aria-label="บริการหลัก">
+        <div className="container hp-tiles-grid">
+          {SERVICE_TILES.map(({ to, icon: Icon, title, desc, highlight }) => (
+            <Link key={to} to={to} className={`hp-tile${highlight ? ' is-highlight' : ''}`}>
+              <span className="hp-tile-icon"><Icon size={26} aria-hidden="true" /></span>
+              <b>{title}</b>
+              <small>{desc}</small>
             </Link>
-
-            <Link to="/dividend-estimator" className="surface-card" style={quickServiceCardStyle}>
-              <div style={{ ...quickServiceIconWrap, background: 'var(--accent-teal-light)', color: 'var(--accent-teal-dark)' }}>
-                <TrendingUp size={24} />
-              </div>
-              <h4 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.25rem' }}>ประมาณการปันผล</h4>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>ปันผลหุ้น & เฉลี่ยคืน</p>
-            </Link>
-
-            <Link to="/verify-receipt" className="surface-card" style={quickServiceCardStyle}>
-              <div style={{ ...quickServiceIconWrap, background: 'var(--primary-100)', color: 'var(--primary-700)' }}>
-                <FileText size={24} />
-              </div>
-              <h4 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.25rem' }}>e-Receipt</h4>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>ตรวจสอบใบเสร็จออนไลน์</p>
-            </Link>
-
-            <Link to="/loan-checklist" className="surface-card" style={quickServiceCardStyle}>
-              <div style={{ ...quickServiceIconWrap, background: 'var(--accent-emerald-light)', color: 'var(--accent-emerald-dark)' }}>
-                <CheckCircle2 size={24} />
-              </div>
-              <h4 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.25rem' }}>เช็คความพร้อมกู้</h4>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>ตรวจเอกสารและสิทธิ</p>
-            </Link>
-
-            <Link to="/welfare" className="surface-card" style={quickServiceCardStyle}>
-              <div style={{ ...quickServiceIconWrap, background: 'var(--accent-rose-light)', color: 'var(--accent-rose)' }}>
-                <HeartHandshake size={24} />
-              </div>
-              <h4 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.25rem' }}>สวัสดิการสมาชิก</h4>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>ทุนการศึกษา & ช่วยเหลือ</p>
-            </Link>
-
-                {MEMBER_COMING_SOON_PROMO_ENABLED && (
-            <Link to="/service-unavailable" className="surface-card" style={quickServiceCardStyle}>
-              <div style={{ ...quickServiceIconWrap, background: 'var(--accent-gold-light)', color: 'var(--accent-gold-dark)' }}>
-                <Coins size={24} />
-              </div>
-              <h4 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '0.25rem' }}>ระบบสมาชิกออนไลน์อยู่ระหว่างดำเนินการ</h4>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>ยังไม่เปิดให้บริการในระยะนี้</p>
-            </Link>
-                )}
-
-          </div>
+          ))}
         </div>
-      </section>
+      </nav>
     ),
-    statistics: (
-<section className="section" style={{ background: 'var(--bg-surface)' }}>
-        <div className="container">
-
-          <div className="section-title-wrap">
-            <span className="section-badge">ฐานะความมั่นคง</span>
-            <h2 className="section-title">สถิติและผลการดำเนินงานที่โดดเด่น</h2>
-            <p className="section-subtitle">ข้อมูลฐานะทางการเงินและความมั่นคงของสหกรณ์ออมทรัพย์สาธารณสุขระยอง จำกัด</p>
-            <div className="section-line" />
-          </div>
-
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: '1.5rem'
-          }}>
-            {keyStats.map((stat, idx) => (
-              <div key={idx} className="surface-card" style={{ padding: '1.75rem 1.5rem', textAlign: 'center' }}>
-                <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '0.5rem', fontWeight: 600 }}>
-                  {stat.label}
-                </div>
-                <div style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--primary-700)', fontFamily: 'var(--font-display)', lineHeight: 1.1 }}>
-                  {stat.value}
-                </div>
-                <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-main)', marginTop: '0.25rem' }}>
-                  {stat.unit}
-                </div>
-                <div style={{
-                  marginTop: '0.85rem',
-                  display: 'inline-block',
-                  fontSize: '0.75rem',
-                  padding: '0.2rem 0.6rem',
-                  borderRadius: 'var(--radius-full)',
-                  background: 'var(--accent-emerald-light)',
-                  color: 'var(--accent-emerald-dark)',
-                  fontWeight: 600
-                }}>
-                  {stat.change}
-                </div>
+    rates_news: (
+      <div className="container hp-main">
+        <div className="hp-col">
+          <Card
+            title="ข่าวสารสหกรณ์"
+            action={(
+              <div className="hp-tabs" role="tablist" aria-label="ประเภทข่าว">
+                <button type="button" role="tab" aria-selected={newsTab === 'news'} onClick={() => setNewsTab('news')}>ข่าวกิจกรรม</button>
+                <button type="button" role="tab" aria-selected={newsTab === 'ann'} onClick={() => setNewsTab('ann')}>ประกาศสำคัญ</button>
               </div>
-            ))}
-          </div>
+            )}
+          >
+            {newsTab === 'news' ? (
+              newsList.length ? (
+                <div className="hp-gallery">
+                  {newsList.slice(0, 6).map((n) => (
+                    <Link key={n.id} to={n.slug ? `/news/${n.slug}` : '/news'} className="hp-gcard">
+                      <div className="hp-thumb">
+                        <SafeImage src={n.image} alt="" />
+                        <span className="hp-cat">{n.category}</span>
+                      </div>
+                      <div className="hp-gcard-body">
+                        <h4>{n.title}</h4>
+                        <span className="hp-meta"><Clock size={14} aria-hidden="true" />{n.date}</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              ) : <p className="hp-empty">ยังไม่มีข่าวในขณะนี้</p>
+            ) : (
+              announcements.length ? (
+                <ul className="hp-list">
+                  {announcements.map((a) => (
+                    <li key={a.id}>
+                      <DateBadge value={a.publication_date} />
+                      <div>
+                        <Link to="/announcements">{a.title}</Link>
+                        <span className="hp-meta">{a.badge_text || 'ประกาศ'}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="hp-empty">ยังไม่มีประกาศในขณะนี้</p>
+            )}
+            <div className="hp-card-foot"><MoreLink to="/news">ดูข่าวทั้งหมด</MoreLink></div>
+          </Card>
 
+          <Card
+            title="เอกสาร / แบบฟอร์ม"
+            action={docGroups.length > 1 ? (
+              <div className="hp-tabs" role="tablist" aria-label="หมวดเอกสาร">
+                {docGroups.map(([key]) => (
+                  <button type="button" role="tab" key={key} aria-selected={key === activeDocTab} onClick={() => setDocTab(key)}>{key}</button>
+                ))}
+              </div>
+            ) : <MoreLink to="/documents" />}
+          >
+            {activeDocs.length ? (
+              <ul className="hp-docs">
+                {activeDocs.map((d) => (
+                  <li key={d.id}>
+                    <span className={`hp-ft hp-ft--${fileLabel(d.file_type).toLowerCase()}`}>{fileLabel(d.file_type)}</span>
+                    <a href={d.download_url} target="_blank" rel="noopener noreferrer">{d.title}</a>
+                    <time>{d.year || formatNewsDate(d.created_at)}</time>
+                    <Download size={16} aria-hidden="true" className="hp-doc-dl" />
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="hp-empty">ยังไม่มีเอกสารเผยแพร่</p>}
+            <div className="hp-card-foot"><MoreLink to="/documents">เอกสารทั้งหมด</MoreLink></div>
+          </Card>
+
+          {reportCards('in_grid')}
+
+          {showSection('statistics') && keyStats.length > 0 && (
+            <Card title="ฐานะการเงินของสหกรณ์" action={<MoreLink to="/statistics">สถิติทั้งหมด</MoreLink>}>
+              <dl className="hp-stats">
+                {keyStats.map((s) => (
+                  <div key={s.label}>
+                    <dt>{s.label}</dt>
+                    <dd><b>{s.value}</b> {s.unit}</dd>
+                  </div>
+                ))}
+              </dl>
+              {keyStats[0]?.asOf && <p className="hp-note">ข้อมูล ณ เดือน {keyStats[0].asOf}</p>}
+            </Card>
+          )}
         </div>
-      </section>
+
+        <aside className="hp-col" aria-label="บริการสมาชิก">
+          <section className="hp-card hp-chair">
+            <img src={heroPortrait} alt="นางสาวอุษา อิศรางกูร ณ อยุธยา ประธานกรรมการ" width="294" height="394" loading="lazy" />
+            <div>
+              <b>นางสาวอุษา อิศรางกูร ณ อยุธยา</b>
+              <span>ประธานกรรมการ</span>
+              <MoreLink to="/board">คณะกรรมการ</MoreLink>
+            </div>
+          </section>
+
+          <Card
+            title="อัตราดอกเบี้ย"
+            action={(
+              <div className="hp-tabs" role="tablist" aria-label="ประเภทอัตราดอกเบี้ย">
+                <button type="button" role="tab" aria-selected={rateTab === 'deposit'} onClick={() => setRateTab('deposit')}>เงินฝาก</button>
+                <button type="button" role="tab" aria-selected={rateTab === 'loan'} onClick={() => setRateTab('loan')}>เงินกู้</button>
+              </div>
+            )}
+          >
+            <table className="hp-rates">
+              <thead><tr><th scope="col">ประเภท</th><th scope="col">ร้อยละต่อปี</th></tr></thead>
+              <tbody>
+              {(rateTab === 'deposit' ? depositRates : loanRates).slice(0, 6).map((r) => <tr key={r.name}><td>{r.name}</td><td>{rateText(r.rate)}</td></tr>)}
+              </tbody>
+            </table>
+            <p className="hp-note">
+              {rateTab === 'deposit' ? 'ตรวจสอบประกาศล่าสุดกับเจ้าหน้าที่ก่อนทำรายการ' : 'เงื่อนไขเป็นไปตามระเบียบสหกรณ์'}
+              {' '}<Link to={rateTab === 'deposit' ? '/deposits' : '/loans'}>ดูรายละเอียด</Link>
+            </p>
+          </Card>
+
+          <Card title="ลิงก์ที่ใช้บ่อย">
+            <ul className="hp-quick">
+              {QUICK_LINKS.map(({ to, icon: Icon, label }) => (
+                <li key={to}><Link to={to}><Icon size={18} aria-hidden="true" />{label}</Link></li>
+              ))}
+            </ul>
+          </Card>
+
+          <Card title="ติดต่อสหกรณ์" action={<MoreLink to="/contact">แผนที่</MoreLink>}>
+            <ul className="hp-contact">
+              {COOP_INFO.address && <li><MapPin size={18} aria-hidden="true" />{COOP_INFO.address}</li>}
+              {phones.length > 0 && <li><Phone size={18} aria-hidden="true" />{phones.join(' · ')}</li>}
+              {COOP_INFO.email && <li><Mail size={18} aria-hidden="true" />{COOP_INFO.email}</li>}
+              {COOP_INFO.workHours && <li><Landmark size={18} aria-hidden="true" />{COOP_INFO.workHours}</li>}
+            </ul>
+          </Card>
+        </aside>
+      </div>
     ),
     products: (
 <section className="section" style={{ background: 'var(--bg-main)' }}>
@@ -610,7 +533,7 @@ export default function HomePage() {
               <div key={prod.id} className="surface-card" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                    <span className={`badge badge-${prod.badgeColor}`}>{prod.badge}</span>
+                    {prod.badge && !/เว็บ(ไซต์)?เดิม/.test(prod.badge) && <span className={`badge badge-${prod.badgeColor}`}>{prod.badge}</span>}
                     <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{prod.period}</span>
                   </div>
 
@@ -651,110 +574,40 @@ export default function HomePage() {
         </div>
       </section>
     ),
-    calculator: (
-<section className="section" style={{ background: 'var(--bg-surface)' }}>
-        <div className="container">
-          <LoanCalculator />
-        </div>
-      </section>
-    ),
-    welfare: (
-<section className="section" style={{ background: 'var(--bg-surface)' }}>
-        <div className="container">
-
-          <div className="section-title-wrap">
-            <span className="section-badge">สวัสดิการสมาชิก</span>
-            <h2 className="section-title">ดูแลสมาชิกและครอบครัวในทุกช่วงชีวิต</h2>
-            <p className="section-subtitle">กองทุนสวัสดิการมอบความช่วยเหลือและสิทธิประโยชน์เพื่อสร้างความอุ่นใจแด่มวลสมาชิก</p>
-            <div className="section-line" />
-          </div>
-
-          <div className="grid-3">
-            {welfareItems.slice(0, 6).map((item, idx) => (
-              <div key={idx} className="surface-card" style={{ padding: '1.75rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                  <span className="badge badge-teal">{item.category}</span>
-                </div>
-                <h4 style={{ fontSize: '1.15rem', color: 'var(--primary-800)', marginBottom: '0.4rem' }}>{item.title}</h4>
-                <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--accent-teal-dark)', marginBottom: '0.65rem' }}>
-                  {item.amount}
-                </div>
-                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                  {item.desc}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ textAlign: 'center', marginTop: '2.5rem' }}>
-            <Link to="/welfare" className="btn btn-teal">
-              <span>ดูระเบียบและสวัสดิการทั้งหมด</span>
-              <ArrowRight size={16} />
-            </Link>
-          </div>
-
-        </div>
-      </section>
-    ),
   };
-  const sectionOrder = composition?.order || ["hero","highlights","rates_news","quick_services","statistics","products","calculator","welfare"];
-  // Apply allowlisted appearance presets to the actual published DOM section.
-  // Existing layouts remain unchanged when no RC15 composition is published.
+  const sectionOrder = composition?.order || ['hero', 'quick_services', 'rates_news', 'products', 'calculator'];
+  // Allowlisted appearance presets from a published composition.
   const renderSection = key => {
-    const element=sectionsById[key];
-    const layer=composition?.layers?.[key];
-    if(!element||!layer)return element;
-    if(key==='highlights')return React.cloneElement(element,{appearance:layer});
-    const darkSection=key==='hero'||key==='rates_news';
-    const backgroundOptions=darkSection
-      ?{light:'linear-gradient(130deg,#2a4e83,#5174aa)',navy:'linear-gradient(120deg,#101e40,#1c3766)',ocean:'linear-gradient(120deg,#0a4b61,#167a95)'}
-      :{light:'#f7faff',navy:'#e5ecfa',ocean:'#e3f5f4'};
-    const background=backgroundOptions[layer.surface];
-    const spacing=layer.spacing==='compact'?'1.5rem':layer.spacing==='spacious'?'5rem':null;
-    return React.cloneElement(element,{
-      style:{...element.props.style,
-        ...(background?{background,backgroundImage:'none'}:{}),
-        ...(spacing?{paddingBlock:spacing}:{})}
+    const element = sectionsById[key];
+    const layer = composition?.layers?.[key];
+    if (!element || !layer) return element;
+    const background = { light: '#f7faff', navy: '#e5ecfa', ocean: '#e3f5f4' }[layer.surface];
+    const spacing = layer.spacing === 'compact' ? '1.5rem' : layer.spacing === 'spacious' ? '5rem' : null;
+    if (key === 'hero') return element;
+    return React.cloneElement(element, {
+      style: { ...element.props.style, ...(background ? { background } : {}), ...(spacing ? { paddingBlock: spacing } : {}) },
     });
   };
+  // "statistics" is rendered inside the main grid in this design.
+  // The service tiles belong to the hero in this design, so they always follow it.
+  const arranged = sectionOrder.filter(key => key !== 'quick_services');
+  arranged.splice(arranged.indexOf('hero') + 1, 0, 'quick_services');
+  // ซ่อนส่วน 'ผลิตภัณฑ์เงินกู้ของสหกรณ์' บนหน้าแรก (ดูรายการเต็มได้ที่หน้า /loans)
+  const visibleKeys = arranged.filter(key => key !== 'products' && (key === 'rates_news' || showSection(key)));
 
   return (
-    <div>
-
-      {/* =========================================================================
-          HERO SECTION (High Impact Modern Banner)
-          ========================================================================= */}
-      {sectionOrder.filter(key=>showSection(key)).map(key=><React.Fragment key={key}>{renderSection(key)}</React.Fragment>)}
-
-
-
-
+    <div className="hp">
+      {visibleKeys.map(key => (
+        <React.Fragment key={key}>
+          {renderSection(key)}
+          {key === 'quick_services' && standaloneEbooks('below_hero')}
+        </React.Fragment>
+      ))}
+      {standaloneEbooks('bottom')}
+      {MEMBER_COMING_SOON_PROMO_ENABLED && (
+        <p className="container"><Link to="/service-unavailable" className="btn btn-gold">ระบบสมาชิกออนไลน์อยู่ระหว่างดำเนินการ</Link></p>
+      )}
       <PublishedDynamicSections />
     </div>
   );
 }
-
-const quickServiceCardStyle = {
-  padding: '1.6rem 1.25rem',
-  textAlign: 'center',
-  borderRadius: 'var(--radius-lg)',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  textDecoration: 'none',
-  color: 'var(--text-main)',
-  boxShadow: 'var(--shadow-sm)',
-  border: '1px solid var(--border-subtle)',
-  transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
-};
-
-const quickServiceIconWrap = {
-  width: '56px',
-  height: '56px',
-  borderRadius: '16px',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  marginBottom: '0.85rem',
-  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
-};

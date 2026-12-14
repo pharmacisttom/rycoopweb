@@ -10,7 +10,7 @@ const checklistGroups = [
   {
     title: 'เอกสารผู้ขอกู้ — ตรวจสอบก่อนเดินทาง',
     items: [
-      ['identity', 'เอกสารยืนยันตัวตนที่สหกรณ์กำหนด', 'สอบถามว่าต้องใช้ตัวจริงหรือสำเนา และจำนวนชุด'],
+      ['identity', 'สำเนาบัตรประชาชน (ใช้แค่ด้านหน้าเท่านั้น)', 'สอบถามจำนวนชุดที่ต้องใช้กับเจ้าหน้าที่'],
       ['income', 'หลักฐานรายได้หรือรายการหักเงินเดือน (ถ้ามีการขอ)', 'ตรวจสอบช่วงเวลาของเอกสารที่ต้องใช้กับเจ้าหน้าที่'],
       ['account', 'ข้อมูลบัญชีธนาคารสำหรับรับเงิน (ถ้าประเภทเงินกู้กำหนด)', 'ตรวจสอบชื่อบัญชีและรายการที่สหกรณ์รองรับ'],
     ],
@@ -35,6 +35,8 @@ export default function LoanReadinessChecklist() {
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
   const [term,setTerm] = useState('');
+  const [showAll,setShowAll] = useState(false);
+  const PREVIEW_COUNT = 6;
   const total=checklistGroups.reduce((n,g)=>n+g.items.length,0);
   const complete=Object.values(checked).filter(Boolean).length;
 
@@ -55,6 +57,9 @@ export default function LoanReadinessChecklist() {
     const q=term.trim().toLocaleLowerCase('th');
     return loanDocs.filter(doc=>!q||[doc.title,doc.category].some(v=>String(v||'').toLocaleLowerCase('th').includes(q)));
   },[loanDocs,term]);
+
+  const listedDocs = showAll || term.trim() ? visibleDocs : visibleDocs.slice(0,PREVIEW_COUNT);
+  const hiddenCount = visibleDocs.length - listedDocs.length;
 
   return <div className="loan-preparation" id="loan-document-checklist">
     <div className="loan-preparation-heading">
@@ -100,7 +105,7 @@ export default function LoanReadinessChecklist() {
       {!loading&&!error&&loanDocs.length===0&&<p role="status">ยังไม่พบเอกสารหมวดเงินกู้ที่เผยแพร่บนระบบ กรุณาตรวจสอบกับเจ้าหน้าที่หรือเปิดศูนย์เอกสาร</p>}
       {!loading&&!error&&loanDocs.length>0&&visibleDocs.length===0&&<p role="status">ไม่พบเอกสารที่ตรงกับคำค้นหา</p>}
       {!loading&&!error&&visibleDocs.length>0&&<div className="loan-preparation-document-list">
-        {visibleDocs.map(doc=><article className="loan-preparation-document" key={doc.id}>
+        {listedDocs.map(doc=><article className="loan-preparation-document" key={doc.id}>
           <FileText size={23} aria-hidden="true"/>
           <div><strong>{doc.title}</strong><small>{doc.category||'เอกสารสหกรณ์'}</small></div>
           <a className="btn btn-primary" href={`/api/public/documents/${encodeURIComponent(doc.id)}/download`}
@@ -109,6 +114,8 @@ export default function LoanReadinessChecklist() {
           </a>
         </article>)}
       </div>}
+      {!loading&&!error&&hiddenCount>0&&<div className="loan-preparation-more"><button type="button" onClick={()=>setShowAll(true)}>ดูเอกสารทั้งหมด (อีก {hiddenCount} รายการ)</button></div>}
+      {!loading&&!error&&showAll&&visibleDocs.length>PREVIEW_COUNT&&!term.trim()&&<div className="loan-preparation-more"><button type="button" onClick={()=>setShowAll(false)}>แสดงน้อยลง</button></div>}
     </section>
   </div>;
 }

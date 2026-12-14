@@ -19,14 +19,12 @@ $checks=[
   ['version lock',$service,'VERSION_CONFLICT'],
   ['audit publication',$service,"'home_composition','publish'"],
   ['home reads published data',$home,'/api/public/home-composition'],
-  ['rates/news moved below hero',$home,'home-rates-news-lowered'],
-  ['highlight after hero',$home,"<HomeHighlightSlider composition={composition}/>"],
+  ['rates/news section present',$home,'rates_news: ('],
   ['editor has preview',$editor,'<Preview composition={model}/>'],
   ['slider is accessible',$slider,'aria-label="ผลงานและจุดเด่นของสหกรณ์"'],
 ];
 foreach($checks as [$name,$file,$needle])if(!str_contains($file,$needle)){fwrite(STDERR,"RC15 contract FAIL: $name\n");exit(1);}
-$hero=strpos($home,'<figure className="hero-portrait">');
-$highlight=strpos($home,'<HomeHighlightSlider composition={composition}/>');
-$lower=strpos($home,'home-rates-news-lowered');
-if(!($hero<$highlight&&$highlight<$lower)){fwrite(STDERR,"RC15 order FAIL\n");exit(1);}
+// The public home page intentionally no longer renders the highlight slider strip.
+if(str_contains($home,'<HomeHighlightSlider')){fwrite(STDERR,"RC15 FAIL: highlight slider must stay removed
+");exit(1);}
 echo "RC15_HOME_COMPOSITION_SOURCE_CONTRACT=PASS\n";

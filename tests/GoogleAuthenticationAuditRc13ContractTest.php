@@ -29,9 +29,9 @@ $assert(strpos($audit, 'public static function logVerifiedGoogleIdentity(int $ve
 $assert(strpos($audit, "VALUES (?, 'google_auth', 'identity_verified'") !== false, 'identity_audit_sql');
 $assert(strpos($audit, "'stage' => 'pre_mfa'") !== false, 'pre_mfa_stage');
 $assert(strpos($audit, "'provider' => 'google'") !== false, 'provider');
-$assert(strpos($method, 'Auth::login($identity, false, false)') !== false, 'existing_mfa_verification_gate');
-$assert(strpos($method, 'Auth::login($identity, false, true)') !== false, 'existing_mfa_enrollment_gate');
-$assert(strpos($method, 'Auth::login($identity, true, false)') !== false, 'existing_non_mfa_branch_unchanged');
+$assert(strpos($method, 'Auth::login($sessionIdentity, false, false)') !== false, 'existing_mfa_verification_gate');
+$assert(strpos($method, 'Auth::login($sessionIdentity, false, true)') !== false, 'existing_mfa_enrollment_gate');
+$assert(strpos($method, 'Auth::login($sessionIdentity, true, false)') !== false, 'existing_non_mfa_branch_unchanged');
 foreach (['google_identity_success_7d', 'local_credential_success_7d', 'mfa_verified_events_7d', 'authentication_stage_note'] as $key) {
     $assert(strpos($service, "'{$key}'") !== false, 'metric_' . $key);
 }

@@ -1,5 +1,3 @@
-import PublishedMegaMenu from './PublishedMegaMenu';
-import { ESERVICE_PUBLIC_ENABLED } from '../../config/publicServiceVisibility';
 import CoopBrandLogo from '../branding/CoopBrandLogo';
 import { usePublicInformation } from '../../context/PublicContentContext';
 import React, { useState, useEffect, useRef } from 'react';
@@ -12,42 +10,109 @@ import {
   Medal, Shield, Users, Newspaper, Megaphone, Calendar,
   Download, Globe, QrCode, HelpCircle, Coins, CreditCard,
   Receipt, FilePlus2, Briefcase, FileSpreadsheet, Lock,
-  ArrowRight, CheckCircle2, ChevronRight, User, Power, Gauge, Wallet
+  ArrowRight, CheckCircle2, ChevronRight, User, Power, Gauge, Wallet, Sun, Moon
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 
 import UserStatusBadge from '../common/UserStatusBadge';
+import { ESERVICE_PUBLIC_ENABLED } from '../../config/publicServiceVisibility';
 import useSiteChromeVisibility from '../../hooks/useSiteChromeVisibility';
+import './Navbar.css';
 
-export default function Navbar() {
-  const { COOP_INFO, BOARD_MEMBERS } = usePublicInformation();
-  const { nav_menu: showNavMenu } = useSiteChromeVisibility();
-  const [navigationCopy, setNavigationCopy] = useState(null);
-  const [publishedMenu, setPublishedMenu] = useState(null);
-  useEffect(()=>{
-    const controller=new AbortController();
-    fetch('/api/public/mega-menu',{signal:controller.signal,cache:'no-cache'})
-      .then(r=>r.ok?r.json():null)
-      .then(r=>{
-        const next=r?.data;
-        if(r?.success && Array.isArray(next) && next.length>=1 && next.length<=8
-          && next.every(c=>typeof c.id==='string'&&typeof c.enabled==='boolean'&&Array.isArray(c.items))) setPublishedMenu(next);
-      }).catch(()=>{});
-    return ()=>controller.abort();
-  },[]);
-  const configuredCategory=id=>publishedMenu?.find(c=>c.id===id);
-  const categoryVisible=id=>configuredCategory(id)?.enabled!==false;
+/* Main menu, laid out like a classic cooperative site: a row of text links,
+   each group opening a short dropdown list. */
+const NAV_ITEMS = [
+  { key: 'home', label: 'หน้าแรก', to: '/' },
+  {
+    key: 'about', label: 'ข้อมูลสหกรณ์', match: ['/about', '/board'],
+    children: [
+      { label: 'ประวัติและวิสัยทัศน์', to: '/about' },
+      { label: 'คณะกรรมการดำเนินการ', to: '/board_committee' },
+      { label: 'ฝ่ายจัดการและเจ้าหน้าที่', to: '/board_officer' },
+    ],
+  },
+  { key: 'news', label: 'ข่าวสาร', to: '/news' },
+  { key: 'docs', label: 'เอกสาร', match: ['/documents'], children: [{ label: 'เอกสารทั้งหมด', to: '/documents' }] },
+  {
+    key: 'finance', label: 'บริการ', match: ['/membership', '/deposits', '/loans', '/loan-checklist', '/welfare', '/verify-receipt', '/faqs'],
+    children: [
+      { label: 'สมัครสมาชิก', to: '/membership' },
+      { label: 'เงินฝากและอัตราดอกเบี้ย', to: '/deposits' },
+      { label: 'เงินกู้', to: '/loans' },
+      { label: 'สวัสดิการสมาชิก', to: '/welfare' },
+      { label: 'เช็คความพร้อมก่อนกู้', to: '/loan-checklist' },
+      { label: 'โปรแกรมคำนวณเงินกู้', to: '/calculator' },
+      { label: 'คำถามที่พบบ่อย', to: '/faqs' },
+    ],
+  },
+  { key: 'contact', label: 'ติดต่อเรา', to: '/contact' },
+];
 
-  const currentBoardTerm = [...new Set(BOARD_MEMBERS.filter(person => person.status !== 'former').map(person => person.term).filter(Boolean))].sort((a,b) => b.localeCompare(a,'th',{numeric:true}))[0] || '';
+const COPY_KEYS = { home: 'home_nav', about: 'about_nav', news: 'news_nav', finance: 'finance_nav' };
+
+// Pages kept out of the public menu even when the CMS menu still lists them.
+const HIDDEN_MENU_PATHS = ['/statistics', '/dividend-estimator', '/calendar'];
+const isHiddenFromMenu = (path) => HIDDEN_MENU_PATHS.includes(String(path || '').split(/[?#]/)[0]);
+
+// Drop the "6 ประเภท" count from menu labels (the CMS title still carries it).
+const tidyMenuLabel = (title) => String(title || '').replace(/\s*6\s*ประเภท\s*$/, '').trim();
+
+/** A published CMS mega menu wins; otherwise the built-in list with edited labels. */
+const isDocumentsPath = path => String(path || '').split(/[?#]/)[0] === '/documents';
+// "ข่าวสาร" no longer carries "และเอกสาร": documents are a separate plain menu link.
+const tidyNewsLabel = label => String(label || '').replace(/\s*และเอกสาร\s*$/, '').trim() || 'ข่าวสาร';
+const isNewsMenu = key => key === 'news' || key === 'news_docs';
+
+function buildNavItems(publishedMenu, navigationCopy, documentCategories = []) {
+  const baseDocs = NAV_ITEMS.find(item => item.key === 'docs');
+  const docsItem = { ...baseDocs, children: [...baseDocs.children, ...documentCategories.map(name => ({ label: name, to: `/documents?category=${encodeURIComponent(name)}` }))] };
+  if (publishedMenu) {
+    const categories = publishedMenu.filter(category => category.enabled).map(category => {
+      const children = category.items.filter(item => item.enabled && !isHiddenFromMenu(item.path) && !isDocumentsPath(item.path)).map(item => ({ label: tidyMenuLabel(item.title), to: item.path }));
+      if (isNewsMenu(category.id)) return { key: category.id, label: tidyNewsLabel(category.title), to: '/news' };
+      if (category.id === 'welfare') return { key: category.id, label: category.title, to: '/welfare' };
+      return { key: category.id, label: category.title, children, match: children.map(child => child.to.split(/[?#]/)[0]) };
+    }).filter(category => category.to || category.children.length);
+    const newsAt = categories.findIndex(category => isNewsMenu(category.key));
+    categories.splice(newsAt >= 0 ? newsAt + 1 : categories.length, 0, docsItem);
+    return [NAV_ITEMS[0], ...categories, NAV_ITEMS[NAV_ITEMS.length - 1]];
+  }
+  return NAV_ITEMS.map(item => {
+    if (item.key === 'docs') return docsItem;
+    const label = navigationCopy?.[COPY_KEYS[item.key]] || item.label;
+    return { ...item, label: isNewsMenu(item.key) ? tidyNewsLabel(label) : label };
+  });
+}
+
+const documentCategoryNames = docs => Array.isArray(docs)
+  ? [...docs].sort((a, b) => Number(a.category_sort_order ?? 0) - Number(b.category_sort_order ?? 0) || Number(a.category_id ?? 0) - Number(b.category_id ?? 0))
+      .map(doc => doc.category).filter((name, index, list) => name && list.indexOf(name) === index)
+  : [];
+
+function useCmsData(url, isValid) {
+  const [data, setData] = useState(null);
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/public/navigation-copy', { signal: controller.signal, cache: 'no-cache' })
+    fetch(url, { signal: controller.signal, cache: 'no-cache' })
       .then(response => response.ok ? response.json() : null)
-      .then(result => { if (result?.success && result?.data) setNavigationCopy(result.data); })
+      .then(result => { if (result?.success && isValid(result.data)) setData(result.data); })
       .catch(() => {});
     return () => controller.abort();
-  }, []);
-  const navText = (key, fallback) => navigationCopy?.[key] || fallback;
+  }, [url]);
+  return data;
+}
+
+const isMenu = data => Array.isArray(data) && data.length >= 1 && data.length <= 8
+  && data.every(c => typeof c.id === 'string' && typeof c.enabled === 'boolean' && Array.isArray(c.items));
+
+export default function Navbar() {
+  const { COOP_INFO } = usePublicInformation();
+  const { nav_menu: showNavMenu } = useSiteChromeVisibility();
+  const publishedMenu = useCmsData('/api/public/mega-menu', isMenu);
+  const navigationCopy = useCmsData('/api/public/navigation-copy', Boolean);
+  const publicDocuments = useCmsData('/api/public/documents', Array.isArray);
+  const navItems = buildNavItems(publishedMenu, navigationCopy, documentCategoryNames(publicDocuments));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeMegaMenu, setActiveMegaMenu] = useState(null);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -58,7 +123,8 @@ export default function Navbar() {
   const userMenuRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isLoggedIn, logout, setShowAuthModal } = useAuth();
+  const { user, isLoggedIn, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -132,130 +198,82 @@ export default function Navbar() {
   };
 
   return (
-    <header
-      ref={navRef}
-      style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 1000,
-        background: isScrolled ? 'var(--glass-bg)' : 'var(--bg-surface)',
-        backdropFilter: isScrolled ? 'var(--glass-blur)' : 'none',
-        borderBottom: '1px solid var(--border-subtle)',
-        boxShadow: isScrolled ? 'var(--shadow-md)' : 'none',
-        transition: 'all 0.3s ease'
-      }}
-    >
-      <div className="navbar-container">
+    <header ref={navRef} className={`site-nav${isScrolled ? ' is-scrolled' : ''}`}>
+      <div className="site-nav-top">
+        <div className="navbar-container">
 
-        {/* Logo & Brand */}
-        <Link to="/" className="navbar-brand-link">
-          <CoopBrandLogo variant="compact" nameTh={COOP_INFO.nameTh} nameEn={COOP_INFO.nameEn} showEnglish />
-        </Link>
-
-        {/* Desktop Navigation - 5 MAIN CATEGORIES */}
-        {showNavMenu && <nav className="hide-mobile navbar-desktop-nav" aria-label="เมนูหลัก">
-
-          {/* 1. หน้าแรก */}
-          <Link
-            to="/"
-            className={`nav-link ${isActive('/') ? 'active' : ''}`}
-            style={navLinkStyle(isActive('/'))}
-            onMouseEnter={() => setActiveMegaMenu(null)}
-          >
-            {navText('home_nav', 'หน้าแรก')}
+          {/* Logo & Brand */}
+          <Link to="/" className="navbar-brand-link">
+            <CoopBrandLogo variant="compact" tone="dark" nameTh={COOP_INFO.nameTh} nameEn={COOP_INFO.nameEn} showEnglish />
           </Link>
 
-          {publishedMenu ? publishedMenu.filter(category=>category.enabled).map(category=><div key={category.id} style={{position:'static'}}>
-            <button type="button" onClick={()=>toggleMegaMenu(category.id)}
-              onMouseEnter={()=>setActiveMegaMenu(category.id)}
-              style={{...navLinkStyle(activeMegaMenu===category.id),display:'inline-flex',alignItems:'center',gap:'0.3rem'}}>
-              <span>{category.title}</span>
-              <ChevronDown size={14} style={{transform:activeMegaMenu===category.id?'rotate(180deg)':'none'}}/>
-            </button>
-          </div>) : (<>
-          {/* 2. เกี่ยวกับสหกรณ์ (Mega Menu) */}
-          {categoryVisible('about') && (
-          <div style={{ position: 'static' }}>
-            <button
-              onClick={() => toggleMegaMenu('about')}
-              onMouseEnter={() => setActiveMegaMenu('about')}
-              style={{
-                ...navLinkStyle(isCategoryActive(['/about', '/board', '/statistics']) || activeMegaMenu === 'about'),
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.3rem'
-              }}
-            >
-              <span>{configuredCategory('about')?.title || navText('about_nav', 'เกี่ยวกับสหกรณ์' )}</span>
-              <ChevronDown size={14} style={{ transform: activeMegaMenu === 'about' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-            </button>
-          </div>
-          )}
-
-          {/* 3. บริการทางการเงิน (Mega Menu) */}
-          {categoryVisible('finance') && (
-          <div style={{ position: 'static' }}>
-            <button
-              onClick={() => toggleMegaMenu('finance')}
-              onMouseEnter={() => setActiveMegaMenu('finance')}
-              style={{
-                ...navLinkStyle(isCategoryActive(['/deposits', '/loans', '/calculator', '/loan-checklist', '/dividend-estimator']) || activeMegaMenu === 'finance'),
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.3rem'
-              }}
-            >
-              <span>{configuredCategory('finance')?.title || navText('finance_nav', 'บริการทางการเงิน' )}</span>
-              <ChevronDown size={14} style={{ transform: activeMegaMenu === 'finance' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-            </button>
-          </div>
-          )}
-
-          {/* 4. สวัสดิการ (Mega Menu) */}
-          {categoryVisible('welfare') && (
-          <div style={{ position: 'static' }}>
-            <button
-              onClick={() => toggleMegaMenu('welfare')}
-              onMouseEnter={() => setActiveMegaMenu('welfare')}
-              style={{
-                ...navLinkStyle(isCategoryActive(['/welfare']) || activeMegaMenu === 'welfare'),
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.3rem'
-              }}
-            >
-              <span>{configuredCategory('welfare')?.title || navText('welfare_nav', 'สวัสดิการ' )}</span>
-              <ChevronDown size={14} style={{ transform: activeMegaMenu === 'welfare' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-            </button>
-          </div>
-          )}
-
-          {/* 5. ข่าวสารและเอกสาร (Mega Menu) */}
-          {categoryVisible('news_docs') && (
-          <div style={{ position: 'static' }}>
-            <button
-              onClick={() => toggleMegaMenu('news_docs')}
-              onMouseEnter={() => setActiveMegaMenu('news_docs')}
-              style={{
-                ...navLinkStyle(isCategoryActive(['/news', '/documents', '/eservice', '/verify-receipt']) || activeMegaMenu === 'news_docs'),
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.3rem'
-              }}
-            >
-              <span>{configuredCategory('news_docs')?.title || navText('news_nav', 'ข่าวสารและเอกสาร' )}</span>
-              <ChevronDown size={14} style={{ transform: activeMegaMenu === 'news_docs' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-            </button>
-          </div>
-          )}
-
-          </>)}
-
-        </nav>}
+          {/* Desktop menu: text links with simple dropdown lists, in the brand row */}
+          {showNavMenu && <nav className="site-nav-menu hide-mobile" aria-label="เมนูหลัก">
+            <ul className="site-nav-list">
+              {navItems.map((item) => {
+                const active = item.to ? isActive(item.to) : isCategoryActive(item.match || []);
+                if (!item.children) {
+                  return (
+                    <li key={item.key} className="site-nav-item">
+                      <Link
+                        to={item.to}
+                        className={`site-nav-link${active ? ' is-active' : ''}`}
+                        aria-current={active ? 'page' : undefined}
+                        onMouseEnter={() => setActiveMegaMenu(null)}
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                }
+                const open = activeMegaMenu === item.key;
+                return (
+                  <li
+                    key={item.key}
+                    className={`site-nav-item has-sub${open ? ' is-open' : ''}`}
+                    onMouseEnter={() => setActiveMegaMenu(item.key)}
+                    onMouseLeave={() => setActiveMegaMenu(null)}
+                    onKeyDown={(e) => { if (e.key === 'Escape') setActiveMegaMenu(null); }}
+                  >
+                    <button
+                      type="button"
+                      className={`site-nav-link${active ? ' is-active' : ''}`}
+                      aria-expanded={open}
+                      aria-haspopup="true"
+                      onClick={() => toggleMegaMenu(item.key)}
+                    >
+                      <span>{item.label}</span>
+                      <ChevronDown size={14} aria-hidden="true" className="site-nav-caret" />
+                    </button>
+                    {open && (
+                      <ul className="site-nav-sub">
+                        {item.children.map((child) => (
+                          <li key={child.to + child.label}>
+                            <Link to={child.to} onClick={() => setActiveMegaMenu(null)}>{child.label}</Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>}
 
         {/* Right Action: User Profile Pill / Login */}
         <div className="navbar-actions">
-          <Link to={user?.role === 'member' ? '/member/dividends' : '/member/login'} className="btn btn-outline navbar-dividend-link navbar-member-link" aria-label="ระบบสมาชิก"><User size={18} aria-hidden="true" /><span>{navText('member_nav', 'ระบบสมาชิก')}</span></Link>
+          <Link to={user?.role === 'member' ? '/member/dividends' : '/member/login'} className="btn btn-outline navbar-dividend-link navbar-member-link" aria-label="ระบบสมาชิก">
+            <User size={18} aria-hidden="true" /><span>{navigationCopy?.member_nav || 'ระบบสมาชิก'}</span>
+          </Link>
+          <button
+            type="button"
+            className="site-nav-theme"
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? 'สลับเป็นโหมดกลางคืน' : 'สลับเป็นโหมดกลางวัน'}
+            title={theme === 'light' ? 'โหมดกลางคืน' : 'โหมดกลางวัน'}
+          >
+            {theme === 'light' ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
+          </button>
 
           {isLoggedIn ? (
             /* Logged-In User Pill with Dropdown matching user screenshot */
@@ -334,6 +352,7 @@ export default function Navbar() {
                       <span>ข้อมูลส่วนตัว & เปลี่ยนรหัสผ่าน</span>
                     </Link>
 
+                    {(
                     <Link
                       to="/admin/dashboard"
                       className="user-dropdown-item"
@@ -342,6 +361,7 @@ export default function Navbar() {
                       <FileText size={18} style={{ color: '#06b6d4', flexShrink: 0 }} />
                       <span>ใบเสร็จรับเงิน (e-Receipt)</span>
                     </Link>
+                    )}
 
                     </>}
                     {user.role === 'super_admin' && (
@@ -375,8 +395,7 @@ export default function Navbar() {
           {/* Mobile Menu Toggle Button */}
           <button
             className="show-mobile-btn"
-            style={{display:showNavMenu?undefined:"none"}}
-            disabled={!showNavMenu}
+            style={{ display: showNavMenu ? undefined : 'none' }}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle navigation menu"
           >
@@ -384,500 +403,8 @@ export default function Navbar() {
           </button>
 
         </div>
-
-      </div>
-
-      {/* ========================================================================= */}
-      {/* DESKTOP MEGA MENUS CONTAINER                                            */}
-      {/* ========================================================================= */}
-      {showNavMenu && activeMegaMenu && categoryVisible(activeMegaMenu) && (
-        <div
-          className="mega-menu-wrapper"
-          onMouseLeave={() => setActiveMegaMenu(null)}
-        >
-
-          {publishedMenu && <PublishedMegaMenu category={configuredCategory(activeMegaMenu)} onNavigate={()=>setActiveMegaMenu(null)} />}
-
-          {/* MEGA MENU 1: เกี่ยวกับสหกรณ์ */}
-          {!publishedMenu && activeMegaMenu === 'about' && (
-            <div className="mega-menu-grid">
-              <div className="mega-menu-col-main">
-                <div>
-                  <div className="mega-menu-category-title">
-                    <Landmark size={14} style={{ color: 'var(--primary-600)' }} />
-                    <span>{navText('about_group', 'ข้อมูลและโครงสร้างองค์กร')}</span>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                    <Link to="/about" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--primary-100)', color: 'var(--primary-700)' }}>
-                        <Landmark size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('about_title', 'ประวัติและวิสัยทัศน์')}</div>
-                        <div className="mega-menu-item-desc">{navText('about_desc', 'ความเป็นมา พันธกิจ และค่านิยมหลักของสหกรณ์')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/board_committee" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-gold-light)', color: 'var(--accent-gold-dark)' }}>
-                        <Award size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('board_title', 'คณะกรรมการดำเนินการ')}</div>
-                        <div className="mega-menu-item-desc">{navText('board_desc', 'ทำเนียบคณะกรรมการดำเนินการ {term}').replaceAll('{term}', currentBoardTerm)}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/board_officer" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-teal-light)', color: 'var(--accent-teal-dark)' }}>
-                        <Users size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('staff_title', 'ฝ่ายจัดการและเจ้าหน้าที่')}</div>
-                        <div className="mega-menu-item-desc">{navText('staff_desc', 'บุคลากรฝ่ายจัดการและเจ้าหน้าที่สหกรณ์')}</div>
-                      </div>
-                    </Link>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mega-menu-category-title">
-                    <ShieldCheck size={14} style={{ color: 'var(--accent-emerald-dark)' }} />
-                    <span>{navText('finance_group', 'ความมั่นคงและธรรมาภิบาล')}</span>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                    <Link to="/statistics" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-emerald-light)', color: 'var(--accent-emerald-dark)' }}>
-                        <ShieldCheck size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">
-                          <span>{navText('finance_title', 'ฐานะและสถิติทางการเงิน')}</span>
-
-                        </div>
-                        <div className="mega-menu-item-desc">{navText('finance_desc', 'ข้อมูลฐานะการเงินและผลการดำเนินงานของสหกรณ์')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/statistics" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-gold-light)', color: 'var(--accent-gold-dark)' }}>
-                        <Coins size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('dividends_title', 'สถิติเงินปันผล-เฉลี่ยคืน')}</div>
-                        <div className="mega-menu-item-desc">{navText('dividends_desc', 'ประวัติอัตราเงินปันผลและเงินเฉลี่ยคืนตามข้อมูลที่เผยแพร่')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/documents" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--primary-100)', color: 'var(--primary-700)' }}>
-                        <FileText size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('documents_title', 'ข้อบังคับและระเบียบสหกรณ์')}</div>
-                        <div className="mega-menu-item-desc">{navText('documents_desc', 'ข้อบังคับ ระเบียบ และนโยบายที่เผยแพร่')}</div>
-                      </div>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-
-              {/* Side Highlight Card */}
-              <div className="mega-menu-col-side">
-                <div className="mega-menu-feature-banner">
-                  <div>
-                    <span className="badge badge-gold" style={{ background: 'rgba(245, 158, 11, 0.25)', color: '#fef08a', marginBottom: '0.75rem' }}>
-                      ความมั่นคงขององค์กร
-                    </span>
-                    <h4 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.5rem' }}>
-                      สหกรณ์ออมทรัพย์สาธารณสุขระยอง
-                    </h4>
-                    <p style={{ fontSize: '0.8rem', color: '#cbd5e1', lineHeight: 1.45, marginBottom: '1rem' }}>
-                      {navText('finance_highlight_desc', 'ติดตามข้อมูลฐานะการเงินที่สหกรณ์เผยแพร่อย่างเป็นทางการ')}
-                    </p>
-                  </div>
-                  <Link
-                    to="/statistics"
-                    className="btn btn-gold btn-sm"
-                    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', width: '100%' }}
-                  >
-                    <span>{navText('finance_report_button', 'ดูรายงานฐานะการเงิน')}</span>
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* MEGA MENU 2: บริการทางการเงิน */}
-          {!publishedMenu && activeMegaMenu === 'finance' && (
-            <div className="mega-menu-grid">
-              <div className="mega-menu-col-main">
-                <div>
-                  <div className="mega-menu-category-title">
-                    <PiggyBank size={14} style={{ color: 'var(--accent-teal)' }} />
-                    <span>{navText('finance_deposit_group', 'เงินฝากและผลตอบแทน')}</span>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                    <Link to="/deposits" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-teal-light)', color: 'var(--accent-teal-dark)' }}>
-                        <PiggyBank size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">
-                          <span>{navText('deposit_savings_title', 'เงินฝากออมทรัพย์ & ประจำ')}</span>
-                          <span className="badge badge-teal" style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>ปลอดภาษี</span>
-                        </div>
-                        <div className="mega-menu-item-desc">{navText('deposit_savings_desc', 'ดอกเบี้ยสูง รับดอกเบี้ยรายเดือนและรายปี')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/deposits" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--primary-100)', color: 'var(--primary-700)' }}>
-                        <TrendingUp size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('deposit_rates_title', 'ตารางอัตราดอกเบี้ยเงินฝาก')}</div>
-                        <div className="mega-menu-item-desc">{navText('deposit_rates_desc', 'อัปเดตอัตราดอกเบี้ยเงินฝากประจำและออมทรัพย์ล่าสุด')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/dividend-estimator" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-gold-light)', color: 'var(--accent-gold-dark)' }}>
-                        <Sparkles size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">
-                          <span>{navText('dividend_estimator_title', 'ประมาณการเงินปันผล-เฉลี่ยคืน')}</span>
-                          <span className="badge badge-gold" style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>ยอดนิยม</span>
-                        </div>
-                        <div className="mega-menu-item-desc">{navText('dividend_estimator_desc', 'คำนวณผลตอบแทนหุ้นและเงินเฉลี่ยคืนสิ้นปีล่วงหน้า')}</div>
-                      </div>
-                    </Link>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mega-menu-category-title">
-                    <Banknote size={14} style={{ color: 'var(--primary-600)' }} />
-                    <span>{navText('loan_group', 'ผลิตภัณฑ์สินเชื่อ & เงินกู้')}</span>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                    <Link to="/loans#emergency" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--primary-100)', color: 'var(--primary-700)' }}>
-                        <Zap size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">
-                          <span>{navText('emergency_title', 'เงินกู้เพื่อเหตุฉุกเฉิน')}</span>
-                          <span className="badge badge-rose" style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>อนุมัติไว</span>
-                        </div>
-                        <div className="mega-menu-item-desc">{navText('emergency_desc', 'วงเงินตามความจำเป็น ไม่ต้องมีผู้ค้ำประกัน')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/loans#ordinary" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-gold-light)', color: 'var(--accent-gold-dark)' }}>
-                        <Banknote size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('ordinary_title', 'เงินกู้สามัญ & สามัญศึกษา')}</div>
-                        <div className="mega-menu-item-desc">{navText('ordinary_desc', 'เพื่อการลงทุน สวัสดิการ และการศึกษาต่อ')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/loans#housing" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-emerald-light)', color: 'var(--accent-emerald-dark)' }}>
-                        <Home size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('housing_title', 'เงินกู้พิเศษเพื่อเคหะ')}</div>
-                        <div className="mega-menu-item-desc">{navText('housing_desc', 'ซื้อที่อยู่อาศัย ปลูกสร้าง หรือไถ่ถอนจำนอง')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/loans" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-teal-light)', color: 'var(--accent-teal-dark)' }}>
-                        <CreditCard size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">
-                          <span>{navText('loan_apply_title', 'ยื่นคำขอกู้เงินออนไลน์ & ติดตามสถานะ')}</span>
-                          <span className="badge badge-teal" style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>ออนไลน์ 24 ชม.</span>
-                        </div>
-                        <div className="mega-menu-item-desc">{navText('loan_apply_desc', 'ยื่นกู้ฉุกเฉิน กู้สามัญ และติดตามผลการอนุมัติแบบเรียลไทม์')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/loan-checklist" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--bg-subtle)', color: 'var(--text-main)' }}>
-                        <CheckSquare size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('loan_checklist_title', 'เช็คความพร้อมและเอกสารขอกู้')}</div>
-                        <div className="mega-menu-item-desc">{navText('loan_checklist_desc', 'ตรวจสอบคุณสมบัติและรายการเอกสารที่ต้องใช้')}</div>
-                      </div>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-
-              {/* Side Quick Calculator Card */}
-              <div className="mega-menu-col-side">
-                <div className="mega-menu-feature-banner" style={{ background: 'linear-gradient(135deg, #064e3b, #047857)' }}>
-                  <div>
-                    <span className="badge badge-emerald" style={{ background: 'rgba(52, 211, 153, 0.25)', color: '#a7f3d0', marginBottom: '0.75rem' }}>
-                      เครื่องมือคำนวณเงินกู้
-                    </span>
-                    <h4 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.5rem' }}>
-                      วางแผนการกู้ยืมอย่างมั่นใจ
-                    </h4>
-                    <p style={{ fontSize: '0.8rem', color: '#d1fae5', lineHeight: 1.45, marginBottom: '1rem' }}>
-                      คำนวณค่างวดรายเดือน ดอกเบี้ยลดต้นลดดอก และตารางการผ่อนชำระแบบเรียลไทม์
-                    </p>
-                  </div>
-                  <Link
-                    to="/calculator"
-                    className="btn btn-gold btn-sm"
-                    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', width: '100%' }}
-                  >
-                    <Calculator size={15} />
-                    <span>{navText('calc_button', 'เปิดโปรแกรมคำนวณ')}</span>
-                  </Link>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* MEGA MENU 3: สวัสดิการ */}
-          {!publishedMenu && activeMegaMenu === 'welfare' && (
-            <div className="mega-menu-grid">
-              <div className="mega-menu-col-main">
-                <div>
-                  <div className="mega-menu-category-title">
-                    <HeartHandshake size={14} style={{ color: 'var(--accent-rose)' }} />
-                    <span>{navText('welfare_fund_group', 'กองทุนสวัสดิการสมาชิก')}</span>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                    <Link to="/welfare" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-rose-light)', color: 'var(--accent-rose)' }}>
-                        <HeartHandshake size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">
-                          <span>{navText('welfare_six_title', 'สวัสดิการสงเคราะห์ 6 ประเภท')}</span>
-                          <span className="badge badge-rose" style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>ครอบคลุม</span>
-                        </div>
-                        <div className="mega-menu-item-desc">{navText('welfare_six_desc', 'ดูแลสมาชิกตั้งแต่แรกเข้า ตลอดจนถึงวัยเกษียณ')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/welfare" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-gold-light)', color: 'var(--accent-gold-dark)' }}>
-                        <GraduationCap size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('welfare_education_title', 'ทุนการศึกษาบุตรสมาชิก')}</div>
-                        <div className="mega-menu-item-desc">{navText('welfare_education_desc', 'สนับสนุนการศึกษาตั้งแต่ระดับประถมจนถึงปริญญาตรี')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/welfare" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-teal-light)', color: 'var(--accent-teal-dark)' }}>
-                        <Stethoscope size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('welfare_medical_title', 'สวัสดิการรักษาพยาบาล/เจ็บป่วย')}</div>
-                        <div className="mega-menu-item-desc">{navText('welfare_medical_desc', 'เงินช่วยเหลือเมื่อเข้ารับการรักษาตัวในโรงพยาบาล')}</div>
-                      </div>
-                    </Link>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mega-menu-category-title">
-                    <Shield size={14} style={{ color: 'var(--primary-600)' }} />
-                    <span>{navText('welfare_protection_group', 'สวัสดิการคุ้มครองและเกียรติยศ')}</span>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                    <Link to="/welfare" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-emerald-light)', color: 'var(--accent-emerald-dark)' }}>
-                        <Medal size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('welfare_senior_title', 'สวัสดิการสมาชิกผู้สูงอายุ')}</div>
-                        <div className="mega-menu-item-desc">{navText('welfare_senior_desc', 'บำเหน็จเกียรติยศและเงินขวัญถุงแด่สมาชิกอาวุโส')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/welfare" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--primary-100)', color: 'var(--primary-700)' }}>
-                        <Shield size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('welfare_debt_title', 'คุ้มครองหนี้ & ฌาปนกิจ (สสธท.)')}</div>
-                        <div className="mega-menu-item-desc">{navText('welfare_debt_desc', 'ปกป้องครอบครัวและทายาท วงเงินสงเคราะห์สูงสุด')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/documents" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--bg-subtle)', color: 'var(--text-main)' }}>
-                        <FileText size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('welfare_forms_title', 'ดาวน์โหลดฟอร์มขอรับสวัสดิการ')}</div>
-                        <div className="mega-menu-item-desc">{navText('welfare_forms_desc', 'แบบคำขอและเอกสารแนบเพื่อยื่นขอสวัสดิการ')}</div>
-                      </div>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-
-              {/* Side Welfare Highlight */}
-              <div className="mega-menu-col-side">
-                <div className="mega-menu-feature-banner" style={{ background: 'linear-gradient(135deg, #881337, #be123c)' }}>
-                  <div>
-                    <span className="badge badge-rose" style={{ background: 'rgba(255, 255, 255, 0.25)', color: '#ffffff', marginBottom: '0.75rem' }}>
-                      ดูแลด้วยใจ
-                    </span>
-                    <h4 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.5rem' }}>
-                      กองทุนสวัสดิการสมาชิก
-                    </h4>
-                    <p style={{ fontSize: '0.8rem', color: '#ffe4e6', lineHeight: 1.45, marginBottom: '1rem' }}>
-                      จัดสรรงบประมาณสวัสดิการกว่า 15 ล้านบาท/ปี เพื่อคุ้มครองและเสริมสร้างความสุขแก่สมาชิกทุกคน
-                    </p>
-                  </div>
-                  <Link
-                    to="/welfare"
-                    className="btn btn-light btn-sm"
-                    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', width: '100%', background: '#ffffff', color: '#881337', fontWeight: 700 }}
-                  >
-                    <span>{navText('welfare_button', 'ดูสวัสดิการทั้งหมด')}</span>
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* MEGA MENU 4: ข่าวสารและเอกสาร */}
-          {!publishedMenu && activeMegaMenu === 'news_docs' && (
-            <div className="mega-menu-grid">
-              <div className="mega-menu-col-main">
-                <div>
-                  <div className="mega-menu-category-title">
-                    <Newspaper size={14} style={{ color: 'var(--primary-600)' }} />
-                    <span>{navText('news_group', 'ข่าวสารและกิจกรรมสหกรณ์')}</span>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                    <Link to="/news" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--primary-100)', color: 'var(--primary-700)' }}>
-                        <Newspaper size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">
-                          <span>{navText('news_activity_title', 'ข่าวประชาสัมพันธ์ & กิจกรรม')}</span>
-                          <span className="badge badge-primary" style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>อัปเดต</span>
-                        </div>
-                        <div className="mega-menu-item-desc">{navText('news_activity_desc', 'ข่าวสารโครงการ สัมมนา และภาพกิจกรรมสหกรณ์')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/news" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-gold-light)', color: 'var(--accent-gold-dark)' }}>
-                        <Megaphone size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('announcement_title', 'ประกาศทางการสหกรณ์')}</div>
-                        <div className="mega-menu-item-desc">{navText('announcement_desc', 'ประกาศอัตราดอกเบี้ย วันหยุด และมติที่ประชุม')}</div>
-                      </div>
-                    </Link>
-
-                    <Link to="/news" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-teal-light)', color: 'var(--accent-teal-dark)' }}>
-                        <Calendar size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('calendar_title', 'ปฏิทินกิจกรรมและการประชุม')}</div>
-                        <div className="mega-menu-item-desc">{navText('calendar_desc', 'กำหนดการประชุมใหญ่สามัญและวันจ่ายเงินปันผล')}</div>
-                      </div>
-                    </Link>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mega-menu-category-title">
-                    <FileText size={14} style={{ color: 'var(--accent-emerald-dark)' }} />
-                    <span>{navText('docs_services_group', 'เอกสารและศูนย์บริการดิจิทัล')}</span>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                    <Link to="/documents" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-emerald-light)', color: 'var(--accent-emerald-dark)' }}>
-                        <Download size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">
-                          <span>{navText('forms_title', 'ดาวน์โหลดแบบฟอร์ม & รายงาน')}</span>
-                          <span className="badge badge-emerald" style={{ fontSize: '0.65rem', padding: '0.1rem 0.4rem' }}>PDF</span>
-                        </div>
-                        <div className="mega-menu-item-desc">{navText('forms_desc', 'คำขอกู้เงิน สมัครสมาชิก และรายงานประจำปี')}</div>
-                      </div>
-                    </Link>
-
-                    {ESERVICE_PUBLIC_ENABLED && (
-                    <Link to="/eservice" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--primary-100)', color: 'var(--primary-700)' }}>
-                        <Globe size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('eservices_title', 'ศูนย์บริการออนไลน์ e-Services')}</div>
-                        <div className="mega-menu-item-desc">{navText('eservices_desc', 'ยื่นคำขอออนไลน์ ปรับค่าหุ้น ขอหนังสือรับรองภาษี')}</div>
-                      </div>
-                    </Link>
-                    )}
-
-                    <Link to="/verify-receipt" className="mega-menu-card-item">
-                      <div className="mega-menu-icon-wrap" style={{ background: 'var(--accent-gold-light)', color: 'var(--accent-gold-dark)' }}>
-                        <QrCode size={18} />
-                      </div>
-                      <div>
-                        <div className="mega-menu-item-title">{navText('receipt_title', 'ตรวจสอบใบเสร็จ e-Receipt')}</div>
-                        <div className="mega-menu-item-desc">{navText('receipt_desc', 'ตรวจสอบความถูกต้องและลายมือชื่อดิจิทัล')}</div>
-                      </div>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-
-              {/* Side Document Card */}
-              <div className="mega-menu-col-side">
-                <div className="mega-menu-feature-banner" style={{ background: 'linear-gradient(135deg, #1e3a8a, #3b82f6)' }}>
-                  <div>
-                    <span className="badge badge-primary" style={{ background: 'rgba(255, 255, 255, 0.25)', color: '#ffffff', marginBottom: '0.75rem' }}>
-                      ดาวน์โหลดด่วน
-                    </span>
-                    <h4 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ffffff', marginBottom: '0.5rem' }}>
-                      คลังเอกสาร & ฟอร์มออนไลน์
-                    </h4>
-                    <p style={{ fontSize: '0.8rem', color: '#dbeafe', lineHeight: 1.45, marginBottom: '1rem' }}>
-                      ดาวน์โหลดแบบฟอร์มสัญญากู้เงิน แบบฟอร์มสวัสดิการ และรายงานประจำปี ครบถ้วนในที่เดียว
-                    </p>
-                  </div>
-                  <Link
-                    to="/documents"
-                    className="btn btn-gold btn-sm"
-                    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', width: '100%' }}
-                  >
-                    <Download size={14} />
-                    <span>{navText('docs_button', 'ไปที่คลังเอกสาร')}</span>
-                  </Link>
-                </div>
-              </div>
-            </div>
-          )}
-
         </div>
-      )}
+      </div>
 
       {/* ========================================================================= */}
       {/* MOBILE DRAWER NAVIGATION                                                 */}
@@ -909,7 +436,7 @@ export default function Navbar() {
               <button
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  setShowAuthModal(true);
+                  navigate('/member/login');
                 }}
                 className="btn btn-primary btn-sm"
                 style={{ width: '100%', marginTop: '0.75rem', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.4rem' }}
@@ -961,103 +488,33 @@ export default function Navbar() {
             </div>
           )}
 
-          {/* 1. หน้าแรก */}
-          <Link to="/" style={mobileItemStyle} onClick={() => setMobileMenuOpen(false)}>
-            <span>หน้าแรก</span>
-          </Link>
+          {ESERVICE_PUBLIC_ENABLED && (
+            <Link to="/eservice" style={mobileItemStyle} onClick={() => setMobileMenuOpen(false)}>ศูนย์บริการออนไลน์ e-Services</Link>
+          )}
 
-          {publishedMenu && publishedMenu.filter(c=>c.enabled).map(category=><div key={category.id}>
-            <button type="button" onClick={()=>toggleMobileAccordion(category.id)}
-              style={{...mobileItemStyle,width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',background:'none',border:'none',cursor:'pointer',textAlign:'left'}}>
-              <span>{category.title}</span><ChevronDown size={16}/>
-            </button>
-            {mobileAccordion===category.id&&<div style={mobileSubMenuStyle}>
-              {category.items.filter(item=>item.enabled).map(item=><Link key={item.id} to={item.path}
-                style={mobileSubItemStyle} onClick={()=>setMobileMenuOpen(false)}>• {item.title}</Link>)}
-            </div>}
-          </div>)}
-          {!publishedMenu && (<>
-          {/* 2. เกี่ยวกับสหกรณ์ Accordion */}
-          <div>
-            <button
-              onClick={() => toggleMobileAccordion('about')}
-              style={{ ...mobileItemStyle, width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-            >
-              <span>{navText('about_nav', 'เกี่ยวกับสหกรณ์')}</span>
-              <ChevronDown size={16} style={{ transform: mobileAccordion === 'about' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-            </button>
-            {mobileAccordion === 'about' && (
-              <div style={mobileSubMenuStyle}>
-                <Link to="/about" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• ประวัติและวิสัยทัศน์</Link>
-                <Link to="/board_committee" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• คณะกรรมการดำเนินการ</Link>
-                <Link to="/board_officer" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• ฝ่ายจัดการและเจ้าหน้าที่</Link>
-                <Link to="/statistics" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• ฐานะและสถิติทางการเงิน</Link>
-                <Link to="/documents" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• ข้อบังคับและระเบียบสหกรณ์</Link>
-              </div>
-            )}
-          </div>
-
-          {/* 3. บริการทางการเงิน Accordion */}
-          <div>
-            <button
-              onClick={() => toggleMobileAccordion('finance')}
-              style={{ ...mobileItemStyle, width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-            >
-              <span>{navText('finance_nav', 'บริการทางการเงิน')}</span>
-              <ChevronDown size={16} style={{ transform: mobileAccordion === 'finance' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-            </button>
-            {mobileAccordion === 'finance' && (
-              <div style={mobileSubMenuStyle}>
-                <Link to="/deposits" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• เงินฝากออมทรัพย์ & ประจำ</Link>
-                <Link to="/deposits" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• ตารางอัตราดอกเบี้ยเงินฝาก</Link>
-                <Link to="/loans" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• ผลิตภัณฑ์สินเชื่อทุกประเภท</Link>
-                <Link to="/loans" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• ข้อมูลผลิตภัณฑ์สินเชื่อ</Link>
-                <Link to="/calculator" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• โปรแกรมคำนวณเงินกู้</Link>
-                <Link to="/loan-checklist" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• เช็คความพร้อมการกู้</Link>
-                <Link to="/dividend-estimator" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• ประมาณการเงินปันผล-เฉลี่ยคืน</Link>
-              </div>
-            )}
-          </div>
-
-          {/* 4. สวัสดิการ Accordion */}
-          <div>
-            <button
-              onClick={() => toggleMobileAccordion('welfare')}
-              style={{ ...mobileItemStyle, width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-            >
-              <span>{navText('welfare_nav', 'สวัสดิการ')}</span>
-              <ChevronDown size={16} style={{ transform: mobileAccordion === 'welfare' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-            </button>
-            {mobileAccordion === 'welfare' && (
-              <div style={mobileSubMenuStyle}>
-                <Link to="/welfare" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• สวัสดิการสงเคราะห์ 6 ประเภท</Link>
-                <Link to="/welfare" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• ทุนการศึกษาบุตรสมาชิก</Link>
-                <Link to="/welfare" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• สวัสดิการค่ารักษาพยาบาล/เจ็บป่วย</Link>
-                <Link to="/welfare" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• สวัสดิการสมาชิกผู้สูงอายุ</Link>
-                <Link to="/welfare" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• คุ้มครองหนี้ & ฌาปนกิจ (สสธท.)</Link>
-              </div>
-            )}
-          </div>
-
-          {/* 5. ข่าวสารและเอกสาร Accordion */}
-          <div>
-            <button
-              onClick={() => toggleMobileAccordion('news_docs')}
-              style={{ ...mobileItemStyle, width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
-            >
-              <span>{navText('news_nav', 'ข่าวสารและเอกสาร')}</span>
-              <ChevronDown size={16} style={{ transform: mobileAccordion === 'news_docs' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-            </button>
-            {mobileAccordion === 'news_docs' && (
-              <div style={mobileSubMenuStyle}>
-                <Link to="/news" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• ข่าวประชาสัมพันธ์ & กิจกรรม</Link>
-                <Link to="/news" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• ประกาศทางการสหกรณ์</Link>
-                <Link to="/documents" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• ดาวน์โหลดแบบฟอร์ม & รายงาน</Link>
-                {ESERVICE_PUBLIC_ENABLED && <Link to="/eservice" style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• e-Services</Link>}
-              </div>
-            )}
-          </div>
-          </>)}
+          {/* Same menu as the desktop row, as an accordion */}
+          {showNavMenu && navItems.map((item) => item.children ? (
+            <div key={item.key}>
+              <button
+                type="button"
+                onClick={() => toggleMobileAccordion(item.key)}
+                aria-expanded={mobileAccordion === item.key}
+                style={{ ...mobileItemStyle, width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left' }}
+              >
+                <span>{item.label}</span>
+                <ChevronDown size={16} aria-hidden="true" style={{ transform: mobileAccordion === item.key ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
+              </button>
+              {mobileAccordion === item.key && (
+                <div style={mobileSubMenuStyle}>
+                  {item.children.map((child) => (
+                    <Link key={child.to + child.label} to={child.to} style={mobileSubItemStyle} onClick={() => setMobileMenuOpen(false)}>• {child.label}</Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link key={item.key} to={item.to} style={mobileItemStyle} onClick={() => setMobileMenuOpen(false)}>{item.label}</Link>
+          ))}
 
         </div>
       )}

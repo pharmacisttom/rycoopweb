@@ -44,6 +44,18 @@ import './AdminCardSystemRC20.css';
 import './AdminGlassColorRC21.css';
 const ShellContext=createContext(false);
 
+/** Everyday tasks: shown at the top of the sidebar and as large buttons on the admin home. */
+export const ADMIN_QUICK_TASKS = [
+  { label: 'ข่าวสาร & ประกาศ', task: 'ลงข่าว / ประกาศ', hint: 'เพิ่มข่าวพร้อมรูปภาพ', to: '/admin/content?tab=news', permissions: ['news.view'] },
+  { label: 'สไลด์หน้าแรก', task: 'เปลี่ยนรูปสไลด์หน้าแรก', hint: 'เพิ่มหรือแก้รูปใหญ่บนหน้าแรก', to: '/admin/hero-slides', roles: ['super_admin'] },
+  { label: 'ศูนย์เอกสาร', task: 'อัปโหลดเอกสาร', hint: 'แบบฟอร์ม ระเบียบ ข้อบังคับ', to: '/admin/documents', permissions: ['documents.view'] },
+  { label: 'เอกสารใช้บ่อย', task: 'เลือกเอกสารใช้บ่อย', hint: 'ติ๊กไฟล์ที่จะโชว์บนหน้าแรก', to: '/admin/frequent-documents', roles: ['super_admin'] },
+  { label: 'รายงานประจำปี (Ebook)', task: 'เพิ่มรายงานประจำปี', hint: 'อัปโหลด PDF และรูปปก', to: '/admin/ebooks', roles: ['super_admin'] },
+  { label: 'สินทรัพย์และหนี้สิน', task: 'เพิ่มสินทรัพย์และหนี้สิน', hint: 'อัปโหลดรายการย่อ', to: '/admin/balance-sheets', roles: ['super_admin'] },
+  { label: 'อัตราดอกเบี้ย', task: 'แก้อัตราดอกเบี้ย', hint: 'เงินฝากและเงินกู้', to: '/admin/public-content?section=deposits', permissions: ['rates.view'] },
+  { label: 'คณะกรรมการและเจ้าหน้าที่', task: 'แก้รายชื่อกรรมการ / เจ้าหน้าที่', hint: 'ชื่อ ตำแหน่ง และรูป', to: '/admin/public-content?section=staff', permissions: ['people.view'] },
+];
+
 export const ADMIN_SIDEBAR_GROUPS = [
   {
     id: 'help',
@@ -61,10 +73,10 @@ export const ADMIN_SIDEBAR_GROUPS = [
     icon: LayoutDashboard,
     items: [
       { label: 'ภาพรวมระบบและสุขภาพระบบ', to: '/admin/control-center', permissions: ['dashboard.view'] },
-      { label: 'Executive Analytics', to: '/admin/control-center?tab=analytics', permissions: ['analytics.view', 'dashboard.view'] },
+      { label: 'วิเคราะห์ภาพรวมผู้บริหาร', to: '/admin/control-center?tab=analytics', permissions: ['analytics.view', 'dashboard.view'] },
       { label: 'สถิติการใช้งาน', to: '/admin/control-center?tab=usage', permissions: ['analytics.view', 'dashboard.view'] },
-      { label: 'สถิติผู้เข้าชมเว็บไซต์ (Visitor Analytics)', to: '/admin/analytics/visitors', permissions: ['analytics.visitors.view', 'analytics.view'] },
-      { label: 'ศูนย์จัดการเว็บไซต์ (CMS)', to: '/admin/cms', roles: ['super_admin', 'admin', 'staff', 'editor', 'loan_officer', 'finance_officer', 'member_service', 'auditor'] },
+      { label: 'สถิติผู้เข้าชมเว็บไซต์', to: '/admin/analytics/visitors', permissions: ['analytics.visitors.view', 'analytics.view'] },
+      { label: 'หน้าแรกหลังบ้าน', to: '/admin/cms', roles: ['super_admin', 'admin', 'staff', 'editor', 'loan_officer', 'finance_officer', 'member_service', 'auditor'] },
     ],
   },
   {
@@ -118,6 +130,10 @@ export const ADMIN_SIDEBAR_GROUPS = [
       { label: 'จัดการสวัสดิการสมาชิก', to: '/admin/welfare', roles: ['super_admin'] },
       { label: 'ดูข้อมูลสวัสดิการที่เผยแพร่', to: '/welfare', roles: ['super_admin'] },
       { label: 'คลังภาพกิจกรรม', to: '/admin/activities', permissions: ['news.view'] },
+      { label: 'จัดการสไลด์หน้าแรก', to: '/admin/hero-slides', roles: ['super_admin'] },
+      { label: 'เอกสารใช้บ่อย', to: '/admin/frequent-documents', roles: ['super_admin'] },
+      { label: 'จัดการ Ebook', to: '/admin/ebooks', roles: ['super_admin'] },
+      { label: 'สินทรัพย์และหนี้สิน', to: '/admin/balance-sheets', roles: ['super_admin'] },
       { label: 'จัดการ Layout หน้าแรก', to: '/admin/layout', roles: ['super_admin'] },
       { label: 'แก้ไขข้อความเมนูเว็บไซต์', to: '/admin/navigation-copy', roles: ['super_admin'] },
       { label: 'จัดการ Mega Menu', to: '/admin/mega-menu', roles: ['super_admin'] },
@@ -130,15 +146,15 @@ export const ADMIN_SIDEBAR_GROUPS = [
   {
     id: 'access',
     label: 'User & Access Management',
-    thaiLabel: 'ผู้ใช้งานและสิทธิ์ RBAC',
+    thaiLabel: 'ผู้ใช้งานและสิทธิ์',
     icon: KeyRound,
     items: [
       { label: 'ผู้ใช้งานระบบ', to: '/admin/users', permissions: ['users.view', 'users.create', 'users.update'] },
-      { label: 'บทบาท (Roles)', to: '/admin/roles', permissions: ['roles.view', 'roles.manage'] },
-      { label: 'สิทธิ์การใช้งาน (Permissions)', to: '/admin/permissions', permissions: ['roles.view', 'permissions.manage'] },
-      { label: 'หน่วยงาน (Departments)', to: '/admin/departments', permissions: ['departments.view', 'users.view'] },
+      { label: 'บทบาท', to: '/admin/roles', permissions: ['roles.view', 'roles.manage'] },
+      { label: 'สิทธิ์การใช้งาน', to: '/admin/permissions', permissions: ['roles.view', 'permissions.manage'] },
+      { label: 'หน่วยงาน', to: '/admin/departments', permissions: ['departments.view', 'users.view'] },
       { label: 'คำเชิญเจ้าหน้าที่ & การอนุมัติสิทธิ์', to: '/admin/users?tab=invitations', permissions: ['users.create', 'users.view'] },
-      { label: 'จัดการผู้ใช้งานขั้นสูง (RBAC CRUD)', to: '/admin/access', roles: ['super_admin'] },
+      { label: 'จัดการผู้ใช้งานขั้นสูง', to: '/admin/access', roles: ['super_admin'] },
     ],
   },
   {
@@ -147,11 +163,11 @@ export const ADMIN_SIDEBAR_GROUPS = [
     thaiLabel: 'ศูนย์ความมั่นคงปลอดภัย',
     icon: ShieldAlert,
     items: [
-      { label: 'Security Dashboard', to: '/admin/security', permissions: ['security.view'] },
-      { label: 'MFA Status', to: '/admin/security/mfa', permissions: ['security.mfa.view', 'security.view'] },
-      { label: 'Login History', to: '/admin/audit-logs?category=authentication', permissions: ['security.view', 'audit.view'] },
-      { label: 'Active Sessions', to: '/admin/security/sessions', permissions: ['security.view', 'security.sessions.revoke'] },
-      { label: 'Security Events & Suspicious Logins', to: '/admin/security?tab=events', permissions: ['security.view'] },
+      { label: 'ภาพรวมความปลอดภัย', to: '/admin/security', permissions: ['security.view'] },
+      { label: 'การยืนยันตัวตน 2 ชั้น', to: '/admin/security/mfa', permissions: ['security.mfa.view', 'security.view'] },
+      { label: 'ประวัติการเข้าระบบ', to: '/admin/audit-logs?category=authentication', permissions: ['security.view', 'audit.view'] },
+      { label: 'ผู้ที่กำลังเข้าระบบ', to: '/admin/security/sessions', permissions: ['security.view', 'security.sessions.revoke'] },
+      { label: 'เหตุการณ์และการเข้าระบบน่าสงสัย', to: '/admin/security?tab=events', permissions: ['security.view'] },
     ],
   },
   {
@@ -160,9 +176,9 @@ export const ADMIN_SIDEBAR_GROUPS = [
     thaiLabel: 'ตรวจสอบสถานะระบบ',
     icon: Activity,
     items: [
-      { label: 'Application Health', to: '/admin/health', permissions: ['health.view', 'settings.view'] },
-      { label: 'Server & Database Monitoring', to: '/admin/health?tab=database', permissions: ['health.view'] },
-      { label: 'Scheduled Jobs & Service Status', to: '/admin/health?tab=jobs', permissions: ['health.view'] },
+      { label: 'สถานะของระบบ', to: '/admin/health', permissions: ['health.view', 'settings.view'] },
+      { label: 'เซิร์ฟเวอร์และฐานข้อมูล', to: '/admin/health?tab=database', permissions: ['health.view'] },
+      { label: 'งานอัตโนมัติและบริการ', to: '/admin/health?tab=jobs', permissions: ['health.view'] },
     ],
   },
   {
@@ -171,10 +187,10 @@ export const ADMIN_SIDEBAR_GROUPS = [
     thaiLabel: 'บันทึกการตรวจสอบ (Audit)',
     icon: Database,
     items: [
-      { label: 'Audit Trail & Administrative Activities', to: '/admin/audit-logs', permissions: ['audit.view'] },
-      { label: 'Authentication Logs', to: '/admin/audit-logs?category=authentication', permissions: ['audit.view', 'security.view'] },
-      { label: 'Security & Error Events', to: '/admin/audit-logs?category=security', permissions: ['audit.view', 'security.view'] },
-      { label: 'Export History', to: '/admin/audit-logs?category=export', permissions: ['audit.view', 'audit.export'] },
+      { label: 'ประวัติการทำงานของผู้ดูแล', to: '/admin/audit-logs', permissions: ['audit.view'] },
+      { label: 'ประวัติการยืนยันตัวตน', to: '/admin/audit-logs?category=authentication', permissions: ['audit.view', 'security.view'] },
+      { label: 'เหตุการณ์ความปลอดภัยและข้อผิดพลาด', to: '/admin/audit-logs?category=security', permissions: ['audit.view', 'security.view'] },
+      { label: 'ประวัติการส่งออกข้อมูล', to: '/admin/audit-logs?category=export', permissions: ['audit.view', 'audit.export'] },
     ],
   },
   {
@@ -183,9 +199,9 @@ export const ADMIN_SIDEBAR_GROUPS = [
     thaiLabel: 'ระบบสำรองและกู้คืนข้อมูล',
     icon: HardDriveDownload,
     items: [
-      { label: 'Backup Overview', to: '/admin/backups', permissions: ['backup.view'] },
-      { label: 'Backup History & Verification', to: '/admin/backups/history', permissions: ['backup.view', 'backup.verify'] },
-      { label: 'Backup Failures & Restore Governance', to: '/admin/backups?tab=governance', permissions: ['backup.view'] },
+      { label: 'ภาพรวมการสำรองข้อมูล', to: '/admin/backups', permissions: ['backup.view'] },
+      { label: 'ประวัติและตรวจสอบไฟล์สำรอง', to: '/admin/backups/history', permissions: ['backup.view', 'backup.verify'] },
+      { label: 'สำรองไม่สำเร็จและการกู้คืน', to: '/admin/backups?tab=governance', permissions: ['backup.view'] },
     ],
   },
   {
@@ -195,11 +211,11 @@ export const ADMIN_SIDEBAR_GROUPS = [
     icon: Settings,
     items: [
       { label: 'ข้อมูลเว็บไซต์ที่อนุญาตให้แก้ไข', to: '/admin/settings/content', permissions: ['settings.view'] },
-      { label: 'Notification & Security Policy', to: '/admin/settings?tab=security', permissions: ['settings.view', 'security.view', 'dashboard.view'] },
-      { label: 'Profile & Change Password', to: '/admin/settings?tab=profile', permissions: ['dashboard.view'] },
+      { label: 'การแจ้งเตือนและนโยบายความปลอดภัย', to: '/admin/settings?tab=security', permissions: ['settings.view', 'security.view', 'dashboard.view'] },
+      { label: 'โปรไฟล์และเปลี่ยนรหัสผ่าน', to: '/admin/settings?tab=profile', permissions: ['dashboard.view'] },
     ],
   },
-  {id:'compliance',label:'Compliance & Dual-Control',thaiLabel:'การอนุมัติและแยกหน้าที่',icon:ShieldCheck,items:[{label:'คำขอ Maker / Checker',to:'/admin/approvals',permissions:['backup.view','backup.restore.request','backup.restore.approve','security.view','audit.view','operations.view','dashboard.view']}]},
+  {id:'compliance',label:'Compliance & Dual-Control',thaiLabel:'การอนุมัติและแยกหน้าที่',icon:ShieldCheck,items:[{label: 'คำขอรออนุมัติ',to:'/admin/approvals',permissions:['backup.view','backup.restore.request','backup.restore.approve','security.view','audit.view','operations.view','dashboard.view']}]},
   {id:'reports',label:'Reports',thaiLabel:'รายงาน',icon:FileText,items:[{label:'รายงานที่ได้รับอนุญาต',to:'/admin/reports',permissions:['reports.view','finance.view','audit.view']}]},
   {id:'tools',label:'Administrative Tools',thaiLabel:'เครื่องมือเจ้าหน้าที่',icon:FolderKanban,items:[{label:'พื้นที่ทำงานตามสิทธิ์',to:'/admin/workspace',permissions:['coop_info.view','people.view','rates.view','products.view','members.view','dividends.import','news.view','faqs.view','dashboard.view']} ]},
 
@@ -238,20 +254,10 @@ function FullAdminControlCenterShell({
   });
 
   const [openGroups, setOpenGroups] = useState(() => {
-    const defaults = {
-      help: true,
-      dashboard: true,
-      operations: true,
-      members: true,
-      access: true,
-      security: true,
-      monitoring: true,
-      audit: true,
-      backups: true,
-    };
+    const defaults = { help: true };
     if (typeof window === 'undefined') return defaults;
     try {
-      const saved = window.localStorage.getItem('rycoop_admin_sidebar_groups');
+      const saved = window.localStorage.getItem('rycoop_admin_sidebar_folds');
       return saved ? { ...defaults, ...JSON.parse(saved) } : defaults;
     } catch {
       return defaults;
@@ -279,7 +285,7 @@ function FullAdminControlCenterShell({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      window.localStorage.setItem('rycoop_admin_sidebar_groups', JSON.stringify(openGroups));
+      window.localStorage.setItem('rycoop_admin_sidebar_folds', JSON.stringify(openGroups));
     } catch {}
   }, [openGroups]);
 
@@ -332,6 +338,8 @@ function FullAdminControlCenterShell({
       return { ...group, items };
     }).filter((group) => group.items.length > 0);
   }, [user, can, navSearch]);
+
+  const quickTasks = ADMIN_QUICK_TASKS.filter((item) => hasControlCenterAccess(user, can, item.permissions || [], item.roles || []));
 
   // Keep everyday tasks in the sidebar; move operational/system utilities into the footer.
   // Search continues to reveal all permitted menu groups.
@@ -421,10 +429,28 @@ function FullAdminControlCenterShell({
         )}
 
         <nav className="acc-sidebar-nav" aria-label="หมวดหมู่การจัดการระบบ">
+          {!collapsed && !navSearch && quickTasks.length > 0 && (
+            <div className="acc-nav-group acc-nav-quick">
+              <p className="acc-nav-quick-title">ใช้บ่อย</p>
+              <div className="acc-nav-items">
+                {quickTasks.map((item) => {
+                  const active = isItemActive(item.to);
+                  return (
+                    <Link key={item.to} to={item.to} aria-current={active ? 'page' : undefined} className={`acc-nav-link ${active ? 'is-active' : ''}`}>
+                      <AdminSidebarItemIcon path={item.to} />
+                      <span className="acc-nav-item-text">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {primaryGroups.map((group) => {
             const Icon = group.icon;
             const groupActive = group.items.some((item) => isItemActive(item.to));
-            const isOpen = collapsed ? false : Boolean(navSearch) || openGroups[group.id] !== false || groupActive;
+            // A page reached from "ใช้บ่อย" does not unfold its long group.
+            const inQuick = location.pathname === '/admin/cms' || quickTasks.some((item) => isItemActive(item.to));
+            const isOpen = collapsed ? false : Boolean(navSearch) || openGroups[group.id] === true || (groupActive && !inQuick);
 
             return (
               <div key={group.id} className="acc-nav-group">
@@ -449,16 +475,6 @@ function FullAdminControlCenterShell({
                   {!collapsed && (isOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />)}
                 </button>
 
-                {!collapsed && group.items.length > 0 && (
-                  <Link
-                    to={group.items[0].to}
-                    className="acc-nav-link"
-                    style={{fontSize:'0.75rem',padding:'4px 14px',margin:'0 8px 4px'}}
-                    aria-label={`เปิดหน้าหลักหมวด${group.thaiLabel}`}
-                  >
-                    เปิดหน้าหลักหมวด
-                  </Link>
-                )}
 
                 {!collapsed && isOpen && (
                   <div className="acc-nav-items">

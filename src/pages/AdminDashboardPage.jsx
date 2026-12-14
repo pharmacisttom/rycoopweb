@@ -1,5 +1,7 @@
 import { AdminPageHeader } from '../components/admin/AdminUI';
 import { iconForAdminPath } from '../components/admin/AdminSidebarItemIcon';
+import { ADMIN_QUICK_TASKS, hasControlCenterAccess } from '../components/admin/AdminControlCenterShell';
+import './AdminHomeTasks.css';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
@@ -2047,9 +2049,24 @@ export default function AdminDashboardPage() {
     modules.push({ permission: null, path: '/admin/popups', label: 'Popup ประชาสัมพันธ์' });
   }
   const visible = modules.filter(item => !item.permission || can(item.permission));
+  const tasks = ADMIN_QUICK_TASKS.filter(item => hasControlCenterAccess(user, can, item.permissions || [], item.roles || []));
   return <section className="admin-module">
     <AdminPageHeader title="ศูนย์จัดการเว็บไซต์สหกรณ์ (CMS)"
-      description="เข้าถึงโมดูลจัดการข้อมูลจริงจากฐานข้อมูล โดยเจ้าหน้าที่เป็นผู้บันทึกและอนุมัติการเผยแพร่" />
+      description="เลือกงานที่ต้องการทำ" />
+    {tasks.length > 0 && <>
+      <h2 className="adm-home-heading">งานที่ทำบ่อย</h2>
+      <div className="adm-task-grid">
+        {tasks.map(item => {
+          const Icon = iconForAdminPath(item.to);
+          return <Link key={item.to} className="surface-card adm-task" to={item.to}>
+            <span className="adm-task-icon"><Icon size={26} strokeWidth={1.9} aria-hidden="true" /></span>
+            <span className="adm-task-name">{item.task}</span>
+            <span className="adm-task-hint">{item.hint}</span>
+          </Link>;
+        })}
+      </div>
+      <h2 className="adm-home-heading">เมนูจัดการเว็บไซต์ทั้งหมด</h2>
+    </>}
     <div className="grid-3 rc21-cms-grid">
       {visible.map((item, index) => {
         const Icon = iconForAdminPath(item.path);
@@ -2063,6 +2080,6 @@ export default function AdminDashboardPage() {
     </div>
     {!visible.length && <p role="status">ยังไม่มีสิทธิ์ใช้งานโมดูล CMS กรุณาติดต่อผู้ดูแลระบบ</p>}
     <p role="status" style={{marginTop:18}}>ประกาศ Popup และ Hero ที่ยังไม่ได้เชื่อมระบบ CRUD กลางครบถ้วนจะไม่แสดงข้อมูลจำลองแทนรายการจริง</p>
-    <p><Link to="/admin/control-center" className="btn btn-outline">เปิด Executive Dashboard และสุขภาพระบบ</Link></p>
+    <p><Link to="/admin/control-center" className="btn btn-outline">ดูภาพรวมและสถานะระบบ</Link></p>
   </section>;
 }

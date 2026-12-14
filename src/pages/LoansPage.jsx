@@ -1,8 +1,10 @@
 import React from 'react';
+import { rateText } from '../utils/rateText';
 import { Banknote, CheckCircle2, FileCheck, Home, Zap } from 'lucide-react';
 import LoanReadinessChecklist from '../components/calculators/LoanReadinessChecklist';
 import { Link } from 'react-router-dom';
 import { usePublicInformation } from '../context/PublicContentContext';
+import './ListingPages.css';
 
 function makeCategories(LOAN_PRODUCTS) {
 const products = Array.isArray(LOAN_PRODUCTS) ? LOAN_PRODUCTS.filter(product => product && typeof product === 'object' && product.id) : [];
@@ -15,9 +17,9 @@ const categories = [
     products: [loanById('emergency')], color: 'var(--accent-rose)', background: 'var(--accent-rose-light)',
   },
   {
-    id: 'ordinary', icon: Banknote, eyebrow: 'เพื่อสวัสดิการและการศึกษา', title: 'เงินกู้สามัญ & สามัญศึกษา',
-    description: 'รองรับแผนการเงินระยะกลางถึงระยะยาว ทั้งการพัฒนาคุณภาพชีวิตของสมาชิกและการศึกษาของสมาชิกหรือบุตร',
-    products: [loanById('ordinary'), loanById('education')], color: 'var(--accent-gold-dark)', background: 'var(--accent-gold-light)',
+    id: 'ordinary', icon: Banknote, eyebrow: 'เพื่อสวัสดิการของสมาชิก', title: 'เงินกู้สามัญ',
+    description: 'รองรับแผนการเงินระยะกลางถึงระยะยาว เพื่อการพัฒนาคุณภาพชีวิตของสมาชิก',
+    products: [loanById('ordinary')], color: 'var(--accent-gold-dark)', background: 'var(--accent-gold-light)',
   },
   {
     id: 'housing', icon: Home, eyebrow: 'เพื่อที่อยู่อาศัยของสมาชิก', title: 'เงินกู้พิเศษเพื่อเคหะ',
@@ -26,8 +28,8 @@ const categories = [
   },
   {
     id: 'other', icon: Banknote, eyebrow: 'สินเชื่อประเภทอื่น', title: 'สินค้า คุณภาพชีวิต และรถยนต์',
-    description: 'ข้อมูลตามประเภทเงินกู้ในเว็บไซต์เดิมของสหกรณ์',
-    products: [loanById('goods_installment'), loanById('life_development'), loanById('car_purchase')],
+    description: 'สินเชื่อเพื่อการศึกษา ซื้อสินค้า พัฒนาคุณภาพชีวิต และซื้อรถยนต์',
+    products: [loanById('education'), loanById('goods_installment'), loanById('life_development'), loanById('car_purchase')],
     color: 'var(--primary-700)', background: 'var(--primary-100)',
   },
  ];
@@ -39,32 +41,29 @@ return categories;
 
 function LoanProductCard({ product }) {
   return (
-    <article className="surface-card" style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
-          <span className={`badge badge-${product.badgeColor}`}>{product.badge}</span>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'right' }}>{product.period}</span>
-        </div>
-        <h3 style={{ fontSize: '1.25rem', color: 'var(--primary-800)', marginBottom: '0.4rem' }}>{product.title}</h3>
-        <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '1.25rem', lineHeight: 1.6 }}>{product.subtitle}</p>
-        <div style={{ background: 'var(--bg-subtle)', padding: '1rem', borderRadius: 'var(--radius-md)', marginBottom: '1.25rem' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>วงเงินกู้สูงสุด</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary-700)' }}>{product.maxAmount}</div>
-          <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--accent-gold-dark)', marginTop: '0.25rem' }}>อัตราดอกเบี้ย {product.interestRate}</div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>หลักประกัน: {product.guarantee}</div>
-        </div>
-        <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.5rem', fontSize: '0.87rem' }}>
-          {(Array.isArray(product.features) ? product.features : []).map((feature) => (
-            <li key={feature} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.45rem' }}>
-              <CheckCircle2 size={16} style={{ color: 'var(--accent-teal)', flexShrink: 0, marginTop: '0.2rem' }} aria-hidden="true" />
-              <span>{feature}</span>
-            </li>
-          ))}
-        </ul>
+    <article className="ln-card">
+      <div className="ln-card-top">
+        {product.badge && !/เว็บ(ไซต์)?เดิม/.test(product.badge) && <span className={`badge badge-${product.badgeColor}`}>{product.badge}</span>}
+        <span className="ln-period">{product.period}</span>
       </div>
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <Link to={`/calculator?loan=${product.id}`} className="btn btn-outline btn-sm" style={{ flex: '1 1 140px' }}>คำนวณค่างวด</Link>
-        <a href="#loan-document-checklist" className="btn btn-primary btn-sm" style={{ flex: '1 1 140px' }}><FileCheck size={16} aria-hidden="true"/> เช็กลิสต์เอกสาร</a>
+      <h3 className="ln-card-title">{product.title}</h3>
+      <p className="ln-card-sub">{product.subtitle}</p>
+      <dl className="ln-stats">
+        <div><dt>วงเงินกู้สูงสุด</dt><dd>{product.maxAmount}</dd></div>
+        <div><dt>อัตราดอกเบี้ย (ร้อยละต่อปี)</dt><dd className="ln-rate">{rateText(product.interestRate)}</dd></div>
+      </dl>
+      <p className="ln-guarantee"><strong>หลักประกัน:</strong> {product.guarantee}</p>
+      <ul className="ln-features">
+        {(Array.isArray(product.features) ? product.features : []).map((feature) => (
+          <li key={feature}>
+            <CheckCircle2 size={16} aria-hidden="true" />
+            <span>{feature}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="ln-actions">
+        <Link to={`/calculator?loan=${product.id}`} className="btn btn-outline btn-sm">คำนวณค่างวด</Link>
+        <a href="#loan-document-checklist" className="btn btn-primary btn-sm"><FileCheck size={16} aria-hidden="true"/> เช็กลิสต์เอกสาร</a>
       </div>
     </article>
   );
@@ -84,26 +83,26 @@ export default function LoansPage() {
           <p className="section-subtitle">{INTEREST_RATES.loanSource?.note || 'โปรดตรวจสอบประกาศสินเชื่อและอัตราดอกเบี้ยที่ได้รับอนุมัติจากสหกรณ์'}{' '}{typeof INTEREST_RATES.loanSource?.url === 'string' && /^https?:\/\//i.test(INTEREST_RATES.loanSource.url) && <a href={INTEREST_RATES.loanSource.url}>ดูข้อมูลอ้างอิง</a>}</p>
         </div>
 
-        <nav aria-label="ประเภทเงินกู้" style={{ display: 'flex', justifyContent: 'center', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '2.5rem' }}>
-          {LOAN_CATEGORIES.map((category) => <a key={category.id} href={`#${category.id}`} className="btn btn-subtle btn-sm">{category.title}</a>)}
+        <nav aria-label="ประเภทเงินกู้" className="dl-pills ln-nav">
+          {LOAN_CATEGORIES.map((category) => <a key={category.id} href={`#${category.id}`}>{category.title}</a>)}
         </nav>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', marginBottom: '3rem' }}>
+        <div className="ln-sections">
           {LOAN_CATEGORIES.map((category) => {
             const Icon = category.icon;
             const products = category.products.filter(Boolean);
             return (
-              <section key={category.id} id={category.id} aria-labelledby={`${category.id}-heading`} className="glass-card" style={{ padding: '2rem', borderRadius: 'var(--radius-xl)', scrollMarginTop: '8rem' }}>
-                <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
-                  <div style={{ width: '46px', height: '46px', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: category.background, color: category.color }}><Icon size={24} aria-hidden="true" /></div>
+              <section key={category.id} id={category.id} aria-labelledby={`${category.id}-heading`} className="ln-section">
+                <header className="ln-section-head">
+                  <div className="ln-icon" style={{ background: category.background, color: category.color }}><Icon size={22} aria-hidden="true" /></div>
                   <div>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: category.color }}>{category.eyebrow}</span>
-                    <h2 id={`${category.id}-heading`} style={{ fontSize: '1.5rem', color: 'var(--primary-800)', marginTop: '0.15rem', marginBottom: '0.35rem' }}>{category.title}</h2>
-                    <p style={{ color: 'var(--text-muted)', lineHeight: 1.6 }}>{category.description}</p>
+                    <span className="ln-eyebrow" style={{ color: category.color }}>{category.eyebrow}</span>
+                    <h2 id={`${category.id}-heading`}>{category.title}</h2>
+                    <p>{category.description}</p>
                   </div>
-                </div>
+                </header>
                 {products.length === 0 && <p role="status" style={{padding:'1rem',color:'var(--text-muted)'}}>ยังไม่มีผลิตภัณฑ์สินเชื่อที่เผยแพร่ในหมวดนี้</p>}
-                <div className={products.length > 1 ? 'grid-2' : undefined} style={products.length === 1 ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}>
+                <div className="ln-grid">
                   {products.map((product) => <LoanProductCard key={product.id} product={product} />)}
                 </div>
               </section>
