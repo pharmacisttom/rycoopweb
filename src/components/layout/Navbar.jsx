@@ -71,6 +71,8 @@ function buildNavItems(publishedMenu, navigationCopy, documentCategories = []) {
   if (publishedMenu) {
     const categories = publishedMenu.filter(category => category.enabled).map(category => {
       const children = category.items.filter(item => item.enabled && !isHiddenFromMenu(item.path) && !isDocumentsPath(item.path)).map(item => ({ label: tidyMenuLabel(item.title), to: item.path }));
+      // The ethics page is not in the CMS menu whitelist yet, so add it under the About group here.
+      if (category.id === 'about' && !children.some(child => child.to === '/ethics')) children.push({ label: 'จรรยาบรรณ', to: '/ethics' });
       if (isNewsMenu(category.id)) return { key: category.id, label: tidyNewsLabel(category.title), to: '/news' };
       if (category.id === 'welfare') return { key: category.id, label: category.title, to: '/welfare' };
       return { key: category.id, label: category.title, children, match: children.map(child => child.to.split(/[?#]/)[0]) };
