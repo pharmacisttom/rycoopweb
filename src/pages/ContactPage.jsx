@@ -12,6 +12,12 @@ export default function ContactPage() {
   const [faqs,setFaqs]=useState([]);
   useEffect(()=>{let cancelled=false;fetchFaqs().then(result=>{if(!cancelled && result?.success)setFaqs(result.data.map(f=>({...f,q:f.question,a:f.answer})));});return()=>{cancelled=true;};},[]);
 
+  // Links saved in the admin win; otherwise Google Maps looks the office up by name (no API key).
+  const place = COOP_INFO.lat && COOP_INFO.lng ? `${COOP_INFO.lat},${COOP_INFO.lng}` : `${COOP_INFO.nameTh} ระยอง`;
+  const query = encodeURIComponent(place);
+  const mapEmbedUrl = COOP_INFO.mapEmbedUrl || `https://www.google.com/maps?q=${query}&hl=th&z=16&output=embed`;
+  const mapUrl = COOP_INFO.mapUrl || `https://www.google.com/maps/search/?api=1&query=${query}`;
+
   return (
     <div className="section">
       <div className="container">
@@ -61,22 +67,22 @@ export default function ContactPage() {
                 border: '1px solid var(--border-subtle)',
                 background: 'var(--bg-subtle)'
               }}>
-                {COOP_INFO.mapEmbedUrl ? <iframe
+                <iframe
                   title="Rayong Coop Location Map"
-                  src={COOP_INFO.mapEmbedUrl}
+                  src={mapEmbedUrl}
                   width="100%"
-                  height="220"
+                  height="320"
                   style={{ border: 0, display: 'block' }}
                   allowFullScreen=""
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
-                /> : <p style={{ padding: '1rem' }}>สอบถามตำแหน่งสำนักงานกับสหกรณ์ก่อนเดินทาง</p>}
+                />
                 <div style={{ padding: '0.75rem 1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-surface)' }}>
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                     📍 {COOP_INFO.address}
                   </div>
-                  {COOP_INFO.mapUrl && <a
-                    href={COOP_INFO.mapUrl}
+                  <a
+                    href={mapUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn btn-primary btn-sm"
@@ -84,7 +90,7 @@ export default function ContactPage() {
                   >
                     <MapPin size={14} />
                     <span>นำทางด้วย Google Maps</span>
-                  </a>}
+                  </a>
                 </div>
               </div>
 
