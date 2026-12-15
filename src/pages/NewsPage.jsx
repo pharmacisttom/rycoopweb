@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { CalendarDays, Clock, ChevronRight, Search, X } from 'lucide-react';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { CalendarDays, Clock, ChevronLeft, ChevronRight, Link2, Search, X } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { fetchNews, fetchNewsBySlug } from '../services/api';
 import { normalizeNewsItem } from '../utils/news';
 import SafeImage from '../components/common/SafeImage';
@@ -21,23 +21,26 @@ export default function NewsPage() {
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const detail = useRef(null);
-  useEffect(() => { if (selectedNews && detail.current && !detail.current.open) detail.current.showModal(); }, [selectedNews]);
 
-  // เปิดจากลิงก์ /news/{slug} (เช่น ปุ่ม "อ่านต่อบนเว็บไซต์" ในการ์ด LINE) → เปิดข่าวเรื่องนั้นทันที
+  // /news/{slug} is the article's own page (also used by the "read more" button in LINE cards)
   const { slug } = useParams();
   const navigate = useNavigate();
+  const [articleError, setArticleError] = useState('');
   useEffect(() => {
+    setSelectedNews(null);
+    setArticleError('');
     if (!slug) return;
+    window.scrollTo(0, 0);
     let cancelled = false;
     fetchNewsBySlug(slug).then((result) => {
       if (cancelled) return;
-      const item = result?.success && Array.isArray(result.data) ? result.data[0] : null;
-      if (item) setSelectedNews(normalizeNewsItem(item));
+      if (!result?.success || !Array.isArray(result.data)) setArticleError('โหลดข่าวไม่สำเร็จ กรุณาลองใหม่');
+      else if (result.data[0]) setSelectedNews(normalizeNewsItem(result.data[0]));
       else navigate('/news', { replace: true });
-    }).catch(() => {});
+    }).catch(() => { if (!cancelled) setArticleError('โหลดข่าวไม่สำเร็จ กรุณาลองใหม่'); });
     return () => { cancelled = true; };
   }, [slug, navigate]);
+  const openNews = (item) => navigate(`/news/${item.slug}`);
   const [copied, setCopied] = useState(false);
   const shareUrl = selectedNews
     ? `${window.location.origin}/app/news${selectedNews.slug ? `/${selectedNews.slug}` : ''}`
@@ -47,10 +50,6 @@ export default function NewsPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }).catch(() => {});
-  };
-  const closeNews = () => {
-    setSelectedNews(null);
-    if (slug) navigate('/news', { replace: true });
   };
 
   useEffect(() => {
@@ -80,6 +79,48 @@ export default function NewsPage() {
   const gridNews = showFeatured ? filteredNews.slice(1) : filteredNews;
   const totalPages =Math.max(1, Math.ceil(total / 12));
   const changePage = (next) => { setPage(next); setActiveCategory(ALL_CATEGORIES); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+  if (slug) return (
+    <div className="section">
+      <div className="container">
+        <article className="rycoop-reader-panel news-reader">
+          <Link to="/news" className="news-reader-back"><ChevronLeft size={18} aria-hidden="true" /> ข่าวทั้งหมด</Link>
+          {!selectedNews && <p role={articleError ? 'alert' : 'status'} className="news-reader-wait">{articleError || 'กำลังโหลดข่าว…'}</p>}
+          {selectedNews && (
+            <>
+              <header className="news-reader-head">
+                <h1 className="news-reader-title">{selectedNews.title}</h1>
+                <div className="news-reader-chips">
+                  <span className="news-reader-date"><CalendarDays size={14} aria-hidden="true" /> {selectedNews.date}</span>
+                  {selectedNews.category && <span className="nl-chip">{selectedNews.category}</span>}
+                </div>
+              </header>
+
+              <div className="news-reader-body">
+                <div className="news-reader-cover">
+                  {selectedNews.gallery_images?.length > 0
+                    ? <ActivitySlideshow images={selectedNews.gallery_images} title={selectedNews.title} />
+                    : <SafeImage src={selectedNews.image} alt="" />}
+                </div>
+                <div className="rycoop-reader-copy" style={{ '--reader-font-size': `${readerFontSize}px` }}>
+                  <RichTextContent value={selectedNews.content || selectedNews.excerpt} />
+                  {selectedNews.gallery_images?.length > 0 && <p className="news-reader-hint">แตะภาพหรือกด “เปิดภาพเต็มจอ / ซูมอ่าน” เพื่อขยายและอ่านข้อความได้ชัดเจน</p>}
+                </div>
+              </div>
+
+              <footer className="news-reader-foot">
+                <button type="button" onClick={copyShareLink} className="btn btn-outline">
+                  <Link2 size={16} aria-hidden="true" />
+                  <span aria-live="polite">{copied ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์ข่าว'}</span>
+                </button>
+                <Link to="/news" className="btn btn-primary">ดูข่าวอื่น</Link>
+              </footer>
+            </>
+          )}
+        </article>
+      </div>
+    </div>
+  );
 
   return (
     <div className="section">
@@ -141,7 +182,7 @@ export default function NewsPage() {
                 {featured.category && <span className="nl-chip">{featured.category}</span>}
               </div>
               {featured.excerpt && <p className="nl-excerpt">{featured.excerpt}</p>}
-              <button type="button" className="nl-more" onClick={() => setSelectedNews(featured)}>
+              <button type="button" className="nl-more" onClick={() => openNews(featured)}>
                 <span>อ่านข่าวนี้</span>
                 <ChevronRight size={15} aria-hidden="true" />
               </button>
@@ -164,7 +205,7 @@ export default function NewsPage() {
                 {item.excerpt && <p className="nl-excerpt">{item.excerpt}</p>}
                 <div className="nl-foot">
                   {item.category && <span className="nl-chip">{item.category}</span>}
-                  <button type="button" className="nl-go" aria-label={`อ่านข่าว ${item.title}`} onClick={() => setSelectedNews(item)}>
+                  <button type="button" className="nl-go" aria-label={`อ่านข่าว ${item.title}`} onClick={() => openNews(item)}>
                     <ChevronRight size={16} aria-hidden="true" />
                   </button>
                 </div>
@@ -189,66 +230,6 @@ export default function NewsPage() {
           <span>หน้า {page} จาก {totalPages}</span>
           <button type="button" className="btn btn-outline" disabled={loading||page>=totalPages} onClick={()=>changePage(page+1)}>หน้าถัดไป</button>
         </nav>
-        {/* News Detail Modal */}
-        {selectedNews && (
-          <dialog ref={detail} aria-label={selectedNews.title} onCancel={closeNews} style={{
-            border: 0, boxSizing:'border-box', width:'100vw', maxWidth:'100vw', height:'100dvh', maxHeight:'100dvh', margin:0,
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 2000,
-            background: 'rgba(15, 23, 42, 0.75)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 'clamp(8px, 2vw, 20px)'
-          }}>
-            <div className="glass-card animate-fade-in rycoop-reader-panel news-reader" style={{  background: 'var(--bg-surface)', borderRadius: 'var(--radius-xl)', padding: 0, position: 'relative' }}>
-
-              <div className="news-reader-head">
-              <button
-                aria-label="ปิดข่าว" onClick={closeNews}
-                className="news-reader-close"
-              >
-                <X size={20} />
-              </button>
-
-              <div className="news-reader-chips">
-                <span className="news-reader-date"><CalendarDays size={14} aria-hidden="true" /> {selectedNews.date}</span>
-                {selectedNews.category && <span className="nl-chip">{selectedNews.category}</span>}
-              </div>
-              <h2 className="news-reader-title" style={{ fontSize: `clamp(1.4rem, ${readerFontSize*1.5}px, 2.65rem)` }}>
-                {selectedNews.title}
-              </h2>
-              </div>
-
-              <div className="news-reader-body">
-              <div className="news-reader-cover">
-                {selectedNews.gallery_images?.length > 0
-                  ? <ActivitySlideshow images={selectedNews.gallery_images} title={selectedNews.title} />
-                  : <SafeImage src={selectedNews.image} alt="" />}
-              </div>
-
-              <div className="rycoop-reader-copy" style={{ '--reader-font-size': `${readerFontSize}px`, lineHeight: 1.8, color: 'var(--text-main)' }}>
-                <RichTextContent value={selectedNews.content || selectedNews.excerpt} />
-                {selectedNews.gallery_images?.length > 0 && (
-                  <p className="news-reader-hint">แตะภาพหรือกด “เปิดภาพเต็มจอ / ซูมอ่าน” เพื่อขยายเอกสารและอ่านข้อความได้ชัดเจน</p>
-                )}
-              </div>
-
-              <div className="news-reader-foot">
-                <button onClick={closeNews} className="btn btn-primary">
-                  <span>ปิดหน้าต่าง</span>
-                </button>
-              </div>
-              </div>
-
-            </div>
-          </dialog>
-        )}
 
       </div>
     </div>

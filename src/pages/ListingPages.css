@@ -740,28 +740,30 @@
 @media (max-width: 900px) { .ab-facts, .ab-values { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .ab-facts, .ab-values { grid-template-columns: minmax(0, 1fr); } }
 
-/* ---- News reader v2: header band, tools bar, centered article ---- */
-.rycoop-reader-panel.news-reader { width: min(920px, 94vw); padding: 0; overflow: auto; }
-.news-reader-head { position: relative; padding: clamp(20px, 3.5vw, 36px) clamp(18px, 4vw, 44px) clamp(18px, 3vw, 28px); background: linear-gradient(135deg, var(--primary-900), var(--primary-700)); border-bottom: 3px solid var(--accent-gold); }
-.news-reader-head .news-reader-chips { margin-bottom: 0.85rem; padding-right: 3rem; }
-.news-reader-head .news-reader-date { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.3); color: #fff; }
-.news-reader-head .nl-chip { background: var(--accent-gold); color: var(--primary-900); border-color: transparent; }
-.news-reader-head .news-reader-title { margin: 0; padding: 0; color: #fff; line-height: 1.4; }
-.news-reader-head .news-reader-title::after { display: none; }
-.news-reader-close { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; cursor: pointer; transition: background .15s; }
-.news-reader-close:hover { background: rgba(255,255,255,.28); }
-.news-reader-body { padding: clamp(16px, 3vw, 32px) clamp(16px, 4vw, 44px) clamp(18px, 3vw, 30px); }
-.news-reader-body .news-reader-cover { margin-bottom: 1.25rem; box-shadow: 0 6px 24px rgba(15, 23, 42, .08); }
-.news-reader-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 1.5rem; padding: 0.6rem 0.9rem; background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 14px; }
-.news-reader-tools .news-share { display: flex; flex: 1 1 auto; margin: 0; padding: 0; background: none; border: 0; gap: 0.5rem; }
-.news-reader-tools .news-share strong { flex: 0 0 auto; font-size: 0.88rem; margin-right: 0.25rem; }
-.news-reader-tools .rycoop-reader-font-controls { margin: 0; padding: 0; background: none; border: 0; flex: 0 0 auto; }
-.news-reader-body .rycoop-reader-copy { max-width: 70ch; margin-inline: auto; }
-.news-reader-foot { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--border-subtle); display: flex; justify-content: center; }
+/* ---- News article page ---- */
+.rycoop-reader-panel.news-reader { width: min(820px, 100%); max-width: 100%; max-height: none; overflow: visible; margin: 0 auto; padding: 0; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 18px; box-shadow: 0 6px 28px rgba(15, 23, 42, .08); }
+.news-reader-back { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; margin: .5rem 1.25rem 0; font-weight: 600; color: var(--primary-700); text-decoration: none; }
+.news-reader-back:hover { text-decoration: underline; }
+.news-reader-wait { padding: 2rem 1.5rem; text-align: center; color: var(--text-muted); }
+.news-reader-head { padding: .5rem 1.75rem 1rem; border-bottom: 3px solid var(--accent-gold); }
+.news-reader .news-reader-title { margin: 0 0 .6rem; padding: 0; font-size: clamp(1.3rem, 3vw, 1.9rem); line-height: 1.45; color: var(--primary-900); }
+.news-reader .news-reader-title::after { display: none; }
+.news-reader .news-reader-chips { margin: 0; padding: 0; }
+.news-reader-body { padding: 1.5rem 1.75rem; }
+.news-reader .news-reader-cover { margin: 0 0 1.5rem; background: none; box-shadow: none; }
+.news-reader .news-reader-cover > img { max-height: none; border-radius: 12px; }
+.news-reader .activity-gallery { margin: 0; }
+.news-reader .activity-stage { background: var(--bg-subtle); border-radius: 12px; }
+.news-reader .activity-stage-open > img { max-height: clamp(280px, 75vh, 820px); }
+.news-reader .activity-controls { margin: .75rem 0 0; }
+.news-reader .rycoop-reader-copy { max-width: 66ch; margin-inline: auto; color: var(--text-main); }
+.news-reader-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 0; padding: 1rem 1.75rem 1.25rem; border-top: 1px solid var(--border-subtle); }
+.news-reader-foot .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; text-decoration: none; }
 @media (max-width: 639px) {
-  .news-reader-head { padding-top: 56px; }
-  .news-reader-head .news-reader-chips { padding-right: 0; }
-  .news-reader-tools { flex-direction: column; align-items: stretch; }
+  .rycoop-reader-panel.news-reader { padding: 0 !important; }
+  .news-reader-back { margin-inline: 1rem; }
+  .news-reader-head, .news-reader-body, .news-reader-foot { padding-inline: 1rem; }
+  .news-reader-foot .btn { flex: 1; }
 }
 
 /* ---- Statistics ---- */

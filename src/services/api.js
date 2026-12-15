@@ -67,7 +67,17 @@ export const fetchLoanProducts = () => apiFetch('/api/public/loan-products');
 
 /** Fetch news articles with pagination */
 export const fetchNews = (page = 1) => apiFetch(`/api/public/news?page=${page}`);
-export const fetchNewsBySlug = (slug) => apiFetch(`/api/public/news?slug=${encodeURIComponent(slug)}`);
+// The list API has no slug filter, so walk its pages until the article turns up.
+export const fetchNewsBySlug = async (slug) => {
+  for (let page = 1; ; page += 1) {
+    const result = await fetchNews(page);
+    if (!result?.success || !Array.isArray(result.data)) return result;
+    const item = result.data.find((n) => n.slug === slug);
+    if (item || !result.data.length || page * (result.meta?.per_page || 12) >= (result.meta?.total || 0)) {
+      return { success: true, data: item ? [item] : [] };
+    }
+  }
+};
 
 /** Fetch announcements */
 export const fetchAnnouncements = () => apiFetch('/api/public/announcements');

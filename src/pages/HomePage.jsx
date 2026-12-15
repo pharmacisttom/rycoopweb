@@ -115,7 +115,6 @@ export default function HomePage() {
   const [apiLoanRates, setApiLoanRates] = useState([]);
   const [keyStats, setKeyStats] = useState([]);
   const [documents, setDocuments] = useState([]);
-  const [newsTab, setNewsTab] = useState('news');
   const [docTab, setDocTab] = useState('');
   const [rateTab, setRateTab] = useState('deposit');
 
@@ -381,47 +380,39 @@ export default function HomePage() {
     rates_news: (
       <div className="container hp-main">
         <div className="hp-col">
-          <Card
-            title="ข่าวสารสหกรณ์"
-            action={(
-              <div className="hp-tabs" role="tablist" aria-label="ประเภทข่าว">
-                <button type="button" role="tab" aria-selected={newsTab === 'news'} onClick={() => setNewsTab('news')}>ข่าวกิจกรรม</button>
-                <button type="button" role="tab" aria-selected={newsTab === 'ann'} onClick={() => setNewsTab('ann')}>ประกาศสำคัญ</button>
+          <Card title="ประกาศสำคัญ" action={<MoreLink to="/announcements" />}>
+            {announcements.length ? (
+              <ul className="hp-list">
+                {announcements.slice(0, 3).map((a) => (
+                  <li key={a.id}>
+                    <DateBadge value={a.publication_date} />
+                    <div>
+                      <Link to="/announcements">{a.title}</Link>
+                      <span className="hp-meta">{a.badge_text || 'ประกาศ'}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="hp-empty">ยังไม่มีประกาศในขณะนี้</p>}
+          </Card>
+
+          <Card title="ข่าวกิจกรรม">
+            {newsList.length ? (
+              <div className="hp-gallery">
+                {newsList.slice(0, 3).map((n) => (
+                  <Link key={n.id} to={n.slug ? `/news/${n.slug}` : '/news'} className="hp-gcard">
+                    <div className="hp-thumb">
+                      <SafeImage src={n.image} alt="" />
+                      <span className="hp-cat">{n.category}</span>
+                    </div>
+                    <div className="hp-gcard-body">
+                      <h4>{n.title}</h4>
+                      <span className="hp-meta"><Clock size={14} aria-hidden="true" />{n.date}</span>
+                    </div>
+                  </Link>
+                ))}
               </div>
-            )}
-          >
-            {newsTab === 'news' ? (
-              newsList.length ? (
-                <div className="hp-gallery">
-                  {newsList.slice(0, 6).map((n) => (
-                    <Link key={n.id} to={n.slug ? `/news/${n.slug}` : '/news'} className="hp-gcard">
-                      <div className="hp-thumb">
-                        <SafeImage src={n.image} alt="" />
-                        <span className="hp-cat">{n.category}</span>
-                      </div>
-                      <div className="hp-gcard-body">
-                        <h4>{n.title}</h4>
-                        <span className="hp-meta"><Clock size={14} aria-hidden="true" />{n.date}</span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              ) : <p className="hp-empty">ยังไม่มีข่าวในขณะนี้</p>
-            ) : (
-              announcements.length ? (
-                <ul className="hp-list">
-                  {announcements.map((a) => (
-                    <li key={a.id}>
-                      <DateBadge value={a.publication_date} />
-                      <div>
-                        <Link to="/announcements">{a.title}</Link>
-                        <span className="hp-meta">{a.badge_text || 'ประกาศ'}</span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : <p className="hp-empty">ยังไม่มีประกาศในขณะนี้</p>
-            )}
+            ) : <p className="hp-empty">ยังไม่มีข่าวในขณะนี้</p>}
             <div className="hp-card-foot"><MoreLink to="/news">ดูข่าวทั้งหมด</MoreLink></div>
           </Card>
 
