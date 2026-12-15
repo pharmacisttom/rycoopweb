@@ -25,11 +25,12 @@ import './Navbar.css';
 export const NAV_ITEMS = [
   { key: 'home', label: 'หน้าแรก', to: '/' },
   {
-    key: 'about', label: 'ข้อมูลสหกรณ์', match: ['/about', '/board'],
+    key: 'about', label: 'ข้อมูลสหกรณ์', match: ['/about', '/board', '/ethics'],
     children: [
       { label: 'ประวัติและวิสัยทัศน์', to: '/about' },
       { label: 'คณะกรรมการดำเนินการ', to: '/board_committee' },
       { label: 'ฝ่ายจัดการและเจ้าหน้าที่', to: '/board_officer' },
+      { label: 'จรรยาบรรณ', to: '/ethics' },
     ],
   },
   { key: 'news', label: 'ข่าวสาร', to: '/news' },

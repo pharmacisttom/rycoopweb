@@ -816,3 +816,29 @@ button.dl-btn:hover { background: var(--primary-600); }
 .doc-preview-close { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--bg-subtle); color: var(--text-main); cursor: pointer; }
 .doc-preview iframe { flex: 1; width: 100%; border: 0; background: var(--bg-subtle); }
 @media (max-width: 640px) { .doc-preview header .dl-btn span { display: none; } }
+
+/* Ethics page: horizontal table, rule on the left and guidelines on the right */
+.eth-table { margin-bottom: 2.25rem; border: 1px solid var(--border-subtle); border-radius: 18px; overflow: hidden; background: var(--bg-surface); box-shadow: 0 8px 24px rgba(13, 12, 69, 0.08); }
+.eth-title { margin: 0; padding: 1rem 1.4rem; font-size: 1.25rem; color: #fff; background: var(--primary-700); }
+.eth-table.is-staff .eth-title { background: #d9822b; }
+.eth-head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); color: #fff; font-weight: 700; background: #3a8fb7; }
+.eth-table.is-staff .eth-head { background: #f0963f; }
+.eth-head span { padding: 0.7rem 1.4rem; text-align: center; }
+.eth-head span + span { border-left: 1px solid rgba(255, 255, 255, 0.45); }
+.eth-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); border-top: 3px solid #c0392b; }
+.eth-table.is-staff .eth-row { border-top-color: #2e9e5b; }
+.eth-row:nth-child(odd) .eth-rule, .eth-row:nth-child(odd) .eth-guides { background: var(--bg-subtle); }
+.eth-rule { display: flex; align-items: flex-start; gap: 0.8rem; padding: 1.1rem 1.4rem; }
+.eth-rule p { margin: 0; font-weight: 600; line-height: 1.75; color: var(--primary-900); }
+.eth-num { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--primary-700); color: #fff; font-weight: 700; }
+.eth-table.is-staff .eth-num { background: #d9822b; }
+.eth-guides { padding: 1.1rem 1.4rem; border-left: 1px solid var(--border-subtle); }
+.eth-guides-label { display: none; margin-bottom: 0.4rem; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
+.eth-guides ul { display: grid; gap: 0.55rem; margin: 0; padding-left: 1.1rem; line-height: 1.75; color: var(--text-main); }
+.eth-back { margin: 0; }
+@media (max-width: 760px) {
+  .eth-head { display: none; }
+  .eth-row { grid-template-columns: minmax(0, 1fr); }
+  .eth-guides { border-left: 0; padding-top: 0; }
+  .eth-guides-label { display: block; }
+}
