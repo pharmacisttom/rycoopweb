@@ -52,7 +52,7 @@ class SpaApiController extends Controller
         } catch (\Throwable $e) {}
 
         try {
-            $latestNews = Database::query("SELECT n.id, n.title, n.slug, n.summary AS excerpt, n.content, n.cover_image, n.gallery_images, n.publish_at, n.is_pinned, c.name as category_name FROM news n JOIN news_categories c ON n.category_id = c.id WHERE n.deleted_at IS NULL AND n.workflow_status = 'published' AND (n.publish_at IS NULL OR n.publish_at <= NOW()) ORDER BY n.is_pinned DESC, n.publish_at DESC LIMIT 6");
+            $latestNews = Database::query("SELECT n.id, n.title, n.slug, n.summary AS excerpt, n.content, n.cover_image, n.gallery_images, n.publish_at, n.is_pinned, c.name as category_name FROM news n JOIN news_categories c ON n.category_id = c.id WHERE n.deleted_at IS NULL AND n.workflow_status = 'published' AND (n.publish_at IS NULL OR n.publish_at <= NOW()) ORDER BY " . \App\Services\NewsOrderService::orderBy('n.id') . "n.is_pinned DESC, n.publish_at DESC LIMIT 6");
             $latestNews = array_map($this->withPublicNewsImageUrl(...), $latestNews);
         } catch (\Throwable $e) {}
 
@@ -156,7 +156,7 @@ class SpaApiController extends Controller
         $news = [];
         $total = 0;
         try {
-            $news = Database::query("SELECT n.id, n.title, n.slug, n.summary AS excerpt, n.content, n.cover_image, n.gallery_images, n.publish_at, n.is_pinned, c.name as category_name FROM news n JOIN news_categories c ON n.category_id = c.id WHERE n.deleted_at IS NULL AND n.workflow_status = 'published' AND (n.publish_at IS NULL OR n.publish_at <= NOW()) ORDER BY n.is_pinned DESC, n.publish_at DESC LIMIT {$perPage} OFFSET {$offset}");
+            $news = Database::query("SELECT n.id, n.title, n.slug, n.summary AS excerpt, n.content, n.cover_image, n.gallery_images, n.publish_at, n.is_pinned, c.name as category_name FROM news n JOIN news_categories c ON n.category_id = c.id WHERE n.deleted_at IS NULL AND n.workflow_status = 'published' AND (n.publish_at IS NULL OR n.publish_at <= NOW()) ORDER BY " . \App\Services\NewsOrderService::orderBy('n.id') . "n.is_pinned DESC, n.publish_at DESC LIMIT {$perPage} OFFSET {$offset}");
             $news = array_map($this->withPublicNewsImageUrl(...), $news);
             $total = (int)Database::value("SELECT COUNT(*) FROM news WHERE deleted_at IS NULL AND workflow_status = 'published' AND (publish_at IS NULL OR publish_at <= NOW())");
         } catch (\Throwable $e) {
