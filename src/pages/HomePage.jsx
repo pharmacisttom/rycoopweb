@@ -251,7 +251,7 @@ export default function HomePage() {
 
   /* ---------- annual reports ---------- */
   // The card shows the latest five; the full list is on /annual-reports.
-  const shelf = buildReportShelf(ebooks, documents).slice(0, 5);
+  const shelf = buildReportShelf(ebooks, documents).slice(0, 4);
   const ebookCard = (
     <Card title="รายงานประจำปี" action={<MoreLink to="/annual-reports" />} className="hp-ebook-card">
       {shelf.length > 0 ? (
@@ -262,7 +262,7 @@ export default function HomePage() {
   const balanceSheets = ebooks?.books.filter((b) => b.category === 'balance') || [];
   const balanceCard = balanceSheets.length > 0 && (
     <Card title="รายการย่อแสดงสินทรัพย์และหนี้สิน" action={<MoreLink to="/balance-sheets" />} className="hp-balance-card">
-      <BalanceSheetShelf items={balanceSheets.slice(0, 5)} />
+      <BalanceSheetShelf items={balanceSheets.slice(0, 4)} />
     </Card>
   );
   // The statements card does not depend on the e-book switch; it only shares the position.

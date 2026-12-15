@@ -125,7 +125,7 @@ export default function AdminEbooksPage({ category = 'annual' }) {
             <label className="admin-field">{editing.id ? 'เปลี่ยนไฟล์ PDF (ไม่เลือก = ใช้ไฟล์เดิม)' : 'ไฟล์ PDF (ไม่เกิน 20 MB)'}
               <input type="file" accept="application/pdf" required={!editing.id} onChange={(e) => setPdf(e.target.files[0] || null)} />
             </label>
-            <label className="admin-field">{category === 'annual' ? 'รูปปก (ไม่เลือกก็ได้ จะได้ปกสีน้ำเงิน)' : 'รูปหน้าเอกสาร (ไม่เลือกก็ได้ จะโชว์หน้าแรกของ PDF)'}
+            <label className="admin-field">{category === 'annual' ? 'รูปปก (ไม่เลือกก็ได้ จะได้ปกสีน้ำเงิน)' : 'รูปหน้าเอกสาร (ไม่เลือกก็ได้ ระบบจะทำปกพร้อมเดือนและปีให้)'}
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { setCover(e.target.files[0] || null); setRemoveCover(false); }} />
             </label>
             {editing.cover_url && !cover && (
@@ -179,7 +179,7 @@ export default function AdminEbooksPage({ category = 'annual' }) {
                 onDragOver={(e) => { if (dragging?.category === category) { e.preventDefault(); setOver(book.id); } }}
                 onDrop={(e) => { e.preventDefault(); if (dragging?.category === category) move(data.books.findIndex((b) => b.id === dragging.id), at(book)); endDrag(); }}
               >
-                {category === 'balance' && <span className="eb-a4"><A4Sheet pdfUrl={book.pdf_url} coverUrl={book.cover_url} title={book.title} /></span>}
+                {category === 'balance' && <span className="eb-a4"><A4Sheet coverUrl={book.cover_url} title={book.title} /></span>}
                 {category === 'annual' && (book.cover_url
                   ? <img className="eb-cover" src={book.cover_url} alt="" draggable={false} />
                   : <span className="eb-cover eb-auto">รายงานประจำปี<b>{book.year}</b></span>)}
