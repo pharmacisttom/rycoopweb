@@ -67,6 +67,7 @@ const CalendarHidden = () => <Navigate to="/news" replace />;
 const MembershipPage = lazy(() => import('./pages/MembershipPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const EthicsPage = lazy(() => import('./pages/EthicsPage'));
+const ShareholdingPage = lazy(() => import('./pages/ShareholdingPage'));
 const BoardPage = lazy(() => import('./pages/BoardPage'));
 const BoardOfficerPage = lazy(() => import('./pages/BoardOfficerPage'));
 const StatisticsPage = lazy(() => import('./pages/StatisticsPage'));
@@ -107,6 +108,7 @@ function ScrollToTop() {
 const publicRoutes = [
   ['/about', AboutPage],
   ['/ethics', EthicsPage],
+  ['/shareholding', ShareholdingPage],
   ['/activities', ActivitiesPage],
   ['/events', ActivitiesPage],
   ['/board', BoardPage],

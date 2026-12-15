@@ -672,3 +672,8 @@
 .hp-balance-card .hp-a4-shelf { grid-template-columns: repeat(4, minmax(0, 190px)); justify-content: space-evenly; }
 @media (max-width: 639px) { .hp-balance-card .hp-a4-shelf { grid-template-columns: repeat(2, minmax(0, 190px)); } }
 .hp-a4-page .hp-a4-shelf { grid-template-columns: repeat(auto-fill, minmax(200px, 240px)); justify-content: center; gap: 1.75rem; }
+
+.hp-related-group + .hp-related-group { margin-top: 0.9rem; }
+.hp-related-group h4 { margin: 0 0 0.3rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; color: var(--text-muted); }
+.hp-related-group .hp-quick { margin: 0; }
+.hp-quick a { overflow-wrap: anywhere; }

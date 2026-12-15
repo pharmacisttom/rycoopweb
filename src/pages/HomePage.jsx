@@ -8,6 +8,7 @@ import { MEMBER_COMING_SOON_PROMO_ENABLED } from '../config/publicServiceVisibil
 import { fetchHomeData, fetchDocuments } from '../services/api';
 import heroPortrait from '../assets/chair-portrait.webp';
 import heroOffice from '../assets/hero-coop-office.jpg';
+import loanSchedule from '../assets/loan-schedule-2569.png';
 import { normalizeNewsItem, formatNewsDate } from '../utils/news';
 import SafeImage from '../components/common/SafeImage';
 import BalanceSheetShelf from '../components/common/BalanceSheetShelf';
@@ -24,6 +25,30 @@ const SERVICE_TILES = [
   { to: '/loans', icon: Coins, title: 'เงินกู้', desc: 'สามัญ ฉุกเฉิน พิเศษ' },
   { to: '/welfare', icon: HeartHandshake, title: 'สวัสดิการ', desc: 'ทุนการศึกษา ช่วยเหลือสมาชิก' },
   { to: "/calculator", icon: Calculator, title: 'คำนวณเงินกู้', desc: 'จำลองค่างวดและดอกเบี้ย' },
+];
+
+// External sites open in a new tab; internal pages use the router.
+const RELATED_GROUPS = [
+  { title: 'ตรวจสอบข้อมูล', links: [
+    { label: 'ตรวจสอบข้อมูล สสธท. (ล้านที่ 1)', href: 'https://cpct.icoopsiam.com/login' },
+    { label: 'ตรวจสอบข้อมูล กสธท. (ล้านที่ 2)', href: 'https://cpct.icoopsiam.com/login' },
+    { label: 'ตรวจสอบข้อมูล สส.ชสอ. (6 แสน)', href: 'http://203.154.140.191/cmt/webportal/d/index.php' },
+  ] },
+  { title: 'แบบฟอร์ม', links: [
+    { label: 'แบบฟอร์ม สสธท.', href: 'http://www.cpct.or.th/?cid=2128956' },
+    { label: 'แบบฟอร์ม กสธท.', href: 'https://www.mtpf.or.th/' },
+  ] },
+  { title: 'ข้อมูลสหกรณ์', links: [
+    { label: 'การถือหุ้นของสมาชิก', to: '/shareholding' },
+    { label: 'จรรยาบรรณคณะกรรมการ', to: '/ethics#eth-board' },
+    { label: 'จรรยาบรรณเจ้าหน้าที่สหกรณ์', to: '/ethics#eth-staff' },
+    { label: 'กำหนดการยื่นคำขอกู้', href: loanSchedule },
+  ] },
+  { title: 'หน่วยงานที่เกี่ยวข้อง', links: [
+    { label: 'กรมส่งเสริมสหกรณ์', href: 'https://cpd.go.th/index.php' },
+    { label: 'กรมตรวจบัญชีสหกรณ์', href: 'https://www.cad.go.th/main.php?filename=index' },
+    { label: 'สำนักงานสาธารณสุข จังหวัดระยอง', href: 'https://rayong.moph.go.th' },
+  ] },
 ];
 
 const QUICK_LINKS = [
@@ -504,6 +529,23 @@ export default function HomePage() {
               {COOP_INFO.email && <li><Mail size={18} aria-hidden="true" />{COOP_INFO.email}</li>}
               {COOP_INFO.workHours && <li><Landmark size={18} aria-hidden="true" />{COOP_INFO.workHours}</li>}
             </ul>
+          </Card>
+
+          <Card title="สสธท. / หน่วยงานที่เกี่ยวข้อง">
+            {RELATED_GROUPS.map((group) => (
+              <div key={group.title} className="hp-related-group">
+                <h4>{group.title}</h4>
+                <ul className="hp-quick">
+                  {group.links.map(({ label, to, href }) => (
+                    <li key={label}>
+                      {to
+                        ? <Link to={to}><FileText size={18} aria-hidden="true" />{label}</Link>
+                        : <a href={href} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden="true" />{label}<span className="sr-only"> (เปิดในแท็บใหม่)</span></a>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </Card>
         </aside>
       </div>

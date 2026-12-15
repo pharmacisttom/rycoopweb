@@ -842,3 +842,12 @@ button.dl-btn:hover { background: var(--primary-600); }
   .eth-guides { border-left: 0; padding-top: 0; }
   .eth-guides-label { display: block; }
 }
+
+/* Shareholding page */
+.sh-box { max-width: 720px; margin: 0 auto 1.5rem; padding: 1.5rem; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 18px; box-shadow: 0 8px 24px rgba(13, 12, 69, 0.08); }
+.sh-box p { margin: 0 0 1rem; line-height: 1.85; color: var(--text-main); }
+.sh-table { width: 100%; border-collapse: collapse; }
+.sh-table th, .sh-table td { padding: 0.7rem 1rem; text-align: left; border-bottom: 1px solid var(--border-subtle); }
+.sh-table th { background: var(--primary-700); color: #fff; }
+.sh-table th:last-child, .sh-table td:last-child { text-align: right; width: 40%; }
+.sh-table tbody tr:nth-child(even) { background: var(--bg-subtle); }
