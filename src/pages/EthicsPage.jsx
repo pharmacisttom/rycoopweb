@@ -65,7 +65,6 @@ export default function EthicsPage() {
         <div className="section-title-wrap">
           <span className="section-badge">ธรรมาภิบาล</span>
           <h1 className="section-title">จรรยาบรรณ</h1>
-          <p className="section-subtitle">จรรยาบรรณสำหรับกรรมการดำเนินการและเจ้าหน้าที่สหกรณ์ พร้อมแนวทางการขับเคลื่อนเพื่อถือใช้</p>
           <div className="section-line" />
         </div>
 
