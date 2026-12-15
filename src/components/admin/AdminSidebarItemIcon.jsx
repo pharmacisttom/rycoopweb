@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Activity, Archive, Bell, BookOpen, Scale, Star, BriefcaseBusiness, CalendarDays,
+  Activity, Archive, Bell, Link2, BookOpen, Scale, Star, BriefcaseBusiness, CalendarDays,
   ChartColumnIncreasing, ChartNoAxesCombined, CircleHelp, ClipboardCheck,
   ClipboardList, Cog, Database, Download, FileClock, FilePenLine,
   FileSpreadsheet, FileText, FolderOpen, GalleryHorizontalEnd,
@@ -39,6 +39,7 @@ const exact = {
   '/admin/hero-slides': GalleryHorizontalEnd,
   '/admin/ebooks': BookOpen,
   '/admin/frequent-documents': Star,
+  '/admin/related-links': Link2,
   '/admin/balance-sheets': Scale,
   '/welfare': HeartHandshake,
   '/admin/users': UserRoundCog,

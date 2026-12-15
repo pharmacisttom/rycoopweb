@@ -2042,6 +2042,7 @@ const CMS_SECTIONS = [
     { path: '/admin/ebooks', label: 'รายงานประจำปี (Ebook)', hint: 'อัปโหลด PDF และรูปปก', permission: null },
     { path: '/admin/balance-sheets', label: 'สินทรัพย์และหนี้สิน', hint: 'อัปโหลดรายการย่อ', permission: null },
     { path: '/admin/frequent-documents', label: 'เอกสารใช้บ่อย', hint: 'ติ๊กไฟล์ที่จะโชว์บนหน้าแรก', permission: null },
+    { path: '/admin/related-links', label: 'ลิงก์หน่วยงานที่เกี่ยวข้อง', hint: 'แก้ลิงก์กล่องท้ายหน้าแรก', permission: null },
   ] },
   { title: 'ข้อมูลสหกรณ์', note: 'ข้อมูลองค์กร บุคลากร และอัตรา', items: [
     { path: '/admin/public-content?section=profile', label: 'ข้อมูลสหกรณ์', hint: 'ที่อยู่ เบอร์โทร ประวัติ', permission: 'coop_info.view' },

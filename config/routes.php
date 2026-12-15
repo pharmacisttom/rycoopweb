@@ -122,6 +122,10 @@ $router->group(['prefix'=>'api/admin/hero-slides','middleware'=>[AuthMiddleware:
 
 $router->get('/api/public/frequent-documents', 'Admin\\FrequentDocumentController@published');
 $router->post('/api/admin/frequent-documents', 'Admin\\FrequentDocumentController@store', [AuthMiddleware::class, new RoleMiddleware(['super_admin']), CsrfMiddleware::class]);
+// Homepage card "สสธท. / หน่วยงานที่เกี่ยวข้อง": links editable by the super admin.
+$router->get('/api/public/related-links', 'Admin\\RelatedLinksController@published');
+$router->post('/api/admin/related-links', 'Admin\\RelatedLinksController@store', [AuthMiddleware::class, new RoleMiddleware(['super_admin']), CsrfMiddleware::class]);
+$router->post('/api/admin/related-links/reset', 'Admin\\RelatedLinksController@reset', [AuthMiddleware::class, new RoleMiddleware(['super_admin']), CsrfMiddleware::class]);
 
 // E-book and hero slide files: Nginx does not serve these upload folders directly.
 $router->get('/api/public/files/ebooks/{filename}', 'Api\\UploadedFileController@ebook');
