@@ -102,7 +102,7 @@ export default function AdminPopupCampaignPage() {
     {error && <div className="popup-admin__error" role="alert">{error}</div>}
     {message && <div className="popup-admin__success" role="status">{message}</div>}
     <div className="popup-admin__panel">
-      {loading ? <p role="status">กำลังโหลดรายการ...</p> :
+      {loading && !rows.length ? <p role="status">กำลังโหลดรายการ...</p> :
         !rows.length ? <p role="status">ยังไม่มี Popup ในระบบกลาง</p> :
         <div className="popup-admin__scroll"><table>
           <thead><tr><th>หัวข้อ</th><th>สถานะ</th><th>ความสำคัญ</th><th>ภาพ</th><th>จัดการ</th></tr></thead>

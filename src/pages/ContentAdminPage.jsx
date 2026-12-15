@@ -14,6 +14,7 @@ export default function ContentAdminPage(){
  const {can}=useAuth();const [params,setParams]=useSearchParams();
  const tab=params.get('tab')==='faqs'?'faqs':'news';const allowed=can(`${tab}.view`);
  const [readingImages,setReadingImages]=useState(false),[items,setItems]=useState([]),[edit,setEdit]=useState(null),[preview,setPreview]=useState(null),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[revision,setRevision]=useState(0),[loadFailed,setLoadFailed]=useState(false);
+ useEffect(()=>{setItems([]);},[tab]);
  useEffect(()=>{if(!allowed){setLoading(false);return;}const c=new AbortController();setLoading(true);setError('');setLoadFailed(false);setEdit(null);
  memberAdminApi(tab==='news'?'/api/admin/news':'/api/admin/faqs',{signal:c.signal}).then(r=>{if(!Array.isArray(r.data))throw new Error('ข้อมูลรายการไม่ครบถ้วน');setItems(r.data.map(item=>tab==='news'?{...item,gallery_images:normalizeGallery(item.gallery_images)}:item));}).catch(e=>{if(e.name!=='AbortError'){setError(e.message);setLoadFailed(true);}}).finally(()=>{if(!c.signal.aborted)setLoading(false);});return()=>c.abort();},[tab,allowed,revision]);
  async function save(e){e.preventDefault();if(readingImages)return;setBusy(true);setError('');try{
@@ -61,7 +62,7 @@ export default function ContentAdminPage(){
  return <section className="admin-module"><Link to="/admin/workspace">กลับพื้นที่ทำงาน</Link><AdminPageHeader title="จัดการข่าวและคำถาม" description="บันทึกร่าง ส่งตรวจ และตรวจตัวอย่างก่อนเผยแพร่" actions={<button className="btn btn-outline" disabled={busy||loading} onClick={handleReload}>โหลดข้อมูลล่าสุด</button>}/>
  <nav style={{display:'flex',gap:12,marginBottom:20}}>{['news','faqs'].filter(t=>can(`${t}.view`)).map(t=><button className="btn btn-outline" key={t} disabled={busy||readingImages} onClick={()=>handleTabChange(t)}>{t==='news'?'ข่าวประชาสัมพันธ์':'คำถามที่พบบ่อย'}</button>)}</nav>
  {error&&<AdminErrorState message={error}/>}{message&&<p role="status">{message}</p>}
- {!allowed?<p>ไม่มีสิทธิ์ในหมวดนี้</p>:loading?<p role="status">กำลังโหลด…</p>:loadFailed?null:<>
+ {!allowed?<p>ไม่มีสิทธิ์ในหมวดนี้</p>:loading&&!items.length?<p role="status">กำลังโหลด…</p>:loadFailed?null:<>
  {can(`${tab}.create`)&&<button className="btn btn-primary" disabled={busy||readingImages} onClick={()=>setEdit(tab==='news'?{...empty}:{question:'',answer:''})}>เพิ่ม{tab==='news'?'ข่าว':'คำถาม'}</button>}
  {edit&&<form onSubmit={save} style={{display:'grid',gap:12,margin:'24px 0'}}>
  <label>{tab==='news'?'หัวข้อข่าว':'คำถาม'}<input required className="form-control" value={tab==='news'?edit.title:edit.question} onChange={e=>setEdit({...edit,[tab==='news'?'title':'question']:e.target.value})}/></label>

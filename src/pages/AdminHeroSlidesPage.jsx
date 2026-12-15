@@ -130,7 +130,7 @@ export default function AdminHeroSlidesPage() {
       )}
 
       <AdminCard title="สไลด์ทั้งหมด" description="กดแก้ไขเพื่อเปลี่ยนรูปหรือข้อความ">
-        {loading ? <p role="status">กำลังโหลดข้อมูล...</p> : rows.length === 0 ? <AdminEmptyState>ยังไม่มีสไลด์</AdminEmptyState> : (
+        {loading && !rows.length ? <p role="status">กำลังโหลดข้อมูล...</p> : rows.length === 0 ? <AdminEmptyState>ยังไม่มีสไลด์</AdminEmptyState> : (
           <ul className="hs-list">
             {rows.map((item) => (
               <li key={item.id}>

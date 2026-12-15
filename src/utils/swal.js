@@ -18,6 +18,8 @@ const SwalApp = Swal.mixin({
   },
   reverseButtons: true,
   focusConfirm: false,
+  // Without this the alert resizes the page body and the admin jumps back to the top.
+  heightAuto: false,
 });
 
 const Toast = Swal.mixin({
@@ -39,6 +41,11 @@ const Toast = Swal.mixin({
  * 1. showSuccess()
  */
 export function showSuccess(title = 'สำเร็จ!', text = 'ดำเนินการเรียบร้อยแล้ว', options = {}) {
+  // In the admin area a corner message is enough: nothing to click, and the user stays where they are.
+  if (typeof window !== 'undefined' && window.location.pathname.startsWith('/app/admin') && !Object.keys(options).length && typeof text === 'string') {
+    Toast.fire({ icon: 'success', iconColor: '#10b981', title, text });
+    return Promise.resolve({ isConfirmed: true });
+  }
   return SwalApp.fire({
     icon: 'success',
     iconColor: '#10b981',

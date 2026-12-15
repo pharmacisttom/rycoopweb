@@ -31,11 +31,11 @@ export function AdminStatusBadge({ status, children }) {
 export function AdminEmptyState({ children = 'ยังไม่มีข้อมูล' }) { return <p className="admin-empty" role="status">{children}</p>; }
 export function AdminErrorState({ message, onRetry }) { return <div className="admin-error" role="alert"><p>{message}</p>{onRetry && <button type="button" className="acc-btn" onClick={onRetry}>ลองใหม่</button>}</div>; }
 export function AdminSkeleton() { return <div className="admin-skeleton" role="status" aria-label="กำลังโหลดข้อมูล">กำลังโหลดข้อมูล…</div>; }
-export function AdminDataTable({ label, columns, rows, rowKey = 'id', emptyMessage }) {
+export function AdminDataTable({ label, columns, rows, rowKey = 'id', emptyMessage, rowProps }) {
   return <><p className="admin-table-hint">เลื่อนตารางแนวนอนเพื่อดูคอลัมน์และปุ่มจัดการทั้งหมด</p><div className="admin-table-scroll" role="region" aria-label={label} tabIndex={0}><table className="admin-table">
     <caption className="admin-sr-only">{label}</caption><colgroup>{columns.map(column => <col key={column.key} style={column.width?{width:column.width}:undefined}/>)}</colgroup>
     <thead><tr>{columns.map(column => <th scope="col" key={column.key} className={column.numeric?'admin-numeric':''}>{column.label}</th>)}</tr></thead>
-    <tbody>{rows.length ? rows.map((row, index) => <tr key={row[rowKey]??index}>{columns.map(column => <td key={column.key} className={column.numeric?'admin-numeric':''}>{column.render?column.render(row):row[column.key]??'—'}</td>)}</tr>) : <tr><td colSpan={columns.length}><AdminEmptyState>{emptyMessage}</AdminEmptyState></td></tr>}</tbody>
+    <tbody>{rows.length ? rows.map((row, index) => <tr key={row[rowKey]??index} {...(rowProps?rowProps(row):{})}>{columns.map(column => <td key={column.key} className={column.numeric?'admin-numeric':''}>{column.render?column.render(row):row[column.key]??'—'}</td>)}</tr>) : <tr><td colSpan={columns.length}><AdminEmptyState>{emptyMessage}</AdminEmptyState></td></tr>}</tbody>
   </table></div></>;
 }
 export function AdminPagination({ page, total, perPage = 25, onChange, disabled }) {

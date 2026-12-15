@@ -146,7 +146,7 @@ export default function HomeCompositionEditor(){
     finally{setBusy(false);}
   };
   return <section className="surface-card hc-editor">
-    <header><h2>RC15 — Homepage Visual Layout & Layer Manager</h2>
+    <header><h2>จัดลำดับส่วนต่าง ๆ บนหน้าแรก</h2>
       <p>จัดลำดับส่วนหน้าแรกผ่าน Drag & Drop หรือปุ่มขึ้น–ลง ควบคุมการแสดงผล เพิ่มข้อความ Highlight และดูตัวอย่างก่อนบันทึกร่าง</p></header>
     {error&&<p role="alert" className="hc-error">{error}</p>}
     {notice&&<p role="status">{notice}</p>}
@@ -179,13 +179,15 @@ export default function HomeCompositionEditor(){
               <button type="button" disabled={busy||index===model.order.length-1} onClick={()=>move(id,1)} aria-label={'เลื่อน '+NAMES[id]+' ลง'}>↓</button></div>
           </li>)}</ol>
           <h3>การตกแต่งและ Animation</h3>
+          <p className="hc-unused-note">สีธีมและเวลาเลื่อนสไลด์ ยังไม่มีผลกับหน้าแรกปัจจุบัน</p>
           <label>ธีมสีหลัก <select value={model.theme} onChange={e=>update(m=>{m.theme=e.target.value;return m;})}>
             <option value="royal-blue">น้ำเงินสหกรณ์</option><option value="ocean">ฟ้าทะเล</option><option value="midnight">กรมท่าทางการ</option>
           </select></label>
           <label>ระยะเวลาเลื่อนสไลด์ (วินาที) <input type="number" min="4" max="15" value={model.autoplay_seconds}
             onChange={e=>update(m=>{m.autoplay_seconds=Number(e.target.value);return m;})}/></label>
         </div>
-        <div>
+        <details className="hc-unused">
+          <summary>ภาพและข้อความ Highlight Slider (แบบเก่า) — ไม่แสดงบนหน้าแรกปัจจุบัน ถ้าจะเปลี่ยนรูปใหญ่ให้ไปที่เมนู “สไลด์หน้าแรก”</summary>
           <section className="hc-background-settings" aria-label="ภาพพื้นหลัง Highlight Slider">
             <h3>ภาพพื้นหลัง Highlight Slider</h3>
             <p>ขนาดภาพแนะนำ 1920 × 640 พิกเซล (สัดส่วน 3:1), WebP ประมาณ 150–400 KB เว้นพื้นที่ด้านซ้ายไว้สำหรับข้อความ และหลีกเลี่ยงการใส่ตัวหนังสือลงในรูป ภาพจะถูกครอบตัดอัตโนมัติบนมือถือ เลือกรูปจาก Media Library แล้วนำที่อยู่ภายในเว็บไซต์มาใส่ รองรับ JPG, PNG และ WEBP เท่านั้น</p>
@@ -255,7 +257,7 @@ export default function HomeCompositionEditor(){
               <button type="button" disabled={index===model.slides.length-1} onClick={()=>moveSlide(index,1)}>↓</button>
               <button type="button" onClick={()=>update(m=>{m.slides.splice(index,1);return m;})}>นำออกจากร่าง</button></div>
           </fieldset>)}</div>
-        </div>
+        </details>
       </div>
       <button type="button" onClick={()=>setShowPreview(x=>!x)}>{showPreview?'ซ่อนตัวอย่าง':'แสดงตัวอย่าง'}</button>
       {showPreview&&<Preview composition={model}/>}

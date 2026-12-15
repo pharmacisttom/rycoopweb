@@ -69,7 +69,7 @@ export default function AdminWelfarePage(){
           เพิ่มรายการสวัสดิการ
         </button>
       </div>
-      {loading ? <p role="status">กำลังโหลดข้อมูล...</p> : visible.length === 0 ? <AdminEmptyState>ไม่พบรายการสวัสดิการที่ตรงกับเงื่อนไข</AdminEmptyState> : (
+      {loading && !rows.length ? <p role="status">กำลังโหลดข้อมูล...</p> : visible.length === 0 ? <AdminEmptyState>ไม่พบรายการสวัสดิการที่ตรงกับเงื่อนไข</AdminEmptyState> : (
         <div className="admin-table-scroll" role="region" aria-label="ตารางรายการสวัสดิการ" tabIndex={0}>
           <table className="admin-table">
             <thead><tr><th scope="col">ลำดับ</th><th scope="col">ชื่อสวัสดิการ</th><th scope="col">วงเงิน / สิทธิประโยชน์</th><th scope="col">สถานะ</th><th scope="col">จัดการ</th></tr></thead>

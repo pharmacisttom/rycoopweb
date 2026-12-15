@@ -1,0 +1,33 @@
+/* A model of the public menu: every dropdown is shown open so all text is visible at once */
+.nm-legend { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .75rem; font-size: .85rem; }
+.nm-key { padding: .2rem .75rem; border-radius: 999px; border: 1px solid var(--acc-border); }
+.nm-key.is-edit { background: #fff; color: #1a1f5c; border-color: #1a1f5c; }
+.nm-key.is-changed { background: #fef08a; color: #713f12; }
+.nm-key.is-fixed { opacity: .55; }
+.nm-site { border: 1px solid var(--acc-border); border-radius: 16px; overflow: hidden; background: #eef1fa; }
+.nm-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; background: #2c3694; color: #fff; border-bottom: 3px solid #c99a2e; }
+.acc-shell .nm-member input { background: #c99a2e; color: #1a1f5c; font-weight: 700; border-color: #c99a2e; border-radius: 999px !important; text-align: center; }
+.nm-member small { color: #fde68a; }
+.nm-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem; padding: .9rem; }
+.nm-column { display: grid; gap: .5rem; flex: 1 1 200px; max-width: 280px; }
+.nm-top { display: grid; gap: .2rem; justify-items: stretch; padding: .5rem; border-radius: 10px; background: #2c3694; color: #fff; text-align: center; font-weight: 700; }
+.nm-top small { color: #fde68a; font-weight: 400; }
+.nm-drop { display: grid; gap: .45rem; padding: .6rem; border-radius: 12px; background: #fff; color: #1a1f5c; box-shadow: 0 8px 20px rgba(15, 23, 42, .12); }
+.nm-text { display: grid; gap: .1rem; min-width: 0; }
+.acc-shell .nm-text input { width: 100%; min-width: 0; min-height: 40px; padding: .35rem .6rem; font: inherit; color: #1a1f5c; background: #fff; border: 1px solid #c7cdea; }
+.acc-shell .nm-top input { text-align: center; font-weight: 700; }
+.acc-shell .nm-text input:focus { outline: 3px solid #c99a2e; outline-offset: 1px; }
+.acc-shell .nm-text.is-changed input { background: #fef08a; border-color: #ca8a04; }
+.nm-text small { font-size: .75rem; opacity: .85; text-align: left; }
+.nm-fixed { display: block; padding: .4rem .6rem; opacity: .55; }
+.nm-top .nm-fixed { opacity: .7; }
+.nm-note { font-size: .75rem; opacity: .7; }
+.nm-changes { margin: 1rem 0; padding: 1rem; border: 1px solid var(--acc-border); border-radius: 14px; }
+.nm-changes h2 { margin: 0 0 .5rem; font-size: 1.05rem; }
+.nm-changes ul { margin: 0 0 .75rem; padding-left: 1.1rem; line-height: 2; }
+.nm-changes del { opacity: .65; }
+.nm-actions { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; }
+.nm-mfa { display: grid; gap: .3rem; font-weight: 600; font-size: .9rem; }
+.acc-shell .nm-mfa input { width: 12rem; min-height: 44px; padding: .4rem .75rem; letter-spacing: .3em; border: 1px solid var(--acc-border); }
+.nm-help { margin: .6rem 0 0; font-size: .85rem; }
+.nm-error { color: #b42318; font-weight: 600; }

@@ -4,11 +4,15 @@ import { memberAdminApi } from '../services/memberAdminApi';
 import { useAdminAction } from '../components/admin/AdminActionProvider';
 import { AdminPageHeader, AdminCard, AdminDataTable, AdminFormField, AdminErrorState, AdminModal, AdminPagination, AdminStatusBadge } from '../components/admin/AdminUI';
 import { showDeleteConfirm, showSuccess, showError } from '../utils/swal';
+import './AdminStoredContentPage.css';
 const labels={site_title:'ชื่อสหกรณ์',site_subtitle:'ชื่อภาษาอังกฤษ',site_phone:'โทรศัพท์',site_fax:'โทรสาร',site_email:'อีเมล',site_address:'ที่อยู่',office_hours:'เวลาทำการ',facebook_url:'ลิงก์ Facebook (HTTPS)',line_oa:'LINE OA'};
+
+const byOrder=(a,b)=>(Number(a.sort_order??0)-Number(b.sort_order??0)) || String(b.created_at||'').localeCompare(String(a.created_at||'')) || Number(b.id)-Number(a.id);
 
 export default function AdminStoredContentPage({kind='documents'}){
  const settings=kind==='settings',path=settings?'/api/admin/settings/content':'/api/admin/documents';const{can}=useAuth();const{run,busy:actionBusy}=useAdminAction();
- const[categoryEdit,setCategoryEdit]=useState(null),[categoryFilter,setCategoryFilter]=useState('all'),[data,setData]=useState(null),[edit,setEdit]=useState(null),[file,setFile]=useState(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[loadFailed,setLoadFailed]=useState(false),[revision,setRevision]=useState(0),[search,setSearch]=useState(''),[page,setPage]=useState(1);
+ const[categoryEdit,setCategoryEdit]=useState(null),[categoryFilter,setCategoryFilter]=useState('all'),[data,setData]=useState(null),[edit,setEdit]=useState(null),[file,setFile]=useState(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[loadFailed,setLoadFailed]=useState(false),[revision,setRevision]=useState(0),[dragId,setDragId]=useState(null),[overId,setOverId]=useState(null),[search,setSearch]=useState(''),[page,setPage]=useState(1);
+ useEffect(()=>{setData(null);},[path]);
  useEffect(()=>{const c=new AbortController();setLoading(true);setError('');setLoadFailed(false);memberAdminApi(path,{signal:c.signal}).then(r=>{if(settings?!r.settings||typeof r.version!=='string':!Array.isArray(r.data)||!Array.isArray(r.categories))throw new Error('ข้อมูลจากเซิร์ฟเวอร์ไม่ครบถ้วน');setData(r);if(settings)setEdit({...r.settings});}).catch(e=>{if(e.name!=='AbortError'){setError(e.message);setLoadFailed(true);}}).finally(()=>{if(!c.signal.aborted)setLoading(false);});return()=>c.abort();},[path,settings,revision]);
  async function save(event){event.preventDefault();if(busy||actionBusy)return;setBusy(true);setError('');setMessage('');try{
    if(settings)await run(signal=>memberAdminApi(path,{data:{settings:edit,version:data.version},signal}),{scope:'settings.update',label:'บันทึกข้อมูลเว็บไซต์',confirm:'ตรวจสอบข้อมูลก่อนบันทึก การตั้งค่านี้มีผลต่อเว็บไซต์ส่วนกลาง'});
@@ -37,10 +41,58 @@ export default function AdminStoredContentPage({kind='documents'}){
      showSuccess('ปิดรายการแล้ว', `ปิดรายการเอกสาร “${item.title}” เรียบร้อยแล้ว`);
      setRevision(v=>v+1);
    }catch(e){setError(e.message);showError('เกิดข้อผิดพลาด', e.message);}finally{setBusy(false);}}
- const rows=[...(data?.data||[])].filter(item=>categoryFilter==='all'||String(item.category_id)===categoryFilter).sort((a,b)=>(Number(a.sort_order??0)-Number(b.sort_order??0)) || String(b.created_at||'').localeCompare(String(a.created_at||'')) || Number(b.id)-Number(a.id)).filter(item=>`${item.title} ${item.document_number||''} ${item.year}`.toLowerCase().includes(search.toLowerCase()));const current=Math.min(page,Math.max(1,Math.ceil(rows.length/25)));
- return <section className="admin-module"><AdminPageHeader title={settings?'ข้อมูลเว็บไซต์ที่อนุญาตให้แก้ไข':'จัดการเอกสารสหกรณ์'} description={settings?'ข้อมูลติดต่อและชื่อองค์กร · ไม่รวม secrets, feature flags หรือการตั้งค่า MFA':'จัดลำดับเอกสารด้วยเลขน้อยอยู่ก่อน ใช้ลำดับเดียวกันทั้งหน้าบ้านและหลังบ้าน · รองรับฉบับร่างและปิดใช้งาน'} actions={<button className="acc-btn" disabled={busy||loading||actionBusy} onClick={()=>setRevision(v=>v+1)}>โหลดข้อมูลล่าสุด</button>}/>
+ const rows=[...(data?.data||[])].filter(item=>categoryFilter==='all'||String(item.category_id)===categoryFilter).sort(byOrder).filter(item=>`${item.title} ${item.document_number||''} ${item.year}`.toLowerCase().includes(search.toLowerCase()));const current=Math.min(page,Math.max(1,Math.ceil(rows.length/25)));
+ // One numbering for all documents, so the "all" view and every category stay consistent.
+ // Not while searching: the neighbours would be hidden.
+ const sortable=!settings&&!search&&can('documents.edit');
+ async function reorder(id,targetId){
+   if(busy||id===null||targetId===undefined||id===targetId)return;
+   const list=[...(data?.data||[])].sort(byOrder);
+   const from=list.findIndex(item=>item.id===id),to=list.findIndex(item=>item.id===targetId);
+   if(from<0||to<0)return;
+   list.splice(to,0,...list.splice(from,1));
+   const changes=list.map((item,index)=>({item,order:index+1})).filter(({item,order})=>Number(item.sort_order??0)!==order);
+   if(!changes.length)return;
+   const next=new Map(changes.map(({item,order})=>[item.id,order]));
+   setData(current=>({...current,data:current.data.map(item=>next.has(item.id)?{...item,sort_order:next.get(item.id)}:item)}));
+   setBusy(true);setError('');setMessage('กำลังบันทึกลำดับ…');
+   try{
+     for(const {item,order} of changes)await memberAdminApi(`${path}/${item.id}/update`,{data:{sort_order:order,version:item.version}});
+     setMessage('บันทึกลำดับแล้ว');showSuccess('บันทึกลำดับแล้ว','หน้าเว็บจะเรียงตามนี้');
+   }catch(e){setMessage('');setError(e.message);showError('จัดลำดับไม่สำเร็จ',e.message);}
+   finally{setBusy(false);setRevision(v=>v+1);}
+ }
+ const sameCategory=(x,y)=>String(x?.category_id)===String(y?.category_id);
+ const byId=id=>(data?.data||[]).find(item=>item.id===id);
+ const dragRow=item=>!sortable?{}:{
+   draggable:!busy,
+   className:`admdoc-drag${overId===item.id?' is-over':''}${dragId===item.id?' is-dragging':''}`,
+   onDragStart:e=>{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(item.id));setDragId(item.id);},
+   onDragOver:e=>{if(dragId!==null&&sameCategory(byId(dragId),item)){e.preventDefault();setOverId(item.id);}},
+   onDrop:e=>{e.preventDefault();reorder(dragId,item.id);setDragId(null);setOverId(null);},
+   onDragEnd:()=>{setDragId(null);setOverId(null);},
+ };
+ // "All" is shown as one block per category, in the same order as the public site.
+ const columnsFor=list=>{const position=target=>list.findIndex(item=>item.id===target.id);return [{key:'sort_order',label:'ลำดับ',width:sortable?'170px':'90px',render:item=>sortable?<div className="admdoc-move"><span aria-hidden="true" className="admdoc-handle">☰</span><strong className="admdoc-order">{item.sort_order??0}</strong><button type="button" disabled={busy||position(item)===0} onClick={()=>reorder(item.id,list[position(item)-1]?.id)} aria-label={`เลื่อน ${item.title} ขึ้น`}>▲</button><button type="button" disabled={busy||position(item)===list.length-1} onClick={()=>reorder(item.id,list[position(item)+1]?.id)} aria-label={`เลื่อน ${item.title} ลง`}>▼</button></div>:<strong className="admdoc-order">{item.sort_order??0}</strong>},{key:'title',label:'เอกสาร',render:item=><><span className="admdoc-title">{item.title}</span><small>{[(data.categories||[]).find(c=>String(c.id)===String(item.category_id))?.name,item.year&&`ปี ${item.year}`,item.document_number&&`เลขที่ ${item.document_number}`].filter(Boolean).join(' · ')}</small></>},{key:'status',label:'สถานะ',width:'170px',render:item=><AdminStatusBadge status={item.status}/>},{key:'actions',label:'จัดการ',width:'240px',render:item=><div className="admin-actions">{can('documents.edit')&&<button className="acc-btn" aria-label="แก้ไขเอกสาร" disabled={busy} onClick={()=>{setEdit({...item});setFile(null);}}>แก้ไข</button>}{can('documents.delete')&&<button className="acc-btn admdoc-close" disabled={busy} onClick={()=>remove(item)}>ปิดรายการ</button>}</div>}];};
+ const categoriesInOrder=[...(data?.categories||[])].sort((a,b)=>Number(a.sort_order??0)-Number(b.sort_order??0)||Number(a.id)-Number(b.id));
+ const grouped=!settings&&categoryFilter==='all'&&!search;
+ const groups=!grouped?[]:[...categoriesInOrder.map(c=>({id:String(c.id),name:c.name,items:rows.filter(item=>String(item.category_id)===String(c.id))})),
+   {id:'none',name:'ไม่ระบุหมวด',items:rows.filter(item=>!categoriesInOrder.some(c=>String(c.id)===String(item.category_id)))}].filter(group=>group.items.length);
+ return <section className="admin-module"><AdminPageHeader title={settings?'ข้อมูลเว็บไซต์ที่อนุญาตให้แก้ไข':'ศูนย์เอกสาร'} description={settings?'ข้อมูลติดต่อและชื่อองค์กร · ไม่รวม secrets, feature flags หรือการตั้งค่า MFA':'แบบฟอร์ม ระเบียบ และรายงานที่สมาชิกดาวน์โหลด · เลขลำดับน้อยแสดงก่อน'} actions={<><button className="acc-btn" disabled={busy||loading||actionBusy} onClick={()=>setRevision(v=>v+1)}>โหลดข้อมูลล่าสุด</button>{!settings&&data?.categories&&can('documents.create')&&<button className="acc-btn primary admdoc-add" disabled={busy} onClick={()=>{setEdit({title:'',category_id:data.categories[0]?.id||'',year:new Date().getFullYear()+543,status:'inactive',tag:'',document_number:'',sort_order:1000});setFile(null);}}><span aria-hidden="true">+ </span>เพิ่มเอกสาร</button>}</>}/>
  {error&&<AdminErrorState message={error}/>} {message&&<p role="status">{message}</p>}
- {loading?<p role="status">กำลังโหลด…</p>:!loadFailed&&data&&(settings?<AdminCard title="ข้อมูลเว็บไซต์"><form onSubmit={save}><fieldset disabled={busy||actionBusy||!can('settings.update')}><div className="admin-form-grid">{Object.entries(labels).map(([key,label])=><AdminFormField key={key} label={label}><input type={key==='site_email'?'email':key==='facebook_url'?'url':'text'} maxLength={2000} value={edit?.[key]||''} onChange={e=>setEdit({...edit,[key]:e.target.value})}/></AdminFormField>)}</div><button className="acc-btn primary">บันทึกข้อมูลเว็บไซต์</button></fieldset></form></AdminCard>:<AdminCard title="ศูนย์เอกสาร" actions={can('documents.create')&&<button className="acc-btn primary" disabled={busy} onClick={()=>{setEdit({title:'',category_id:data.categories[0]?.id||'',year:new Date().getFullYear()+543,status:'inactive',tag:'',document_number:'',sort_order:1000});setFile(null);}}>เพิ่มเอกสาร</button>}>
+ {loading&&!data?<p role="status">กำลังโหลด…</p>:!loadFailed&&data&&(settings?<AdminCard title="ข้อมูลเว็บไซต์"><form onSubmit={save}><fieldset disabled={busy||actionBusy||!can('settings.update')}><div className="admin-form-grid">{Object.entries(labels).map(([key,label])=><AdminFormField key={key} label={label}><input type={key==='site_email'?'email':key==='facebook_url'?'url':'text'} maxLength={2000} value={edit?.[key]||''} onChange={e=>setEdit({...edit,[key]:e.target.value})}/></AdminFormField>)}</div><button className="acc-btn primary">บันทึกข้อมูลเว็บไซต์</button></fieldset></form></AdminCard>:<div className="admdoc-page">
+ <div className="admdoc-chips" role="group" aria-label="กรองตามหมวดหมู่">
+  {[{id:'all',name:'ทั้งหมด'},...(data.categories||[])].map(c=>{const key=String(c.id);const count=key==='all'?(data.data||[]).length:(data.data||[]).filter(item=>String(item.category_id)===key).length;return <button key={key} type="button" aria-pressed={categoryFilter===key} className={categoryFilter===key?'is-active':''} onClick={()=>{setCategoryFilter(key);setPage(1);}}>{c.name} <span>{count}</span></button>;})}
+ </div>
+ <input type="search" className="admdoc-search" aria-label="ค้นหาเอกสาร" placeholder="ค้นหาชื่อเอกสาร เลขที่ หรือปี" value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}}/>
+ <p className="admdoc-hint">{sortable?'ลากแถว หรือกด ▲▼ เพื่อจัดลำดับ ระบบบันทึกให้ทันที':'ต้องการจัดลำดับ: ลบคำในช่องค้นหาก่อน'}</p>
+ {grouped&&groups.length?groups.map(group=><section key={group.id} className="admdoc-group" aria-label={group.name}>
+   <h2>{group.name} <span>{group.items.length} รายการ</span></h2>
+   <AdminDataTable rowProps={dragRow} label={'รายการเอกสาร '+group.name} rows={group.items} columns={columnsFor(group.items)}/>
+ </section>):<>
+ <AdminDataTable rowProps={dragRow} label="รายการเอกสาร" rows={rows.slice((current-1)*25,current*25)} columns={columnsFor(rows)}/><AdminPagination page={current} total={rows.length} onChange={setPage} disabled={busy}/>
+ </>}
+ <details className="admdoc-cats"><summary>จัดการหมวดหมู่เอกสาร ({(data.categories||[]).length} หมวด)</summary>
  <AdminCard title="หมวดหมู่เอกสารปัจจุบัน" actions={can('documents.create')&&<button className="acc-btn" type="button" disabled={busy} onClick={()=>setCategoryEdit({name:'',sort_order:1000})}>เพิ่มหมวดหมู่</button>}>
    <p>ใช้หมวดหมู่ที่มีอยู่ในระบบเดิม โดยไม่ย้ายเอกสารหรือเปลี่ยนหมวดหมู่อัตโนมัติ เจ้าหน้าที่สามารถแก้ไขภายหลังได้</p>
    <div className="admin-actions" style={{display:'flex',gap:10,flexWrap:'wrap'}}>
@@ -50,13 +102,8 @@ export default function AdminStoredContentPage({kind='documents'}){
      </div>)}
    </div>
  </AdminCard>
- <AdminFormField label="กรองตามหมวดหมู่"><select value={categoryFilter} onChange={e=>{setCategoryFilter(e.target.value);setPage(1);}}>
-   <option value="all">ทุกหมวดหมู่</option>
-   {(data.categories||[]).map(c=><option key={c.id} value={String(c.id)}>{c.name}</option>)}
- </select></AdminFormField>
- <AdminFormField label="ค้นหาเอกสาร"><input type="search" value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}}/></AdminFormField>
- <AdminDataTable label="รายการเอกสาร" rows={rows.slice((current-1)*25,current*25)} columns={[{key:'sort_order',label:'ลำดับ',render:item=><strong>{item.sort_order??0}</strong>},{key:'title',label:'ชื่อเอกสาร'},{key:'year',label:'ปี พ.ศ.'},{key:'status',label:'สถานะ',render:item=><AdminStatusBadge status={item.status}/>},{key:'actions',label:'จัดการ',render:item=><div className="admin-actions">{can('documents.edit')&&<button className="acc-btn" disabled={busy} onClick={()=>{setEdit({...item});setFile(null);}}>แก้ไขเอกสาร</button>}{can('documents.delete')&&<button className="acc-btn danger" disabled={busy} onClick={()=>remove(item)}>ปิดรายการ</button>}</div>}]}/><AdminPagination page={current} total={rows.length} onChange={setPage} disabled={busy}/>
- </AdminCard>)}
+ </details>
+ </div>)}
  {!settings&&<AdminModal open={!!categoryEdit} title={categoryEdit?.id?'แก้ไขหมวดหมู่เอกสาร':'เพิ่มหมวดหมู่เอกสาร'} busy={busy} onClose={()=>setCategoryEdit(null)}>
  {categoryEdit&&<form onSubmit={saveCategory}><fieldset disabled={busy}>
    <AdminFormField label="ชื่อหมวดหมู่" required><input required maxLength={150} value={categoryEdit.name} onChange={e=>setCategoryEdit({...categoryEdit,name:e.target.value})}/></AdminFormField>

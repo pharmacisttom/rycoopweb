@@ -22,7 +22,7 @@ import './Navbar.css';
 
 /* Main menu, laid out like a classic cooperative site: a row of text links,
    each group opening a short dropdown list. */
-const NAV_ITEMS = [
+export const NAV_ITEMS = [
   { key: 'home', label: 'หน้าแรก', to: '/' },
   {
     key: 'about', label: 'ข้อมูลสหกรณ์', match: ['/about', '/board'],
@@ -53,16 +53,16 @@ const COPY_KEYS = { home: 'home_nav', about: 'about_nav', news: 'news_nav', fina
 
 // Pages kept out of the public menu even when the CMS menu still lists them.
 const HIDDEN_MENU_PATHS = ['/statistics', '/dividend-estimator', '/calendar'];
-const isHiddenFromMenu = (path) => HIDDEN_MENU_PATHS.includes(String(path || '').split(/[?#]/)[0]);
+export const isHiddenFromMenu = (path) => HIDDEN_MENU_PATHS.includes(String(path || '').split(/[?#]/)[0]);
 
 // Drop the "6 ประเภท" count from menu labels (the CMS title still carries it).
-const tidyMenuLabel = (title) => String(title || '').replace(/\s*6\s*ประเภท\s*$/, '').trim();
+export const tidyMenuLabel = (title) => String(title || '').replace(/\s*6\s*ประเภท\s*$/, '').trim();
 
 /** A published CMS mega menu wins; otherwise the built-in list with edited labels. */
-const isDocumentsPath = path => String(path || '').split(/[?#]/)[0] === '/documents';
+export const isDocumentsPath = path => String(path || '').split(/[?#]/)[0] === '/documents';
 // "ข่าวสาร" no longer carries "และเอกสาร": documents are a separate plain menu link.
-const tidyNewsLabel = label => String(label || '').replace(/\s*และเอกสาร\s*$/, '').trim() || 'ข่าวสาร';
-const isNewsMenu = key => key === 'news' || key === 'news_docs';
+export const tidyNewsLabel = label => String(label || '').replace(/\s*และเอกสาร\s*$/, '').trim() || 'ข่าวสาร';
+export const isNewsMenu = key => key === 'news' || key === 'news_docs';
 
 function buildNavItems(publishedMenu, navigationCopy, documentCategories = []) {
   const baseDocs = NAV_ITEMS.find(item => item.key === 'docs');
@@ -85,7 +85,7 @@ function buildNavItems(publishedMenu, navigationCopy, documentCategories = []) {
   });
 }
 
-const documentCategoryNames = docs => Array.isArray(docs)
+export const documentCategoryNames = docs => Array.isArray(docs)
   ? [...docs].sort((a, b) => Number(a.category_sort_order ?? 0) - Number(b.category_sort_order ?? 0) || Number(a.category_id ?? 0) - Number(b.category_id ?? 0))
       .map(doc => doc.category).filter((name, index, list) => name && list.indexOf(name) === index)
   : [];
