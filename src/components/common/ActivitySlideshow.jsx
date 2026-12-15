@@ -10,6 +10,7 @@ export default function ActivitySlideshow({ images = [], title = 'ภาพก�
   const [reduced, setReduced] = useState(true);
   const lightbox = useRef(null);
   const pointer = useRef(null);
+  const viewport = useRef(null);
   const image = images[index] || images[0];
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -19,6 +20,8 @@ export default function ActivitySlideshow({ images = [], title = 'ภาพก�
   }, []);
   useEffect(() => { setIndex(0); setPlaying(false); }, [images]);
   useEffect(() => { setFailed(false); setZoom(0); }, [image?.src]);
+  // every page starts at its top
+  useEffect(() => { viewport.current?.scrollTo(0, 0); }, [image?.src]);
   useEffect(() => {
     if (!playing || reduced || images.length < 2) return undefined;
     const timer = window.setInterval(() => setIndex(current => (current + 1) % images.length), 5000);
@@ -70,22 +73,33 @@ export default function ActivitySlideshow({ images = [], title = 'ภาพก�
       else keyboard(event);
     }} onCancel={event => { event.stopPropagation(); }} onClick={event => { if (event.target === event.currentTarget) lightbox.current.close(); }}>
       <div className="activity-reader-toolbar">
-        <span className="activity-reader-title">อ่านภาพเอกสาร · {index+1}/{images.length}</span>
+        <span className="activity-reader-title">ภาพ {index+1} / {images.length}</span>
         <div className="activity-reader-actions">
           <button type="button" onClick={()=>setZoom(v=>Math.max(1,Number((v-.25).toFixed(2))))} disabled={zoom<=1} aria-label="ย่อภาพ">−</button>
           <output aria-label="ระดับการซูม">{zoom===0?'ทั้งหน้า':`${Math.round(zoom*100)}%`}</output>
           <button type="button" onClick={()=>setZoom(v=>Math.min(4,Number(((v===0?1:v)+.25).toFixed(2))))} disabled={zoom>=4} aria-label="ขยายภาพ">+</button>
-          <button type="button" onClick={()=>setZoom(1)}>พอดีความกว้าง</button>
-          <button type="button" onClick={()=>setZoom(0)}>เห็นทั้งหน้า</button>
+          <button type="button" className="activity-reader-fit" onClick={()=>setZoom(zoom===0?1:0)}>{zoom===0?'พอดีความกว้าง':'เห็นทั้งหน้า'}</button>
           <a className="activity-reader-original" href={image.src} target="_blank" rel="noopener noreferrer">เปิดภาพต้นฉบับ</a>
-          <button type="button" className="activity-close" autoFocus onClick={() => lightbox.current.close()}>ปิด (Esc)</button>
+          <button type="button" className="activity-close" autoFocus onClick={() => lightbox.current.close()}>✕ ปิด</button>
         </div>
       </div>
-      <div className="activity-reader-viewport" role="region" aria-label="ภาพเอกสาร เลื่อนเพื่ออ่านรายละเอียด" tabIndex={0}>
-        <img src={image.src} alt={image.alt || title} style={zoom===0?{width:'auto',height:'auto',maxWidth:'100%',maxHeight:'100%',objectFit:'contain',margin:'auto'}:{width:`${zoom*100}%`,height:'auto',maxWidth:'none',maxHeight:'none',objectFit:'unset',margin:'0'}} />
+      <div className="activity-reader-stage">
+        <div ref={viewport} className="activity-reader-viewport" role="region" aria-label="ภาพเอกสาร เลื่อนเพื่ออ่านรายละเอียด" tabIndex={0}>
+          {/* a click switches between the whole page and a readable width */}
+          <img src={image.src} alt={image.alt || title} onClick={()=>setZoom(zoom===0?1:0)} className={zoom===0?'is-page':'is-wide'} style={zoom===0?undefined:{width:`calc(min(100%, 1000px) * ${zoom})`}} />
+        </div>
+        {images.length > 1 && <>
+          <button type="button" className="activity-reader-arrow is-prev" onClick={() => move(-1)} aria-label="ภาพก่อนหน้า">‹</button>
+          <button type="button" className="activity-reader-arrow is-next" onClick={() => move(1)} aria-label="ภาพถัดไป">›</button>
+        </>}
       </div>
       {image.caption && <p className="activity-reader-caption">{image.caption}</p>}
-      {images.length > 1 && controls}
+      {images.length > 1 && <div className="activity-reader-pages" aria-label="เลือกหน้า">
+        {images.map((item, position) => <button type="button" key={`${item.src}-${position}`} aria-label={`หน้าที่ ${position + 1}`} aria-current={index === position}
+          onClick={() => { setZoom(0); setIndex(position); }}>
+          <img src={item.thumbnail || item.src} alt="" loading="lazy" />
+        </button>)}
+      </div>}
     </dialog>
   </section>;
 }

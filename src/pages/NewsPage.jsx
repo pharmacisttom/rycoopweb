@@ -80,23 +80,31 @@ export default function NewsPage() {
   const totalPages =Math.max(1, Math.ceil(total / 12));
   const changePage = (next) => { setPage(next); setActiveCategory(ALL_CATEGORIES); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
+  const latest = newsList.filter(item => item.slug !== slug).slice(0, 5);
+  const share = encodeURIComponent(shareUrl);
   if (slug) return (
-    <div className="section">
+    <div className="section news-page">
       <div className="container">
-        <article className="rycoop-reader-panel news-reader">
-          <Link to="/news" className="news-reader-back"><ChevronLeft size={18} aria-hidden="true" /> ข่าวทั้งหมด</Link>
-          {!selectedNews && <p role={articleError ? 'alert' : 'status'} className="news-reader-wait">{articleError || 'กำลังโหลดข่าว…'}</p>}
-          {selectedNews && (
-            <>
-              <header className="news-reader-head">
-                <h1 className="news-reader-title">{selectedNews.title}</h1>
-                <div className="news-reader-chips">
-                  <span className="news-reader-date"><CalendarDays size={14} aria-hidden="true" /> {selectedNews.date}</span>
-                  {selectedNews.category && <span className="nl-chip">{selectedNews.category}</span>}
-                </div>
-              </header>
+        <nav className="news-crumbs" aria-label="เส้นทางหน้า">
+          <Link to="/">หน้าแรก</Link>
+          <ChevronRight size={14} aria-hidden="true" />
+          <Link to="/news">ข่าวสาร</Link>
+          {selectedNews && <><ChevronRight size={14} aria-hidden="true" /><span aria-current="page">{selectedNews.title}</span></>}
+        </nav>
 
-              <div className="news-reader-body">
+        <div className="news-layout">
+          <article className="rycoop-reader-panel news-reader">
+            {!selectedNews && <p role={articleError ? 'alert' : 'status'} className="news-reader-wait">{articleError || 'กำลังโหลดข่าว…'}</p>}
+            {selectedNews && (
+              <>
+                <header className="news-reader-head">
+                  <div className="news-reader-chips">
+                    <span className="news-reader-date"><CalendarDays size={14} aria-hidden="true" /> {selectedNews.date}</span>
+                    {selectedNews.category && <span className="nl-chip">{selectedNews.category}</span>}
+                  </div>
+                  <h1 className="news-reader-title">{selectedNews.title}</h1>
+                </header>
+
                 <div className="news-reader-cover">
                   {selectedNews.gallery_images?.length > 0
                     ? <ActivitySlideshow images={selectedNews.gallery_images} title={selectedNews.title} />
@@ -106,18 +114,40 @@ export default function NewsPage() {
                   <RichTextContent value={selectedNews.content || selectedNews.excerpt} />
                   {selectedNews.gallery_images?.length > 0 && <p className="news-reader-hint">แตะภาพหรือกด “เปิดภาพเต็มจอ / ซูมอ่าน” เพื่อขยายและอ่านข้อความได้ชัดเจน</p>}
                 </div>
-              </div>
 
-              <footer className="news-reader-foot">
-                <button type="button" onClick={copyShareLink} className="btn btn-outline">
-                  <Link2 size={16} aria-hidden="true" />
-                  <span aria-live="polite">{copied ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์ข่าว'}</span>
-                </button>
-                <Link to="/news" className="btn btn-primary">ดูข่าวอื่น</Link>
-              </footer>
-            </>
+                <footer className="news-reader-foot">
+                  <strong>แชร์ข่าวนี้</strong>
+                  <a className="news-share-btn is-line" href={`https://social-plugins.line.me/lineit/share?url=${share}`} target="_blank" rel="noopener noreferrer">LINE</a>
+                  <a className="news-share-btn is-facebook" href={`https://www.facebook.com/sharer/sharer.php?u=${share}`} target="_blank" rel="noopener noreferrer">Facebook</a>
+                  <button type="button" onClick={copyShareLink} className="news-share-btn">
+                    <Link2 size={16} aria-hidden="true" />
+                    <span aria-live="polite">{copied ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์'}</span>
+                  </button>
+                </footer>
+                <Link to="/news" className="news-reader-back"><ChevronLeft size={18} aria-hidden="true" /> ดูข่าวทั้งหมด</Link>
+              </>
+            )}
+          </article>
+
+          {latest.length > 0 && (
+            <aside className="news-side" aria-label="ข่าวล่าสุด">
+              <h2>ข่าวล่าสุด</h2>
+              <ul>
+                {latest.map((item) => (
+                  <li key={item.id}>
+                    <Link to={`/news/${item.slug}`}>
+                      <span className="news-side-thumb"><SafeImage src={item.image} alt="" /></span>
+                      <span className="news-side-text">
+                        <b>{item.title}</b>
+                        <small>{item.date}</small>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </aside>
           )}
-        </article>
+        </div>
       </div>
     </div>
   );
