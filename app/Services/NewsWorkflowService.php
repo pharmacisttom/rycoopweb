@@ -24,7 +24,7 @@ class NewsWorkflowService
     }
     public static function listing(): array {
         self::permission('view');
-        return array_map(function($row){$row['version']=self::version($row);$row['gallery_images']=NewsGalleryService::decode($row['gallery_images']??null);$row['excerpt']=$row['summary'];$row['image']=$row['cover_image'];$row['category']=Database::value('SELECT name FROM news_categories WHERE id=?',[$row['category_id']]);return $row;},Database::query('SELECT * FROM news WHERE deleted_at IS NULL ORDER BY id DESC'));
+        return array_map(function($row){$row['version']=self::version($row);$row['gallery_images']=NewsGalleryService::decode($row['gallery_images']??null);$row['excerpt']=$row['summary'];$row['image']=$row['cover_image'];$row['category']=Database::value('SELECT name FROM news_categories WHERE id=?',[$row['category_id']]);return $row;},NewsOrderService::sort(Database::query('SELECT * FROM news WHERE deleted_at IS NULL ORDER BY id DESC')));
     }
     public static function save(array $input,?string $image,?int $id=null): array {
         self::permission($id?'update':'create');
