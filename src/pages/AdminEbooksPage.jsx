@@ -76,6 +76,13 @@ export default function AdminEbooksPage({ category = 'annual' }) {
   async function save(e) {
     e.preventDefault();
     if (busy || !editing) return;
+    // The server takes at most 20 MB per file and 25 MB for everything sent together.
+    const MB = 1024 * 1024;
+    const mb = (bytes) => (bytes / MB).toFixed(1);
+    if (pdf && pdf.size > 20 * MB) { showError('ไฟล์ PDF ใหญ่เกินไป', `ไฟล์มีขนาด ${mb(pdf.size)} MB ต้องไม่เกิน 20 MB กรุณาบีบอัดไฟล์ก่อน`); return; }
+    if (cover && cover.size > 20 * MB) { showError('รูปใหญ่เกินไป', `รูปมีขนาด ${mb(cover.size)} MB ต้องไม่เกิน 20 MB กรุณาลดขนาดรูปก่อน`); return; }
+    const total = (pdf?.size || 0) + (cover?.size || 0);
+    if (total > 24 * MB) { showError('ไฟล์รวมกันใหญ่เกินไป', `PDF และรูปรวมกัน ${mb(total)} MB เซิร์ฟเวอร์รับรวมกันไม่เกิน 25 MB ลองไม่ใส่รูปปก หรือลดขนาดรูปปกให้เล็กลง`); return; }
     const body = new FormData();
     body.append('category', editing.category);
     body.append('title', editing.title);
@@ -122,7 +129,7 @@ export default function AdminEbooksPage({ category = 'annual' }) {
       {editing && (
         <AdminCard title={editing.id ? 'แก้ไขไฟล์' : 'เพิ่มไฟล์'}>
           <form className="hs-form" onSubmit={save}>
-            <label className="admin-field">{editing.id ? 'เปลี่ยนไฟล์ PDF (ไม่เลือก = ใช้ไฟล์เดิม)' : 'ไฟล์ PDF (ไม่เกิน 20 MB)'}
+            <label className="admin-field">{editing.id ? 'เปลี่ยนไฟล์ PDF (ไม่เลือก = ใช้ไฟล์เดิม)' : 'ไฟล์ PDF (ไม่เกิน 20 MB รวมกับรูปปกไม่เกิน 24 MB)'}
               <input type="file" accept="application/pdf" required={!editing.id} onChange={(e) => setPdf(e.target.files[0] || null)} />
             </label>
             <label className="admin-field">{category === 'annual' ? 'รูปปก (ไม่เลือกก็ได้ จะได้ปกสีน้ำเงิน)' : 'รูปหน้าเอกสาร (ไม่เลือกก็ได้ ระบบจะทำปกพร้อมเดือนและปีให้)'}
