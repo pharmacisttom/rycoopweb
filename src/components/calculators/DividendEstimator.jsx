@@ -61,7 +61,7 @@ export default function DividendEstimator() {
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '2rem' }}>
         
         {/* Input Parameters */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>

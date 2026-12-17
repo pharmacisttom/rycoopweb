@@ -50,6 +50,15 @@ export const NAV_ITEMS = [
   { key: 'contact', label: 'ติดต่อเรา', to: '/contact' },
 ];
 
+/* Phone-only bar at the bottom of the screen, like an app. The last button, "เมนู", opens the full menu. */
+const BOTTOM_NAV = [
+  { key: 'home', label: 'หน้าแรก', to: '/', icon: Home, match: [] },
+  { key: 'loans', label: 'เงินกู้', to: '/loans', icon: Banknote, match: ['/loans', '/loan-checklist', '/loan-readiness', '/calculator', '/loan-calculator'] },
+  { key: 'docs', label: 'เอกสาร', to: '/documents', icon: FileText, match: ['/documents', '/annual-reports', '/balance-sheets'] },
+  { key: 'member', label: 'สมาชิก', to: '/member/login', icon: User, match: ['/member', '/login'] },
+];
+const isUnder = (pathname, base) => pathname === base || pathname.startsWith(`${base}/`);
+
 const COPY_KEYS = { home: 'home_nav', about: 'about_nav', news: 'news_nav', finance: 'finance_nav' };
 
 // Pages kept out of the public menu even when the CMS menu still lists them.
@@ -163,6 +172,19 @@ export default function Navbar() {
       document.removeEventListener('touchstart', handleClickOutside);
     };
   }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const closeOnEscape = (event) => { if (event.key === 'Escape') setMobileMenuOpen(false); };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [mobileMenuOpen]);
+
+  // Tapping the button of the page already open goes back to its top, as in an app.
+  const handleBottomNavTap = (to) => {
+    setMobileMenuOpen(false);
+    if (location.pathname === to) window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const toggleMegaMenu = (menuName) => {
     setUserDropdownOpen(false);
@@ -413,17 +435,9 @@ export default function Navbar() {
       {/* MOBILE DRAWER NAVIGATION                                                 */}
       {/* ========================================================================= */}
       {showNavMenu && mobileMenuOpen && (
-        <div className="animate-fade-in" style={{
-          background: 'var(--bg-surface)',
-          borderTop: '1px solid var(--border-subtle)',
-          padding: '1.25rem 1.5rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.4rem',
-          boxShadow: 'var(--shadow-xl)',
-          maxHeight: '80vh',
-          overflowY: 'auto'
-        }}>
+        <>
+        <div className="site-nav-backdrop" aria-hidden="true" onClick={() => setMobileMenuOpen(false)} />
+        <div className="site-nav-drawer" id="site-nav-drawer">
           {/* If NOT Logged In, Show Quick Login CTA Card in Mobile Drawer */}
           {false && !isLoggedIn && (
             <div className="mobile-login-card">
@@ -520,7 +534,39 @@ export default function Navbar() {
           ))}
 
         </div>
+        </>
       )}
+
+      <nav className="bottom-nav" aria-label="เมนูด้านล่าง">
+        {BOTTOM_NAV.map(({ key, label, to, icon: Icon, match }) => {
+          const target = key === 'member' && user?.role === 'member' ? '/member/dividends' : to;
+          const active = isActive(to) || match.some((base) => isUnder(location.pathname, base));
+          return (
+            <Link
+              key={key}
+              to={target}
+              className={`bottom-nav-item${active && !mobileMenuOpen ? ' is-active' : ''}`}
+              aria-current={active ? 'page' : undefined}
+              onClick={() => handleBottomNavTap(target)}
+            >
+              <span className="bottom-nav-icon"><Icon size={22} aria-hidden="true" /></span>
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+        {showNavMenu && (
+          <button
+            type="button"
+            className={`bottom-nav-item${mobileMenuOpen ? ' is-active' : ''}`}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="site-nav-drawer"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            <span className="bottom-nav-icon">{mobileMenuOpen ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}</span>
+            <span>เมนู</span>
+          </button>
+        )}
+      </nav>
     </header>
   );
 }

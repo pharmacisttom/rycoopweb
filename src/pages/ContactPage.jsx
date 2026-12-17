@@ -77,8 +77,8 @@ export default function ContactPage() {
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
-                <div style={{ padding: '0.75rem 1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-surface)' }}>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                <div style={{ padding: '0.75rem 1rem', display: 'flex', flexWrap: 'wrap', gap: '0.6rem 1rem', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-surface)' }}>
+                  <div style={{ flex: '1 1 220px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                     📍 {COOP_INFO.address}
                   </div>
                   <a

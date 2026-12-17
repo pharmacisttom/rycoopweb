@@ -685,3 +685,10 @@
 .hp-related-group h4 { margin: 0 0 0.3rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; color: var(--text-muted); }
 .hp-related-group .hp-quick { margin: 0; }
 .hp-quick a { overflow-wrap: anywhere; }
+
+/* phones: the two columns become one list, with the chairperson first, above "ประกาศสำคัญ" */
+@media (max-width: 767px) {
+  .hp-main { grid-template-columns: minmax(0, 1fr); }
+  .hp-main > .hp-col { display: contents; }
+  .hp-main .hp-chair { order: -1; }
+}

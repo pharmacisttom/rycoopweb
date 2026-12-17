@@ -348,7 +348,8 @@
             mask-image: linear-gradient(90deg, #000 85%, transparent);
   }
   .dl-pills::-webkit-scrollbar { display: none; }
-  .dl-pills button { flex: 0 0 auto; white-space: nowrap; }
+  .dl-pills > :is(button, a) { flex: 0 0 auto; white-space: nowrap; }
+  .news-toolbar .lp-search { flex: 1 1 100%; }
 }
 /* the dark theme flips the primary scale, so active states use fixed indigo */
 [data-theme='dark'] .dl-pills button[aria-pressed='true'] { background: #3a48b4; border-color: #3a48b4; color: #fff; }
@@ -538,6 +539,7 @@
 .ms-bottom { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 1.5rem; align-items: start; }
 .ms-contact {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
   padding: 1.3rem;
   border-radius: var(--radius-lg);
@@ -549,11 +551,11 @@
 .ms-contact p { display: flex; gap: 0.45rem; margin: 0; font-size: 0.88rem; line-height: 1.6; }
 .ms-contact p svg { flex: 0 0 auto; margin-top: 0.2rem; color: var(--accent-gold); }
 .ms-contact-name { color: #fff; font-weight: 600; }
-.ms-contact .btn { justify-content: center; margin-top: 0.3rem; }
+.ms-contact .btn { justify-content: center; margin-top: 0.3rem; white-space: normal; }
 .ms-contact-link { text-align: center; color: #f6ecd2; font-size: 0.88rem; }
 
 @media (max-width: 992px) {
-  .cal-layout, .ms-bottom { grid-template-columns: 1fr; }
+  .cal-layout, .ms-bottom { grid-template-columns: minmax(0, 1fr); }
   .ms-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
@@ -619,7 +621,7 @@
 .ln-eyebrow { font-size: 0.8rem; font-weight: 700; }
 .ln-section-head h2 { margin: 0.1rem 0 0.25rem; font-size: 1.4rem; color: var(--primary-900); }
 .ln-section-head p { margin: 0; color: var(--text-muted); line-height: 1.6; font-size: 0.93rem; }
-.ln-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.25rem; }
+.ln-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 1.25rem; }
 .ln-card {
   display: flex; flex-direction: column; gap: 0.7rem; padding: 1.25rem;
   background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 20px;

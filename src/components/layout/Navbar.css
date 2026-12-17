@@ -196,3 +196,101 @@
   .site-nav .site-nav-link { padding: 0 0.4rem; font-size: 0.86rem; }
   .site-nav .site-nav-list { margin-left: 0; }
 }
+
+/* full menu opened from the toggle button: drops under the band on tablets */
+.site-nav-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 80vh;
+  padding: 1.25rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xl);
+  animation: site-nav-drop 0.2s ease;
+}
+.site-nav-backdrop, .bottom-nav { display: none; }
+
+/* ---- phones: app-style bar at the bottom of the screen ---- */
+@media screen and (max-width: 767px) {
+  :root { --bottom-nav-height: calc(60px + env(safe-area-inset-bottom, 0px)); }
+
+  .bottom-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 3;
+    display: flex;
+    height: var(--bottom-nav-height);
+    padding: 0 0.25rem env(safe-area-inset-bottom, 0px);
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-subtle);
+    box-shadow: 0 -4px 16px rgba(13, 12, 69, 0.12);
+  }
+  .bottom-nav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: 500 0.75rem/1.3 var(--font-heading);
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bottom-nav-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 28px;
+    border-radius: 999px;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .bottom-nav-item.is-active { color: var(--primary-700); font-weight: 700; }
+  .bottom-nav-item.is-active .bottom-nav-icon { background: #2f3a9b; color: #fff; }
+  .bottom-nav-item:active .bottom-nav-icon { transform: scale(0.92); }
+  .bottom-nav-item:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: -3px; border-radius: 10px; }
+
+  /* these two moved down into the bar */
+  .site-nav .navbar-member-link,
+  .site-nav .show-mobile-btn { display: none !important; }
+
+  /* the full menu rises from the bar as a sheet */
+  .site-nav-drawer {
+    position: fixed;
+    inset: auto 0 var(--bottom-nav-height);
+    z-index: 2;
+    max-height: min(70vh, 560px);
+    border-top: 0;
+    border-radius: 18px 18px 0 0;
+    animation-name: site-nav-rise;
+  }
+  .site-nav-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    background: rgba(13, 12, 69, 0.45);
+  }
+
+  /* keep the end of the page clear of the bar */
+  body:has(.bottom-nav) .app-container { padding-bottom: var(--bottom-nav-height); }
+  body:has(.bottom-nav) .app-container > footer { padding-bottom: 4.5rem !important; }
+  body:has(.bottom-nav) { position: relative; }
+  /* on phones the cookie button sits at the end of the footer instead of floating over the page */
+  body:has(.bottom-nav) .cookie-consent__reopen { position: absolute !important; bottom: calc(var(--bottom-nav-height) + 14px) !important; left: 1rem !important; z-index: 2 !important; }
+  .site-nav .navbar-brand-link .coop-brand-name { font-size: 0.95rem; }
+}
+@keyframes site-nav-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .site-nav-drawer { animation: none; }
+  .bottom-nav-icon { transition: none; }
+  .bottom-nav-item:active .bottom-nav-icon { transform: none; }
+}
