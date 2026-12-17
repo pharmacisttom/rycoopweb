@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { rateText } from '../utils/rateText';
-import { Banknote, CheckCircle2, FileCheck, Home, Zap } from 'lucide-react';
+import { Banknote, CheckCircle2, FileCheck, Home, Megaphone, Zap } from 'lucide-react';
 import LoanReadinessChecklist from '../components/calculators/LoanReadinessChecklist';
 import { Link } from 'react-router-dom';
 import { usePublicInformation } from '../context/PublicContentContext';
+import { isAnnouncementDoc, titleYear } from '../config/documentCategories';
+import { fetchDocuments } from '../services/api';
 import './ListingPages.css';
 
 function makeCategories(LOAN_PRODUCTS) {
@@ -39,7 +41,16 @@ return categories;
 
 }
 
-function LoanProductCard({ product }) {
+// Which announcement ("ประกาศหลักเกณฑ์...") belongs to which loan, by the words in its title.
+const ANNOUNCEMENT_WORDS = {
+  emergency: /ฉุกเฉิน/, ordinary: /สามัญ/, special: /เคหะ/, life_security: /ความมั่นคง/,
+  education: /การศึกษา/, goods_installment: /ผ่อนชำระสินค้า/, life_development: /คุณภาพชีวิต/, car_purchase: /รถยนต์/,
+};
+const newestAnnouncement = (docs, productId) => (ANNOUNCEMENT_WORDS[productId]
+  ? docs.filter((d) => ANNOUNCEMENT_WORDS[productId].test(d.title)).sort((a, b) => Number(titleYear(b.title)) - Number(titleYear(a.title)))[0]
+  : null);
+
+function LoanProductCard({ product, announcement }) {
   return (
     <article className="ln-card">
       <div className="ln-card-top">
@@ -61,6 +72,12 @@ function LoanProductCard({ product }) {
           </li>
         ))}
       </ul>
+      {announcement && (
+        <a className="ln-announce" href={announcement.download_url} target="_blank" rel="noopener noreferrer">
+          <Megaphone size={16} aria-hidden="true" />
+          <span>ดูประกาศหลักเกณฑ์{titleYear(announcement.title) && ` ปี ${titleYear(announcement.title)}`}</span>
+        </a>
+      )}
       <div className="ln-actions">
         <Link to={`/calculator?loan=${product.id}`} className="btn btn-outline btn-sm">คำนวณค่างวด</Link>
         <a href="#loan-document-checklist" className="btn btn-primary btn-sm"><FileCheck size={16} aria-hidden="true"/> เช็กลิสต์เอกสาร</a>
@@ -72,6 +89,14 @@ function LoanProductCard({ product }) {
 export default function LoansPage() {
   const { LOAN_PRODUCTS, INTEREST_RATES } = usePublicInformation();
   const LOAN_CATEGORIES = makeCategories(LOAN_PRODUCTS);
+  const [announcements, setAnnouncements] = useState([]);
+  useEffect(() => {
+    let active = true;
+    fetchDocuments()
+      .then((result) => { if (active && Array.isArray(result?.data)) setAnnouncements(result.data.filter(isAnnouncementDoc)); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
   return (
     <div className="section">
       <div className="container">
@@ -103,7 +128,7 @@ export default function LoansPage() {
                 </header>
                 {products.length === 0 && <p role="status" style={{padding:'1rem',color:'var(--text-muted)'}}>ยังไม่มีผลิตภัณฑ์สินเชื่อที่เผยแพร่ในหมวดนี้</p>}
                 <div className="ln-grid">
-                  {products.map((product) => <LoanProductCard key={product.id} product={product} />)}
+                  {products.map((product) => <LoanProductCard key={product.id} product={product} announcement={newestAnnouncement(announcements, product.id)} />)}
                 </div>
               </section>
             );

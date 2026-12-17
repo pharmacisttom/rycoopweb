@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Download, Eye, FileText, Search, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { Download, Eye, FileText, Search } from 'lucide-react';
+import DocumentPreview, { canPreviewInPage } from '../components/common/DocumentPreview';
+import { isCentreDoc, movedCategoryPath } from '../config/documentCategories';
 import { fetchDocuments } from '../services/api';
 import './ListingPages.css';
 
@@ -18,28 +20,6 @@ const formatBytes = (bytes) => {
   if (!Number.isFinite(size) || size < 0) return '—';
   return size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB` : `${(size / (1024 * 1024)).toFixed(1)} MB`;
 };
-
-// Phones without a built-in PDF viewer cannot show a file inside the page.
-const canPreviewInPage = () => typeof navigator !== 'undefined' && navigator.pdfViewerEnabled !== false;
-
-function PreviewDialog({ doc, onClose }) {
-  const ref = useRef(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
-  const url = `/api/public/documents/${encodeURIComponent(doc.id)}/download`;
-  return (
-    <dialog ref={ref} className="doc-preview" aria-labelledby="doc-preview-title" onClose={onClose}
-      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="doc-preview-panel">
-        <header>
-          <h2 id="doc-preview-title">{doc.title}</h2>
-          <a className="dl-btn" href={url} download={`${doc.title}.pdf`}><Download size={16} aria-hidden="true" /> <span>ดาวน์โหลด</span></a>
-          <button type="button" className="doc-preview-close" onClick={onClose} aria-label="ปิดตัวอย่างเอกสาร"><X size={20} aria-hidden="true" /></button>
-        </header>
-        <iframe src={url} title={`ตัวอย่างเอกสาร ${doc.title}`} />
-      </div>
-    </dialog>
-  );
-}
 
 export default function DocumentsPage() {
   const [preview, setPreview] = useState(null);
@@ -61,7 +41,7 @@ export default function DocumentsPage() {
         if (!result?.success || !Array.isArray(result.data)) {
           throw new Error(result?.message || 'ข้อมูลเอกสารไม่ถูกต้อง');
         }
-        setDocuments(result.data);
+        setDocuments(result.data.filter(isCentreDoc));
         setError('');
       })
       .catch((err) => {
@@ -100,6 +80,10 @@ export default function DocumentsPage() {
     group.items.push(doc);
     return result;
   },[]),[filteredDocs]);
+
+  // Old links to a category that moved lead to its new page.
+  const movedTo = movedCategoryPath(requestedCategory);
+  if (movedTo) return <Navigate to={movedTo} replace />;
 
   return (
     <div className="section">
@@ -171,7 +155,7 @@ export default function DocumentsPage() {
         </div>
         </div>
       </div>
-      {preview && <PreviewDialog doc={preview} onClose={() => setPreview(null)} />}
+      {preview && <DocumentPreview doc={preview} onClose={() => setPreview(null)} />}
     </div>
   );
 }

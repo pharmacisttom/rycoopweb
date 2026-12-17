@@ -5,6 +5,8 @@
  * All data fetching goes through these functions instead of importing mockData.
  */
 
+import { documentUrl } from '../config/documentCategories';
+
 const getApiUrl = (path) => path.startsWith('/') ? path : `/${path}`;
 
 /**
@@ -90,7 +92,12 @@ export const fetchEvents = (year, month) => apiFetch(
 );
 
 /** Fetch downloadable documents */
-export const fetchDocuments = () => apiFetch('/api/public/documents');
+// The API sends no link to the file, so every document gets its download address here.
+export const fetchDocuments = async () => {
+  const result = await apiFetch('/api/public/documents');
+  if (!Array.isArray(result?.data)) return result;
+  return { ...result, data: result.data.map((doc) => ({ ...doc, download_url: doc.download_url || documentUrl(doc.id) })) };
+};
 
 /** Fetch welfare benefit types */
 export const fetchWelfareTypes = () => apiFetch('/api/public/welfare');

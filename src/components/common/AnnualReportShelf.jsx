@@ -1,6 +1,7 @@
 import React from 'react';
 import coopLogo from '../../assets/branding/coop-logo.webp';
 import DownloadButton from './DownloadButton';
+import { documentUrl } from '../../config/documentCategories';
 
 /** Annual reports: the books added in the admin, else the reports found in the document centre. */
 export function buildReportShelf(ebooks, documents) {
@@ -11,7 +12,7 @@ export function buildReportShelf(ebooks, documents) {
   return documents
     .map((d) => {
       const m = /(?:ผลการดำเนินงาน|รายงาน)ประจำปี\s*(25\d{2})(?!\s*[-–])/.exec(d.title || '');
-      return m ? { key: d.id, href: d.download_url, year: m[1], title: `รายงานประจำปี ${m[1]}` } : null;
+      return m ? { key: d.id, href: d.download_url || documentUrl(d.id), year: m[1], title: `รายงานประจำปี ${m[1]}` } : null;
     })
     .filter(Boolean)
     .sort((x, y) => Number(y.year) - Number(x.year));
@@ -28,8 +29,8 @@ export default function AnnualReportShelf({ books }) {
             ) : (
               <span className="hp-book-cover">
                 <img src={coopLogo} alt="" width="40" height="40" />
-                <span className="hp-book-small">รายงานประจำปี</span>
-                <span className="hp-book-year">{b.year}</span>
+                <span className="hp-book-small">{b.kind || 'รายงานประจำปี'}</span>
+                {b.year ? <span className="hp-book-year">{b.year}</span> : <span className="hp-book-heading">{b.title}</span>}
                 <span className="hp-book-name">สหกรณ์ออมทรัพย์สาธารณสุขระยอง จำกัด</span>
               </span>
             )}

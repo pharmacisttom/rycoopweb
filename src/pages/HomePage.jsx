@@ -12,6 +12,7 @@ import { normalizeNewsItem, formatNewsDate } from '../utils/news';
 import SafeImage from '../components/common/SafeImage';
 import BalanceSheetShelf from '../components/common/BalanceSheetShelf';
 import { rateText } from '../utils/rateText';
+import { ANNOUNCEMENTS_PATH, isCentreDoc } from '../config/documentCategories';
 import AnnualReportShelf, { buildReportShelf } from '../components/common/AnnualReportShelf';
 import { DEFAULT_RELATED_GROUPS, isRouterPath, usableGroups } from '../utils/relatedLinks';
 import { usePublicInformation } from '../context/PublicContentContext';
@@ -186,7 +187,7 @@ export default function HomePage() {
       kicker: [a.badge_text || 'ประกาศสหกรณ์', formatNewsDate(a.publication_date)].filter(Boolean).join(' · '),
       title: a.title,
       cta: 'อ่านรายละเอียด',
-      to: '/announcements',
+      to: ANNOUNCEMENTS_PATH,
     }));
     const fromNews = newsList.slice(0, 3).map((n) => ({
       key: `n-${n.id}`,
@@ -246,7 +247,7 @@ export default function HomePage() {
   }, []);
   const docGroups = useMemo(() => {
     const groups = new Map();
-    documents.forEach((d) => {
+    documents.filter(isCentreDoc).forEach((d) => {
       const key = d.category || 'เอกสารอื่น ๆ';
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(d);
@@ -389,14 +390,14 @@ export default function HomePage() {
     rates_news: (
       <div className="container hp-main">
         <div className="hp-col">
-          <Card title="ประกาศสำคัญ" action={<MoreLink to="/announcements" />}>
+          <Card title="ประกาศสำคัญ" action={<MoreLink to={ANNOUNCEMENTS_PATH} />}>
             {announcements.length ? (
               <ul className="hp-list">
                 {announcements.slice(0, 3).map((a) => (
                   <li key={a.id}>
                     <DateBadge value={a.publication_date} />
                     <div>
-                      <Link to="/announcements">{a.title}</Link>
+                      <Link to={ANNOUNCEMENTS_PATH}>{a.title}</Link>
                       <span className="hp-meta">{a.badge_text || 'ประกาศ'}</span>
                     </div>
                   </li>
