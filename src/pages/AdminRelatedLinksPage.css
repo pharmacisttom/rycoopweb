@@ -1,0 +1,12 @@
+.rl-admin .rl-note { margin: 0 0 1rem; color: var(--text-muted, #64748b); }
+.rl-group-head { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; justify-content: space-between; margin-bottom: 1rem; }
+.rl-field { display: grid; gap: .25rem; flex: 1 1 220px; font-weight: 600; }
+.rl-field small { font-weight: 400; color: var(--text-muted, #64748b); }
+.rl-field .rl-bad { color: #b91c1c; }
+.rl-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.rl-links { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .9rem; }
+.rl-links li { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-start; justify-content: space-between; padding-bottom: .9rem; border-bottom: 1px solid rgba(100, 116, 139, .25); }
+.rl-link-fields { display: flex; flex-wrap: wrap; gap: .75rem; flex: 1 1 420px; }
+.rl-bar { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0; }
+.rl-save { margin-left: auto; font-weight: 700; }
+.rl-issues { margin: 0 0 1rem; padding-left: 1.2rem; color: #b91c1c; }

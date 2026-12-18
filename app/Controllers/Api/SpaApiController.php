@@ -52,7 +52,7 @@ class SpaApiController extends Controller
         } catch (\Throwable $e) {}
 
         try {
-            $latestNews = Database::query("SELECT n.id, n.title, n.slug, n.summary AS excerpt, n.content, n.cover_image, n.gallery_images, n.publish_at, n.is_pinned, c.name as category_name FROM news n JOIN news_categories c ON n.category_id = c.id WHERE n.deleted_at IS NULL AND n.workflow_status = 'published' AND (n.publish_at IS NULL OR n.publish_at <= NOW()) ORDER BY n.is_pinned DESC, n.publish_at DESC LIMIT 6");
+            $latestNews = Database::query("SELECT n.id, n.title, n.slug, n.summary AS excerpt, n.content, n.cover_image, n.gallery_images, n.publish_at, n.is_pinned, c.name as category_name FROM news n JOIN news_categories c ON n.category_id = c.id WHERE n.deleted_at IS NULL AND n.workflow_status = 'published' AND (n.publish_at IS NULL OR n.publish_at <= NOW()) ORDER BY " . \App\Services\NewsOrderService::orderBy('n.id') . "n.is_pinned DESC, n.publish_at DESC LIMIT 6");
             $latestNews = array_map($this->withPublicNewsImageUrl(...), $latestNews);
         } catch (\Throwable $e) {}
 
@@ -75,7 +75,7 @@ class SpaApiController extends Controller
         } catch (\Throwable $e) {}
 
         try {
-            $upcomingEvents = Database::query("SELECT id, title, description, start_date, start_time, end_date, location, event_type FROM events WHERE status = 'upcoming' AND deleted_at IS NULL AND start_date >= CURDATE() ORDER BY start_date ASC, start_time ASC LIMIT 4");
+            $upcomingEvents = Database::query("SELECT id, title, description, start_date, start_time, end_date, location, category AS event_type FROM events WHERE status = 'upcoming' AND deleted_at IS NULL AND start_date >= CURDATE() ORDER BY start_date ASC, start_time ASC LIMIT 4");
         } catch (\Throwable $e) {}
 
         try {
@@ -156,7 +156,7 @@ class SpaApiController extends Controller
         $news = [];
         $total = 0;
         try {
-            $news = Database::query("SELECT n.id, n.title, n.slug, n.summary AS excerpt, n.content, n.cover_image, n.gallery_images, n.publish_at, n.is_pinned, c.name as category_name FROM news n JOIN news_categories c ON n.category_id = c.id WHERE n.deleted_at IS NULL AND n.workflow_status = 'published' AND (n.publish_at IS NULL OR n.publish_at <= NOW()) ORDER BY n.is_pinned DESC, n.publish_at DESC LIMIT {$perPage} OFFSET {$offset}");
+            $news = Database::query("SELECT n.id, n.title, n.slug, n.summary AS excerpt, n.content, n.cover_image, n.gallery_images, n.publish_at, n.is_pinned, c.name as category_name FROM news n JOIN news_categories c ON n.category_id = c.id WHERE n.deleted_at IS NULL AND n.workflow_status = 'published' AND (n.publish_at IS NULL OR n.publish_at <= NOW()) ORDER BY " . \App\Services\NewsOrderService::orderBy('n.id') . "n.is_pinned DESC, n.publish_at DESC LIMIT {$perPage} OFFSET {$offset}");
             $news = array_map($this->withPublicNewsImageUrl(...), $news);
             $total = (int)Database::value("SELECT COUNT(*) FROM news WHERE deleted_at IS NULL AND workflow_status = 'published' AND (publish_at IS NULL OR publish_at <= NOW())");
         } catch (\Throwable $e) {
@@ -175,6 +175,43 @@ class SpaApiController extends Controller
         try {
             $items = Database::query("SELECT id, title, slug, content, priority, is_pinned, publication_date, badge_text, badge_color FROM important_announcements WHERE status = 'published' AND publication_date <= CURDATE() AND (expiry_date IS NULL OR expiry_date >= CURDATE()) ORDER BY is_pinned DESC, priority DESC, publication_date DESC LIMIT 20");
         } catch (\Throwable $e) {}
+
+        $this->json(['success' => true, 'data' => $items]);
+    }
+
+    /**
+     * GET /api/public/events?year=2569&month=11
+     * Events that touch the given month (Buddhist or Gregorian year). Without a
+     * month: upcoming events from today. Cancelled and deleted rows are hidden.
+     */
+    public function events(): void
+    {
+        $year = (int)($this->request->query('year') ?? 0);
+        $month = (int)($this->request->query('month') ?? 0);
+        if ($year > 2400) $year -= 543;
+
+        $where = "deleted_at IS NULL AND status <> 'cancelled'";
+        $params = [];
+        if ($year >= 2000 && $year <= 2200 && $month >= 1 && $month <= 12) {
+            $first = sprintf('%04d-%02d-01', $year, $month);
+            $where .= " AND start_date <= LAST_DAY(?) AND COALESCE(end_date, start_date) >= ?";
+            $params = [$first, $first];
+        } else {
+            $where .= " AND COALESCE(end_date, start_date) >= CURDATE()";
+        }
+
+        $items = [];
+        try {
+            $items = Database::query(
+                "SELECT id, title, slug, description, category, start_date, end_date, start_time, end_time, location, related_link, status
+                 FROM events WHERE {$where}
+                 ORDER BY start_date ASC, start_time ASC, sort_order ASC LIMIT 200",
+                $params
+            );
+        } catch (\Throwable $e) {
+            $this->json(['success' => false, 'message' => 'โหลดปฏิทินไม่สำเร็จ กรุณาลองใหม่', 'data' => []], 503);
+            return;
+        }
 
         $this->json(['success' => true, 'data' => $items]);
     }

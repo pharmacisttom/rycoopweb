@@ -165,8 +165,12 @@ class PublicContentService
         foreach ($value as $rowIndex => &$item) {
             if (!is_array($item)) throw new InvalidArgumentException('รายการที่ '.($rowIndex+1).' มีรูปแบบไม่ถูกต้อง');
             if (in_array($section,['advisors','auditors'],true)) {
-                if (count($item)!==2 || !array_is_list($item)) throw new InvalidArgumentException('รูปแบบชื่อและตำแหน่งไม่ถูกต้อง');
-                $item=[self::text($item[0],150,true),self::text($item[1],150,true)]; continue;
+                // [name, position] or [name, position, photo]; the photo is optional.
+                if (!in_array(count($item),[2,3],true) || !array_is_list($item)) throw new InvalidArgumentException('รูปแบบชื่อและตำแหน่งไม่ถูกต้อง');
+                $photo=self::url($item[2]??null,true);
+                $item=[self::text($item[0],150,true),self::text($item[1],150,true)];
+                if ($photo!==null) $item[]=$photo;
+                continue;
             }
             if ($section==='groups') {
                 $title=self::text($item['title']??null,150,true);$members=$item['members']??null;

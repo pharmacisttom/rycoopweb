@@ -2,7 +2,7 @@ import PrOfficerInvitations from '../components/admin/PrOfficerInvitations';
 import AdminStaffDirectory from '../components/admin/AdminStaffDirectory';
 import AdminApprovalWorkflow from '../components/admin/AdminApprovalWorkflow';
 import { useAdminAction } from '../components/admin/AdminActionProvider';
-import { AdminErrorState, AdminEmptyState } from '../components/admin/AdminUI';
+import { AdminErrorState, AdminEmptyState, AdminStatusBadge } from '../components/admin/AdminUI';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
@@ -875,7 +875,7 @@ export default function AdminControlCenterPage({ section: propSection }) {
                         <tr key={n.id}>
                           <td>#{n.id}</td>
                           <td><strong>{n.title}</strong></td>
-                          <td><span className="acc-badge-pill warning">{n.workflow_status}</span></td>
+                          <td><AdminStatusBadge status={n.workflow_status}/></td>
                           <td>{n.updated_at}</td>
                         </tr>
                       ))}
@@ -911,7 +911,7 @@ export default function AdminControlCenterPage({ section: propSection }) {
                         <tr key={req.id}>
                           <td><code>{req.member_no}</code></td>
                           <td>{req.first_name} {req.last_name}</td>
-                          <td><span className="acc-badge-pill warning">{req.status}</span></td>
+                          <td><AdminStatusBadge status={req.status}/></td>
                           <td>{req.created_at}</td>
                         </tr>
                       ))}
@@ -1388,9 +1388,7 @@ export default function AdminControlCenterPage({ section: propSection }) {
                           <td>{ev.created_at}</td>
                           <td>{ev.user_name}<br /><small>{ev.email}</small></td>
                           <td>
-                            <span className={`acc-badge-pill ${ev.status === 'success' ? 'success' : 'danger'}`}>
-                              {ev.status}
-                            </span>
+                            <AdminStatusBadge status={ev.status}/>
                           </td>
                           <td><code>{ev.ip_address}</code></td>
                         </tr>
@@ -1617,7 +1615,7 @@ export default function AdminControlCenterPage({ section: propSection }) {
                   {(backupData.categories_status || []).map((cat) => (
                     <tr key={cat.category}>
                       <td><strong>{cat.category}</strong></td>
-                      <td><span className="acc-badge-pill">{cat.status}</span></td>
+                      <td><AdminStatusBadge status={cat.status}/></td>
                     </tr>
                   ))}
                 </tbody>
@@ -1738,9 +1736,7 @@ export default function AdminControlCenterPage({ section: propSection }) {
                       <tr key={svc.name}>
                         <td><strong>{svc.name}</strong></td>
                         <td>
-                          <span className={`acc-badge-pill ${svc.status === 'healthy' ? 'success' : 'warning'}`}>
-                            {svc.status}
-                          </span>
+                          <AdminStatusBadge status={svc.status}/>
                         </td>
                         <td>{svc.detail}</td>
                       </tr>
@@ -1775,7 +1771,7 @@ export default function AdminControlCenterPage({ section: propSection }) {
                           <small><code>{job.command}</code></small>
                         </td>
                         <td>{job.schedule}</td>
-                        <td><span className="acc-badge-pill">{job.status}</span></td>
+                        <td><AdminStatusBadge status={job.status}/></td>
                       </tr>
                     ))}
                   </tbody>

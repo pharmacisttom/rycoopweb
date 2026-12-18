@@ -1,0 +1,13 @@
+.hs-admin { display: grid; gap: 1rem; }
+.hs-form { display: grid; gap: .75rem; max-width: 720px; }
+.hs-form .admin-field { display: grid; gap: .3rem; }
+.hs-preview { width: 100%; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 10px; }
+.hs-admin .hs-check { display: flex; flex-direction: row; align-items: center; gap: .5rem; }
+.hs-admin .hs-check input { width: auto; margin: 0; }
+.hs-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.hs-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 1.25rem; }
+.hs-list li { display: grid; gap: .75rem; align-content: start; padding: .75rem; border: 1px solid var(--acc-border); border-radius: 14px; }
+.hs-list img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
+.hs-list li > div:nth-child(2) { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.hs-list .hs-actions > * { flex: 1; min-height: 44px; font-size: 1rem; }
+.hs-add { font-size: 1rem; padding-inline: 1.4rem; }

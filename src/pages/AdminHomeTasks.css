@@ -1,0 +1,17 @@
+/* Admin home: one panel per topic, one short row per page */
+.acc-shell .rc21-cms-grid.adm-cms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+.acc-shell .adm-group { display: grid; gap: .4rem; padding: 1rem; border: 1px solid var(--acc-border); border-radius: 16px; background: var(--acc-surface); }
+.acc-shell .adm-group-head { padding: 0 .25rem .4rem; }
+.acc-shell .adm-group-head h2 { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.acc-shell .adm-group-head p { margin: .15rem 0 0; font-size: .85rem; color: var(--acc-text-secondary); }
+.acc-shell .adm-group a.rc21-cms-tile { display: flex; align-items: center; gap: .75rem; min-height: 56px; padding: .5rem .7rem; border-radius: 12px; text-decoration: none; }
+.acc-shell .adm-group a.rc21-cms-tile .rc21-cms-icon { display: inline-flex; flex: 0 0 38px; width: 38px; height: 38px; align-items: center; justify-content: center; border-radius: 10px; }
+.acc-shell .adm-group a.rc21-cms-tile .rc21-cms-tile-title { flex: 1; min-width: 0; font-size: .98rem; font-weight: 700; line-height: 1.35; text-decoration: none; }
+.acc-shell .adm-group a.rc21-cms-tile small { display: block; font-size: .8rem; font-weight: 400; opacity: .75; }
+.acc-shell .adm-group a.rc21-cms-tile .rc21-cms-arrow { flex: 0 0 auto; }
+@media (max-width: 900px) {
+  .acc-shell .rc21-cms-grid.adm-cms { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1600px) {
+  .acc-shell .rc21-cms-grid.adm-cms { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+}

@@ -17,9 +17,10 @@ assert.match(shell,/to: '\/admin\/mega-menu'/);
 assert.match(app,/path="\/admin\/mega-menu" element=\{<StaffProtectedRoute roles=\{\['super_admin'\]\}>/);
 assert.match(routes,/\$router->get\('\/api\/public\/mega-menu'/);
 for(const suffix of ['draft','publish','rollback']) assert.ok(routes.includes("'/"+suffix+"', 'Admin\\\\MegaMenuController@"),"missing gated route "+suffix);
-assert.match(nav,/!publishedMenu && activeMegaMenu === 'about'/);
-assert.match(nav,/publishedMenu && <PublishedMegaMenu/);
-assert.match(nav,/publishedMenu\.filter\(c=>c\.enabled\)/);
+// Indigo navbar: a published CMS menu replaces the built-in list as simple dropdowns.
+assert.ok(nav.includes("if (publishedMenu) {"));
+assert.ok(nav.includes("publishedMenu.filter(category => category.enabled)"));
+assert.ok(nav.includes("category.items.filter(item => item.enabled && !isHiddenFromMenu(item.path)"));
 assert.match(editor,/request\('draft'\)/);
 assert.match(editor,/request\('publish'\)/);
 assert.match(editor,/request\('rollback'\)/);

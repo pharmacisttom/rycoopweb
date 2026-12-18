@@ -307,7 +307,7 @@ export default function NewLoanRequestModal({ isOpen, onClose, onSubmitLoan }) {
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                      <span className={`badge badge-${t.badgeColor}`} style={{ fontSize: '0.7rem' }}>{t.badge}</span>
+                      {t.badge && !/เว็บ(ไซต์)?เดิม/.test(t.badge) && <span className={`badge badge-${t.badgeColor}`} style={{ fontSize: '0.7rem' }}>{t.badge}</span>}
                       {isSelected && <CheckCircle2 size={18} style={{ color: 'var(--primary-600)' }} />}
                     </div>
                     <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-main)', marginBottom: '0.35rem' }}>
@@ -457,7 +457,7 @@ export default function NewLoanRequestModal({ isOpen, onClose, onSubmitLoan }) {
           {/* Step 4: Document Attachment */}
           <div>
             <label className="form-label" style={{ fontWeight: 700, fontSize: '0.88rem', marginBottom: '0.35rem' }}>
-              {selectedType.id !== 'emergency' ? '6.' : '5.'} แนบเอกสารประกอบ (สลิปเงินเดือน / สำเนาบัตรประชาชน):
+              {selectedType.id !== 'emergency' ? '6.' : '5.'} แนบเอกสารประกอบ (สลิปเงินเดือน / สำเนาบัตรประชาชน ใช้แค่ด้านหน้าเท่านั้น):
             </label>
             <div style={{
               border: '2px dashed var(--border-subtle)',

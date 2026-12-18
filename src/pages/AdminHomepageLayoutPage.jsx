@@ -5,8 +5,18 @@ import DynamicLayoutEditor from '../components/admin/DynamicLayoutEditor';
 import SiteChromeVisibilityEditor from '../components/admin/SiteChromeVisibilityEditor';
 import HomeCompositionEditor from '../components/admin/HomeCompositionEditor';
 import { showConfirm, showSuccess, showError } from '../utils/swal';
+import './AdminHomepageLayoutPage.css';
 
 const keys = ['hero', 'quick_services', 'statistics', 'products', 'calculator', 'welfare'];
+// The current homepage no longer has these blocks, so their switches change nothing there.
+const unused = ['products', 'calculator', 'welfare'];
+// One task per tab; every editor stays mounted so unsaved work is not lost when switching.
+const tabs = [
+  ['show', 'แสดง / ซ่อน', 'เลือกว่าส่วนไหนจะขึ้นบนหน้าแรก'],
+  ['order', 'จัดลำดับและตกแต่ง', 'ลากเพื่อสลับลำดับ เปลี่ยนพื้นหลังและระยะห่าง'],
+  ['chrome', 'เมนูและท้ายเว็บ', 'เปิดหรือปิดเมนูด้านบนและ Footer'],
+  ['extra', 'หัวข้อเพิ่มเติมและรูปกิจกรรม', 'เพิ่มส่วนใหม่พร้อมรูปกิจกรรม'],
+];
 const sameVisibility = (a, b) => keys.every(key => a?.[key] === b?.[key]);
 
 export default function AdminHomepageLayoutPage() {
@@ -17,6 +27,7 @@ export default function AdminHomepageLayoutPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState('show');
 
   const serverValues = state?.draft || state?.published;
   const dirty = useMemo(() => !!sections && !!serverValues && !sameVisibility(sections, serverValues), [sections, serverValues]);
@@ -86,74 +97,86 @@ export default function AdminHomepageLayoutPage() {
   };
 
   return (
-    <AdminControlCenterShell title="Website Layout Manager" subtitle="จัดการการแสดงผลส่วนต่าง ๆ ของหน้าแรก">
+    <AdminControlCenterShell title="จัดหน้าแรกเว็บไซต์" subtitle="จัดการการแสดงผลส่วนต่าง ๆ ของหน้าแรก">
+      <div className="ly-tabs" role="tablist" aria-label="เลือกสิ่งที่ต้องการจัดการ">
+        {tabs.map(([id, label, note]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-active' : ''} onClick={() => setTab(id)}>
+            <strong>{label}</strong><small>{note}</small>
+          </button>
+        ))}
+      </div>
+      <div hidden={tab !== 'show'}>
       <section className="admin-module" aria-label="จัดการ Layout หน้าแรก">
-        <p>เลือกแสดงหรือซ่อนแต่ละส่วน บันทึกร่างก่อน แล้วอนุมัติเผยแพร่เพื่อให้หน้าเว็บเปลี่ยนจริง ระบบจะตรวจสอบสิทธิ์และรหัส MFA ทุกครั้ง</p>
         {error && <p role="alert" style={{color:'var(--danger, #b42318)'}}>{error}</p>}
         {notice && <p role="status">{notice}</p>}
         {loading && <p role="status">กำลังโหลดข้อมูล Layout จาก API ของเว็บไซต์ปัจจุบัน...</p>}
         {!loading && !state && <button type="button" onClick={load}>ลองโหลดอีกครั้ง</button>}
         {state && sections && (
-          <div className="surface-card" style={{padding:'1.5rem',maxWidth:850}}>
-            <h2>ส่วนประกอบหน้าแรก</h2>
-            <p style={{fontWeight:600}} role="status">
-              {dirty ? 'ขั้นตอน 1/2: มีการแก้ไข รอการบันทึกร่าง' :
-                state.draft ? 'ขั้นตอน 2/2: มีร่างแล้ว รออนุมัติเผยแพร่' : 'เผยแพร่แล้ว: ยังไม่มีรายการแก้ไขใหม่'}
+          <div className="ly-card">
+            <ol className="ly-steps">
+              <li className={dirty || !state.draft ? 'is-now' : 'is-done'}>1. เปิด/ปิดส่วนที่ต้องการ</li>
+              <li className={dirty ? 'is-now' : state.draft ? 'is-done' : ''}>2. บันทึกร่าง</li>
+              <li className={!dirty && state.draft ? 'is-now' : ''}>3. อนุมัติเผยแพร่</li>
+            </ol>
+            <p className="ly-state" role="status">
+              {dirty ? 'มีการแก้ไข รอการบันทึกร่าง' :
+                state.draft ? 'มีร่างแล้ว รออนุมัติเผยแพร่ (หน้าเว็บยังไม่เปลี่ยน)' : 'ตรงกับหน้าเว็บตอนนี้ ยังไม่มีการแก้ไขใหม่'}
             </p>
-            {keys.map(key => (
-              <label key={key} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,padding:'0.75rem',borderBottom:'1px solid var(--border-subtle)'}}>
-                <span>{state.sections?.[key] || key}</span>
-                <span>
-                  <input type="checkbox" checked={sections[key]} disabled={busy} onChange={event => {
+            <div className="ly-grid">
+              {keys.map(key => (
+                <label key={key} className={`ly-item${sections[key] ? ' is-on' : ''}`}>
+                  <span className="ly-name">{state.sections?.[key] || key}
+                    <small>{unused.includes(key) ? 'หน้าแรกแบบปัจจุบันไม่มีส่วนนี้' : sections[key] ? 'แสดงอยู่' : 'ซ่อนไว้'}</small>
+                  </span>
+                  <input type="checkbox" role="switch" checked={sections[key]} disabled={busy} onChange={event => {
                     const checked = event.target.checked;
                     setSections(prev => ({...prev,[key]:checked}));
                     setError('');setNotice('');
-                  }} /> {sections[key] ? 'แสดง' : 'ซ่อน'}
-                </span>
+                  }} />
+                </label>
+              ))}
+            </div>
+            <div className="ly-bar">
+              <label className="ly-mfa" htmlFor="layout-mfa-code">รหัส 6 หลักจากแอป Authenticator
+                <input id="layout-mfa-code" type="password" inputMode="numeric" pattern="[0-9]{6}"
+                  autoComplete="one-time-code" value={totp} maxLength={6} disabled={busy}
+                  onChange={e => setTotp(e.target.value.replace(/\D/g,'').slice(0,6))}
+                  placeholder="000000" aria-describedby="layout-mfa-help" />
               </label>
-            ))}
-            <p style={{marginTop:12}}>
-              เว็บไซต์ปัจจุบัน: เปิด {keys.filter(key => state.published[key]).length} จาก {keys.length} ส่วน
-              {state.draft && ' · มีร่างที่ยังไม่เผยแพร่'}
-            </p>
-            <label htmlFor="layout-mfa-code">รหัส MFA (TOTP) 6 หลักจากแอป Authenticator</label>
-            <input id="layout-mfa-code" type="password" inputMode="numeric" pattern="[0-9]{6}"
-              autoComplete="one-time-code" value={totp} maxLength={6} disabled={busy}
-              onChange={e => setTotp(e.target.value.replace(/\D/g,'').slice(0,6))}
-              placeholder="กรอกรหัส 6 หลักก่อนบันทึกหรือเผยแพร่"
-              aria-describedby="layout-mfa-help" />
-            <p id="layout-mfa-help" style={{fontSize:'0.85rem',color:'var(--text-muted)'}}>
-              {dirty && !validTotp ? 'กรอกรหัส MFA 6 หลักเพื่อเปิดปุ่มบันทึกร่าง' :
-                state.draft && !dirty && !validTotp ? 'กรอกรหัส MFA ใหม่เพื่อเปิดปุ่มอนุมัติเผยแพร่' :
-                  !dirty && !state.draft ? 'เริ่มจากเลือกเปิด/ปิดส่วนที่ต้องการแก้ไข' :
-                    'พร้อมดำเนินการ'}
-            </p>
-            <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:16}}>
-              <button type="button" disabled={!canSave} onClick={() => perform('draft')}>1. บันทึกร่าง</button>
-              <button type="button" disabled={!canPublish} onClick={async () => {
+            <div className="ly-buttons">
+              <button type="button" className="acc-btn primary" disabled={!canSave} onClick={() => perform('draft')}>1. บันทึกร่าง</button>
+              <button type="button" className="acc-btn primary" disabled={!canPublish} onClick={async () => {
                 const confirmed = await showConfirm(
                   'ยืนยันเผยแพร่ Layout?',
                   'ยืนยันเผยแพร่ Layout จากร่างล่าสุดไปยังเว็บไซต์ที่กำลังใช้งานอยู่?'
                 );
                 if (confirmed) perform('publish');
               }}>2. อนุมัติเผยแพร่</button>
-              <button type="button" disabled={busy || loading} onClick={async () => {
+              <button type="button" className="acc-btn" disabled={busy || loading} onClick={async () => {
                 if (dirty) {
                   const confirmed = await showConfirm('ทิ้งการแก้ไขและโหลดล่าสุด?', 'มีข้อมูลแก้ไขที่ยังไม่บันทึก ต้องการทิ้งการแก้ไขแล้วโหลดล่าสุด?');
                   if (!confirmed) return;
                 }
                 load();
               }}>โหลดข้อมูลล่าสุด</button>
-              {dirty && <button type="button" disabled={busy} onClick={() => {
+              {dirty && <button type="button" className="acc-btn" disabled={busy} onClick={() => {
                 setSections({ ...serverValues });setTotp('');setError('');setNotice('ยกเลิกการแก้ไขที่ยังไม่ได้บันทึกแล้ว');
               }}>ยกเลิกการแก้ไข</button>}
             </div>
+            </div>
+            <p id="layout-mfa-help" className="ly-help">
+              {dirty && !validTotp ? 'กรอกรหัส 6 หลักเพื่อเปิดปุ่มบันทึกร่าง' :
+                state.draft && !dirty && !validTotp ? 'กรอกรหัสใหม่เพื่อเปิดปุ่มอนุมัติเผยแพร่' :
+                  !dirty && !state.draft ? 'เริ่มจากกดสวิตช์ส่วนที่ต้องการเปิดหรือปิด' :
+                    'พร้อมดำเนินการ'}
+            </p>
           </div>
         )}
       </section>
-      <HomeCompositionEditor />
-      <SiteChromeVisibilityEditor />
-      <DynamicLayoutEditor />
+      </div>
+      <div hidden={tab !== 'order'}><HomeCompositionEditor /></div>
+      <div hidden={tab !== 'chrome'}><SiteChromeVisibilityEditor /></div>
+      <div hidden={tab !== 'extra'}><DynamicLayoutEditor /></div>
     </AdminControlCenterShell>
   );
 }

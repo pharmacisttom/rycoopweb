@@ -34,7 +34,7 @@ export default function ActivitiesPage() {
 
   useEffect(() => { if (selected) dialogRef.current?.focus(); }, [selected]);
   const photos = selected?.photos || [];
-  return <main className="container section" style={{ minHeight: '70vh' }}>
+  return <div className="section" style={{ minHeight: '70vh' }}><div className="container">
     <div className="section-title-wrap">
       <span className="section-badge">RYCOOP ACTIVITY GALLERY</span>
       <h1 className="section-title">ภาพกิจกรรมสหกรณ์</h1>
@@ -51,10 +51,10 @@ export default function ActivitiesPage() {
         <div style={{ padding: 18 }}>
           <h2 style={{ fontSize: '1.12rem', marginBottom: 8 }}>{album.title}</h2>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, color: '#64748b', fontSize: '.82rem' }}>
-            {album.event_date && <span><CalendarDays size={14} style={{ verticalAlign: 'middle' }}/> {album.event_date}</span>}
-            <span><Images size={14} style={{ verticalAlign: 'middle' }}/> {album.photo_count} ภาพ</span>
+            {album.event_date && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><CalendarDays size={14} aria-hidden="true"/>{album.event_date}</span>}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Images size={14} aria-hidden="true"/>{album.photo_count} ภาพ</span>
           </div>
-          {album.location && <p style={{ fontSize: '.85rem', marginTop: 8 }}><MapPin size={14} style={{ verticalAlign: 'middle' }}/> {album.location}</p>}
+          {album.location && <p style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '.85rem', marginTop: 8 }}><MapPin size={14} aria-hidden="true" style={{ flexShrink: 0 }}/>{album.location}</p>}
           <button type="button" className="btn btn-outline" style={{ marginTop: 14 }} onClick={() => open(album.id)}>ดูภาพทั้งหมด</button>
         </div>
       </article>)}
@@ -79,5 +79,5 @@ export default function ActivitiesPage() {
         </div>
       </div>
     </div>}
-  </main>;
+  </div></div>;
 }

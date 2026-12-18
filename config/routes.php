@@ -105,12 +105,39 @@ $router->get('/api/public/news', 'Api\\SpaApiController@news');
 $router->get('/api/public/news/{id}/gallery/{filename}', 'Api\\NewsGalleryImageController@published');
 $router->get('/api/admin/news/{id}/gallery/{filename}', 'Api\\NewsGalleryImageController@admin', [AuthMiddleware::class, new PermissionMiddleware('news', 'view')]);
 $router->get('/api/public/announcements', 'Api\\SpaApiController@announcements');
+$router->get('/api/public/events', 'Api\\SpaApiController@events');
 $router->get('/api/public/documents', 'Api\\SpaApiController@documents');
 $router->get('/api/public/documents/{id}/download', 'Public\\DocumentController@download');
 $router->get('/api/public/activities', 'Api\\ActivityGalleryController@publicAlbums');
 $router->get('/api/public/activities/{id}', 'Api\\ActivityGalleryController@publicAlbum');
 $router->get('/api/public/activities/{album}/photos/{photo}', 'Api\\ActivityGalleryController@photo');
 $router->get('/api/public/welfare', 'Api\\SpaApiController@welfare');
+
+$router->group(['prefix'=>'api/admin/hero-slides','middleware'=>[AuthMiddleware::class,new RoleMiddleware(['super_admin'])]],function(\App\Core\Router $r){
+    $r->get('','Admin\\HeroSlideCmsController@index');
+    $r->post('','Admin\\HeroSlideCmsController@store',[CsrfMiddleware::class]);
+    $r->post('/{id}/update','Admin\\HeroSlideCmsController@update',[CsrfMiddleware::class]);
+    $r->post('/{id}/delete','Admin\\HeroSlideCmsController@destroy',[CsrfMiddleware::class]);
+});
+
+$router->get('/api/public/frequent-documents', 'Admin\\FrequentDocumentController@published');
+$router->post('/api/admin/frequent-documents', 'Admin\\FrequentDocumentController@store', [AuthMiddleware::class, new RoleMiddleware(['super_admin']), CsrfMiddleware::class]);
+// Homepage card "สสธท. / หน่วยงานที่เกี่ยวข้อง": links editable by the super admin.
+$router->get('/api/public/related-links', 'Admin\\RelatedLinksController@published');
+$router->post('/api/admin/related-links', 'Admin\\RelatedLinksController@store', [AuthMiddleware::class, new RoleMiddleware(['super_admin']), CsrfMiddleware::class]);
+$router->post('/api/admin/related-links/reset', 'Admin\\RelatedLinksController@reset', [AuthMiddleware::class, new RoleMiddleware(['super_admin']), CsrfMiddleware::class]);
+
+// E-book and hero slide files: Nginx does not serve these upload folders directly.
+$router->get('/api/public/files/ebooks/{filename}', 'Api\\UploadedFileController@ebook');
+$router->get('/api/public/files/hero-slides/{filename}', 'Api\\UploadedFileController@heroSlide');
+$router->get('/api/public/ebooks', 'Admin\\EbookController@published');
+$router->group(['prefix'=>'api/admin/ebooks','middleware'=>[AuthMiddleware::class,new RoleMiddleware(['super_admin'])]],function(\App\Core\Router $r){
+    $r->get('','Admin\\EbookController@index');
+    $r->post('','Admin\\EbookController@store',[CsrfMiddleware::class]);
+    $r->post('/layout','Admin\\EbookController@layout',[CsrfMiddleware::class]);
+    $r->post('/{id}/update','Admin\\EbookController@update',[CsrfMiddleware::class]);
+    $r->post('/{id}/delete','Admin\\EbookController@destroy',[CsrfMiddleware::class]);
+});
 
 $router->group(['prefix'=>'api/admin/welfare','middleware'=>[AuthMiddleware::class,new RoleMiddleware(['super_admin'])]],function(\App\Core\Router $r){
     $r->get('','Admin\\WelfareCmsController@index');
@@ -239,6 +266,7 @@ $router->group(['prefix'=>'api/admin','middleware'=>[AuthMiddleware::class]],fun
     $r->post('/announcements/{id}/update','Admin\\AnnouncementController@update',[new PermissionMiddleware('announcements','view'),new PermissionMiddleware('announcements','edit'),CsrfMiddleware::class]);
     $r->get('/news','Api\\SpaApiController@adminNews',[new PermissionMiddleware('news','view')]);
     $r->post('/news','Api\\SpaApiController@createAdminNews',[new PermissionMiddleware('news','view'),new PermissionMiddleware('news','create'),CsrfMiddleware::class]);
+    $r->post('/news/order','Admin\\NewsOrderController@store',[new PermissionMiddleware('news','view'),new PermissionMiddleware('news','update'),CsrfMiddleware::class]);
     $r->post('/news/{id}/update','Api\\SpaApiController@updateAdminNews',[new PermissionMiddleware('news','view'),new PermissionMiddleware('news','update'),CsrfMiddleware::class]);
     $r->post('/news/{id}/publish','Admin\\NewsWorkflowController@publish',[new PermissionMiddleware('news','view'),new PermissionMiddleware('news','publish'),CsrfMiddleware::class]);
     $r->post('/news/{id}/delete','Api\\SpaApiController@deleteAdminNews',[new PermissionMiddleware('news','view'),new PermissionMiddleware('news','delete'),CsrfMiddleware::class]);

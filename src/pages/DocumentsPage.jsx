@@ -1,6 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Download, FileText, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Download, Eye, FileText, Search, X } from 'lucide-react';
 import { fetchDocuments } from '../services/api';
+import './ListingPages.css';
+
+const FORMAT_LABELS = {
+  'application/pdf': 'PDF',
+  'application/msword': 'DOC',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'DOCX',
+  'application/vnd.ms-excel': 'XLS',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'XLSX',
+};
+const formatTone = (label) => (label === 'PDF' ? 'pdf' : /^DOC/.test(label) ? 'doc' : /^XLS/.test(label) ? 'xls' : 'file');
 
 const formatBytes = (bytes) => {
   const size = Number(bytes);
@@ -8,10 +19,36 @@ const formatBytes = (bytes) => {
   return size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB` : `${(size / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+// Phones without a built-in PDF viewer cannot show a file inside the page.
+const canPreviewInPage = () => typeof navigator !== 'undefined' && navigator.pdfViewerEnabled !== false;
+
+function PreviewDialog({ doc, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
+  const url = `/api/public/documents/${encodeURIComponent(doc.id)}/download`;
+  return (
+    <dialog ref={ref} className="doc-preview" aria-labelledby="doc-preview-title" onClose={onClose}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="doc-preview-panel">
+        <header>
+          <h2 id="doc-preview-title">{doc.title}</h2>
+          <a className="dl-btn" href={url} download={`${doc.title}.pdf`}><Download size={16} aria-hidden="true" /> <span>ดาวน์โหลด</span></a>
+          <button type="button" className="doc-preview-close" onClick={onClose} aria-label="ปิดตัวอย่างเอกสาร"><X size={20} aria-hidden="true" /></button>
+        </header>
+        <iframe src={url} title={`ตัวอย่างเอกสาร ${doc.title}`} />
+      </div>
+    </dialog>
+  );
+}
+
 export default function DocumentsPage() {
+  const [preview, setPreview] = useState(null);
   const [documents, setDocuments] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('ทั้งหมด');
+  const [searchParams] = useSearchParams();
+  const [selectedCategory, setSelectedCategory] = useState(searchParams.get('category') || 'ทั้งหมด');
+  const requestedCategory = searchParams.get('category');
+  useEffect(() => { setSelectedCategory(requestedCategory || 'ทั้งหมด'); }, [requestedCategory]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -73,46 +110,68 @@ export default function DocumentsPage() {
           <p className="section-subtitle">ดาวน์โหลดแบบฟอร์มคำขอ ระเบียบ ข้อบังคับ และรายงานประจำปีของสหกรณ์</p>
           <div className="section-line" />
         </div>
-        <div className="surface-card" style={{ padding: '1.5rem', marginBottom: '2rem' }}>
-          <label htmlFor="document-search">ค้นหาเอกสาร</label>
-          <div style={{ position: 'relative' }}>
-            <Search size={18} style={{ position: 'absolute', left: 14, top: 14 }} />
-            <input id="document-search" className="form-control" style={{ paddingLeft: '2.75rem' }}
+        <div className="doc-layout">
+        <div className="doc-nav" role="group" aria-label="หมวดเอกสาร">
+          <p className="doc-nav-title" aria-hidden="true">หมวดเอกสาร</p>
+          {categories.map((category) => (
+            <button type="button" key={category} aria-pressed={selectedCategory === category}
+              onClick={() => setSelectedCategory(category)}>
+              <span>{category}</span>
+              {!loading && !error && (
+                <small>{category === 'ทั้งหมด' ? documents.length : documents.filter(doc => doc.category === category).length}</small>
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="doc-main">
+          <div className="lp-search">
+            <Search size={18} aria-hidden="true" />
+            <label htmlFor="document-search" className="sr-only">ค้นหาเอกสาร</label>
+            <input id="document-search" type="search" className="form-control"
               placeholder="ค้นหาชื่อแบบฟอร์มหรือหมวดหมู่" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
           </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
-            {categories.map((category) => (
-              <button type="button" key={category} className={selectedCategory === category ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
-                onClick={() => setSelectedCategory(category)}>{category}</button>
-            ))}
-          </div>
-        </div>
         {loading && <p role="status">กำลังโหลดรายการเอกสาร…</p>}
         {error && <div role="alert" className="surface-card" style={{ padding: 20 }}>
           <p>{error}</p><button type="button" className="btn btn-outline" onClick={() => window.location.reload()}>ลองใหม่</button>
         </div>}
-        {!loading && !error && <p role="status">พบเอกสาร {filteredDocs.length} รายการ</p>}
+        {!loading && !error && <p className="dl-count" role="status">พบเอกสาร {filteredDocs.length} รายการ</p>}
         {!loading && !error && groups.map(group => (
-          <section key={group.label} aria-label={group.label} style={{marginBottom:28}}>
-            <h2 style={{fontSize:'1.35rem',margin:'0 0 14px',borderBottom:'2px solid #d9e6f5',paddingBottom:10}}>
-              {group.label} <small style={{color:'#607089',fontWeight:400}}>({group.items.length} รายการ)</small>
+          <section key={group.label} aria-label={group.label} className="doc-group">
+            <h2 className="doc-group-title">
+              <span>{group.label}</span> <small>{group.items.length} รายการ</small>
             </h2>
-            {group.items.map(doc => (
-              <article key={doc.id} className="surface-card" style={{padding:'1.25rem 1.5rem',marginBottom:12,display:'flex',alignItems:'center',justifyContent:'space-between',gap:16,flexWrap:'wrap'}}>
-                <div style={{display:'flex',gap:16,alignItems:'center'}}>
-                  <FileText size={24} aria-hidden="true"/>
-                  <div><h3 style={{margin:'0 0 4px',fontSize:'1rem'}}>{doc.title}</h3><small>{formatBytes(doc.file_size)}</small></div>
-                </div>
-                <a className="btn btn-outline btn-sm" href={`/api/public/documents/${encodeURIComponent(doc.id)}/download`}
-                  target="_blank" rel="noopener noreferrer" aria-label={`เปิดเอกสาร ${doc.title}`}>
-                  <Download size={16} aria-hidden="true"/> เปิด/ดาวน์โหลด
-                </a>
-              </article>
-            ))}
+            <div className="dl-list">
+              {group.items.map(doc => {
+                const label = FORMAT_LABELS[doc.file_type] || 'ไฟล์';
+                return (
+                  <article key={doc.id} className="dl-row">
+                    <span className={`dl-ft is-${formatTone(label)}`} aria-hidden="true"><FileText size={16} /><b>{label}</b></span>
+                    <div className="dl-info">
+                      <h3 className="dl-title">{doc.title}</h3>
+                      <div className="dl-meta"><span>{formatBytes(doc.file_size)}</span></div>
+                    </div>
+                    <div className="dl-actions">
+                      {label === 'PDF' && canPreviewInPage() && (
+                        <button type="button" className="dl-btn" onClick={() => setPreview(doc)} aria-label={`ดูตัวอย่าง ${doc.title}`}>
+                          <Eye size={16} aria-hidden="true"/> <span>ดูตัวอย่าง</span>
+                        </button>
+                      )}
+                      <a className="dl-btn" href={`/api/public/documents/${encodeURIComponent(doc.id)}/download`}
+                        target="_blank" rel="noopener noreferrer" aria-label={`เปิดเอกสาร ${doc.title}`}>
+                        <Download size={16} aria-hidden="true"/> <span>ดาวน์โหลด</span>
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </section>
         ))}
-        {!loading && !error && filteredDocs.length === 0 && <p>ไม่พบเอกสารที่ค้นหา</p>}
+        {!loading && !error && filteredDocs.length === 0 && <p className="dl-empty">ไม่พบเอกสารที่ค้นหา</p>}
+        </div>
+        </div>
       </div>
+      {preview && <PreviewDialog doc={preview} onClose={() => setPreview(null)} />}
     </div>
   );
 }

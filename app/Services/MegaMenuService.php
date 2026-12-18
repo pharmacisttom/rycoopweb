@@ -55,11 +55,10 @@ final class MegaMenuService {
                 self::item('senior','สวัสดิการผู้สูงอายุ','/welfare','award','ความคุ้มครองสมาชิก'),
                 self::item('forms','แบบฟอร์มขอสวัสดิการ','/documents','download','ความคุ้มครองสมาชิก'),
             ]],
-            ['id'=>'news_docs','title'=>'ข่าวสารและเอกสาร','enabled'=>true,'items'=>[
+            ['id'=>'news_docs','title'=>'ข่าวสาร','enabled'=>true,'items'=>[
                 self::item('news','ข่าวประชาสัมพันธ์และกิจกรรม','/news','newspaper','ข่าวสารและกิจกรรม'),
                 self::item('announcements','ประกาศสำคัญ','/announcements','megaphone','ข่าวสารและกิจกรรม'),
                 self::item('calendar','ปฏิทินกิจกรรม','/calendar','calendar','ข่าวสารและกิจกรรม'),
-                self::item('docs','ดาวน์โหลดแบบฟอร์มและรายงาน','/documents','download','เอกสารและบริการดิจิทัล'),
                 self::item('receipt','ตรวจสอบใบเสร็จ','/verify-receipt','receipt','เอกสารและบริการดิจิทัล'),
             ]],
         ];

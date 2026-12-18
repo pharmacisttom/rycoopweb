@@ -77,3 +77,23 @@
 @media(prefers-reduced-motion:reduce) {
   .acc-shell .acc-sidebar-nav .acc-nav-group {transition:none;}
 }
+
+
+/* easier to scan: room around page content, folded groups as quiet rows */
+.acc-shell .acc-content > .admin-module { padding: clamp(12px, 2vw, 28px); }
+.acc-shell .acc-sidebar-nav .acc-nav-group:not(:has(.acc-nav-items)) { margin-block: 2px; padding-block: 0; border-color: transparent; background: transparent; box-shadow: none; }
+.acc-shell .acc-sidebar-nav .acc-nav-group:not(:has(.acc-nav-items)) .acc-nav-group-btn { min-height: 40px; background: transparent; border-color: transparent; box-shadow: none; }
+.acc-shell .acc-sidebar-nav .acc-nav-group:not(:has(.acc-nav-items)) .acc-nav-group-btn:hover { background: rgba(255, 255, 255, .08); }
+.acc-shell .acc-sidebar-nav .acc-nav-group-label span { white-space: normal; text-align: left; line-height: 1.35; }
+
+/* rounded buttons and inputs across the admin area */
+.acc-shell .acc-content :is(button, .acc-btn, .btn, a.acc-btn) { border-radius: 12px !important; }
+.acc-shell .acc-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-radius: 10px !important; }
+.acc-shell .acc-content input[type="file"]::file-selector-button { border-radius: 10px; }
+
+/* folded menu: AdminLTE forces a 250px minimum, which covered the page */
+@media (min-width: 921px) {
+  .acc-shell.is-collapsed .acc-sidebar { min-width: 0; max-width: 76px; width: 76px; }
+  .acc-shell.is-collapsed .acc-sidebar-nav { padding-inline: 8px; }
+  .acc-shell.is-collapsed .acc-nav-group-btn { justify-content: center; padding-inline: 0; }
+}

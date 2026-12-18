@@ -105,7 +105,7 @@ final class SiteNavigationCopyService
             'about_nav' => 'เกี่ยวกับสหกรณ์',
             'finance_nav' => 'บริการทางการเงิน',
             'welfare_nav' => 'สวัสดิการ',
-            'news_nav' => 'ข่าวสารและเอกสาร',
+            'news_nav' => 'ข่าวสาร',
             'member_nav' => 'ระบบสมาชิก',
             'documents_desc' => 'ข้อบังคับ ระเบียบ และนโยบายที่เผยแพร่',
             'finance_highlight_desc' => 'ติดตามข้อมูลฐานะการเงินที่สหกรณ์เผยแพร่อย่างเป็นทางการ',

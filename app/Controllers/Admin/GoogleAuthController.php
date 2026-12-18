@@ -284,7 +284,7 @@ class GoogleAuthController extends Controller
         $mfaRequired = \App\Services\PrOfficerPolicy::requiresMfa($roleSlug);
 
         // The Google identity row's id is NOT the local users.id.
-        // Never pass the identity-link primary key into Auth::login().
+        // Never pass the identity-link primary key into the session login call.
         $sessionIdentity = $identity;
         $sessionIdentity['id'] = $userId;
         $sessionIdentity['email'] = (string) ($identity['user_email'] ?? '');

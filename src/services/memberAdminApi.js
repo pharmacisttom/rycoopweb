@@ -14,7 +14,10 @@ export async function memberAdminApi(path, { data, signal } = {}) {
   const text = await response.text();
   let result;
   try { result = JSON.parse(text); }
-  catch { throw Object.assign(new Error(`เซิร์ฟเวอร์ส่งข้อมูลไม่ถูกต้อง (HTTP ${response.status}) กรุณาให้ผู้ดูแลตรวจ PHP และเส้นทาง API`), { status: response.status, code: 'INVALID_API_RESPONSE' }); }
+  catch {
+    if (response.status === 413) throw Object.assign(new Error('ไฟล์ที่ส่งมีขนาดรวมใหญ่เกินที่เซิร์ฟเวอร์รับได้ (รวมทุกไฟล์ไม่เกิน 25 MB) ลองลดขนาดไฟล์หรือรูปปก แล้วส่งใหม่'), { status: 413, code: 'PAYLOAD_TOO_LARGE' });
+    throw Object.assign(new Error(`เซิร์ฟเวอร์ส่งข้อมูลไม่ถูกต้อง (HTTP ${response.status}) กรุณาให้ผู้ดูแลตรวจ PHP และเส้นทาง API`), { status: response.status, code: 'INVALID_API_RESPONSE' });
+  }
   if (!response.ok || !result.success) {
     throw Object.assign(new Error(result.message || 'ไม่สามารถโหลดข้อมูลได้'), { status: response.status, code: result.code, reference: result.reference || result.correlation_id, context: result.context, missing: result.missing });
   }

@@ -5,7 +5,7 @@ import { PeopleDirectoryPage } from './BoardPage';
 
 
 export default function BoardOfficerPage() {
-  const { COOP_INFO, STAFF_MEMBERS, legacyReference } = usePublicInformation();
+  const { COOP_INFO, STAFF_MEMBERS } = usePublicInformation();
   const staff = Array.isArray(STAFF_MEMBERS)
     ? STAFF_MEMBERS.filter(person => person && typeof person === 'object')
       .map((person, index) => ({ ...person, _originalOrder: index }))
@@ -24,8 +24,6 @@ export default function BoardOfficerPage() {
       Icon={UsersRound}
       members={staff}
       type="staff"
-    >
-      <p className="board-source-note">ข้อมูลอ้างอิงจาก <a href={legacyReference.sources.staff.url}>เว็บไซต์เดิมของสหกรณ์</a> ตรวจเทียบ {legacyReference.sources.staff.checkedOn}</p>
-    </PeopleDirectoryPage>
+    />
   );
 }

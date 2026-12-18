@@ -28,7 +28,7 @@ const fields = {
 };
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 const tupleSection = section => ['advisors','auditors'].includes(section);
-const viewRow = (row, section) => tupleSection(section) ? { name: row[0], position: row[1] } : row;
+const viewRow = (row, section) => tupleSection(section) ? { name: row[0], position: row[1], image: row[2] || '' } : row;
 const labelOf = row => row?.name || row?.title || row?.type || 'รายการใหม่';
 const safeRows = (value, section) => section === 'profile'
   ? (value && !Array.isArray(value) && typeof value === 'object' ? [value] : [])
@@ -73,6 +73,7 @@ export default function PublicContentAdminPage() {
   const [dirty,setDirty]=useState(false),[preview,setPreview]=useState(false);
   const [mediaBusy,setMediaBusy]=useState(false);
   const staffPhotoFileRef=useRef(null);
+  const loadedSection=useRef('');
   const sectionRef=useRef(section);
   sectionRef.current=section;
   const [carrySelection,setCarrySelection]=useState([]);
@@ -123,18 +124,26 @@ export default function PublicContentAdminPage() {
     }
     setSection(requestedSection);
   }, [requestedSection, sections, section, dirty, setSearchParams]);
-  useEffect(()=>{if(!section)return;const controller=new AbortController();setLoading(true);setError('');setData(null);setValue(null);setSelected(0);setDirty(false);setPreview(false);setNote('');setCarrySelection([]);
+  useEffect(()=>{if(!section)return;const controller=new AbortController();setLoading(true);setError('');if(loadedSection.current!==section){loadedSection.current=section;setData(null);setValue(null);setSelected(0);}setDirty(false);setPreview(false);setNote('');setCarrySelection([]);
     memberAdminApi(`/api/admin/public-content/sections/${section}`,{signal:controller.signal}).then(result=>{setData(result);setValue(result.value);}).catch(e=>{if(e.name!=='AbortError')setError(e.message);}).finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return()=>controller.abort();
   },[section,refresh]);
   useEffect(()=>{const warn=e=>{if(dirty){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
+  // The person being edited must be one the list is showing (first of the chosen term).
+  useEffect(()=>{if(section!=='boards'||!Array.isArray(value)||boardTermFilter==='ทั้งหมด'||value[selected]?.term===boardTermFilter)return;const first=value.findIndex(person=>person?.term===boardTermFilter);if(first>=0)setSelected(first);},[section,boardTermFilter,!!value]);
   const boardAudit=section==='boards'?auditBoardTerms(value):[];
   const rows=safeRows(value,section);
+  const isPeople=['boards','staff'].includes(section)||tupleSection(section);
   const original=rows?.[selected];
   const row=original?viewRow(original,section):null;
   function change(key,newValue){setValue(current=>{
     if(section==='profile')return {...current,[key]:newValue};
-    return current.map((item,index)=>index!==selected?item:tupleSection(section)?[key==='name'?newValue:item[0],key==='position'?newValue:item[1]]:{...item,[key]:newValue});
+    return current.map((item,index)=>{
+      if(index!==selected)return item;
+      if(!tupleSection(section))return {...item,[key]:newValue};
+      const next={...viewRow(item,section),[key]:newValue};
+      return next.image?[next.name,next.position,next.image]:[next.name,next.position];
+    });
   });setDirty(true);}
   function add(){
     if(!Array.isArray(value) || section==='profile' || busy || mediaBusy)return;
@@ -191,7 +200,7 @@ export default function PublicContentAdminPage() {
     setMessage('เพิ่มรายการกรรมการทดแทนเป็นร่างแล้ว: กรอกข้อมูลและเผยแพร่ก่อน จากนั้นปรับคณะอนุกรรมการให้ชี้รายการใหม่ แล้วจึงนำกรรมการเดิมออกตามขั้นตอนรักษาประวัติ');
   }
   async function uploadPersonPhoto(file){
-    if(!file||!['boards','staff'].includes(section)||!row||!definition?.canEdit||busy||mediaBusy)return;
+    if(!file||!(['boards','staff'].includes(section)||tupleSection(section))||!row||!definition?.canEdit||busy||mediaBusy)return;
     const targetSection=section, targetId=row.id, targetIndex=selected;
     if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>10*1024*1024){
       setError('รองรับเฉพาะ JPEG, PNG, WebP ขนาดไม่เกิน 10 MB');
@@ -207,7 +216,10 @@ export default function PublicContentAdminPage() {
         return;
       }
       // Lock the response to the exact row ID and array index used at upload start.
-      setValue(current=>applyPersonPhotoToDraft(current,{currentSection:sectionRef.current,targetSection,targetId,targetIndex,url:photo}));
+      // Advisors and auditors are [name, position, photo] rows without IDs; selection is locked while uploading.
+      setValue(current=>tupleSection(targetSection)
+        ?current.map((item,index)=>index===targetIndex?[item[0],item[1],photo]:item)
+        :applyPersonPhotoToDraft(current,{currentSection:sectionRef.current,targetSection,targetId,targetIndex,url:photo}));
       setDirty(true);
       setMessage('อัปโหลดรูปบุคลากรแล้ว กรุณาบันทึกร่างและอนุมัติเผยแพร่ก่อนภาพเปลี่ยนบนเว็บไซต์');
       showToast('อัปโหลดรูปภาพสำเร็จ');
@@ -292,11 +304,9 @@ export default function PublicContentAdminPage() {
     }}>โหลดล่าสุด</button>
     {loading&&<p role="status">กำลังโหลดข้อมูล...</p>}{!loading&&!sections.length&&!error&&<p>ยังไม่มีสิทธิ์ดูข้อมูลส่วนนี้ กรุณาติดต่อผู้ดูแลระบบ</p>}
     {value&&data&&<>
-      {section!=='profile'&&Array.isArray(value)&&<div className="public-content-toolbar"><label>เลือกรายการ <select value={selected} disabled={busy||mediaBusy} onChange={e=>setSelected(Number(e.target.value))}>{value.map((item,index)=><option key={index} value={index}>{index+1}. {labelOf(viewRow(item,section))}</option>)}</select></label>{definition?.canEdit&&<><button disabled={busy||mediaBusy} onClick={add}>เพิ่มรายการ</button>{[-1,1].map(offset=><button key={offset} disabled={busy||mediaBusy||selected+offset<0||selected+offset>=value.length} onClick={()=>{const next=[...value];[next[selected],next[selected+offset]]=[next[selected+offset],next[selected]];setValue(next);setSelected(selected+offset);setDirty(true);}}>{offset<0?'เลื่อนขึ้น':'เลื่อนลง'}</button>)}<button disabled={busy||mediaBusy||!value.length} onClick={async ()=>{
-        const confirmed = await showDeleteConfirm('นำรายการออกจากร่าง?', 'นำรายการนี้ออกจากร่าง? ข้อมูลจริงยังไม่เปลี่ยนจนกว่าจะเผยแพร่');
-        if(!confirmed) return;
-        setValue(value.filter((_,index)=>index!==selected));setSelected(0);setDirty(true);
-      }}>นำออกจากร่าง</button></>}</div>}
+      {isPeople&&<p className="pc-steps"><strong>วิธีแก้:</strong> <span>1. กดเลือกคนทางซ้าย</span><span>2. แก้ข้อมูลหรือรูปทางขวา</span><span>3. กรอกเหตุผล แล้วกดบันทึกร่าง</span><span>4. กดอนุมัติในตารางประวัติด้านล่าง</span></p>}
+      <div className={isPeople?'pc-workspace':undefined}>
+      <div className={isPeople?'pc-list':undefined}>
       {section==='staff'&&Array.isArray(value)&&<section className="surface-card public-content-board-directory" aria-label="เลือกเจ้าหน้าที่เพื่อแก้ไขข้อมูลและรูปภาพ">
         <header className="public-content-board-tools-heading">
           <h3>ทำเนียบเจ้าหน้าที่ · จัดการรูปบุคลากร</h3>
@@ -313,6 +323,46 @@ export default function PublicContentAdminPage() {
           </button>)}
         </div>
       </section>}
+      {section==='boards'&&Array.isArray(value)&&<section className="surface-card public-content-board-directory" aria-label="เลือกกรรมการเพื่อแก้ไขข้อมูลและรูปภาพ">
+        <header className="public-content-board-tools-heading">
+          <h3>ทำเนียบกรรมการแยกตามชุด · จัดการรูปทุกท่าน</h3>
+          <p>เลือกกรรมการเพื่อแก้ชื่อ ตำแหน่ง รูปภาพและสถานะ โดยการเปลี่ยนแปลงจะบันทึกเป็นร่างและต้องอนุมัติเผยแพร่</p>
+        </header>
+        <div className="public-content-board-term-tabs">
+          {['ชุดที่ 39','ชุดที่ 38','ทั้งหมด'].map(term=><button key={term} type="button"
+            className={boardTermFilter===term?'is-active':''}
+            aria-pressed={boardTermFilter===term} onClick={()=>boardTermFilter!==term&&setBoardTermFilter(term)}>{term}</button>)}
+        </div>
+        <div className="public-content-board-people-grid">
+          {value.map((person,index)=>({...person,index})).filter(person=>boardTermFilter==='ทั้งหมด'||person.term===boardTermFilter).map(person=>
+            <button type="button" key={person.id||person.index} className={'public-content-board-person-tile'+(selected===person.index?' is-selected':'')}
+              aria-pressed={selected===person.index} disabled={busy||mediaBusy} onClick={()=>setSelected(person.index)}>
+              {person.image?<img src={person.image} alt="" loading="lazy"/>:<span className="public-content-board-person-noimg">ยังไม่มีรูป</span>}
+              <strong>{person.name||'รอกรอกชื่อ'}</strong>
+              <small>{person.position||'ยังไม่ระบุตำแหน่ง'}</small>
+              <span>{person.status==='former'?'พ้นตำแหน่ง':person.term}</span>
+            </button>)}
+        </div>
+      </section>}
+      {tupleSection(section)&&Array.isArray(value)&&<section className="surface-card public-content-board-directory" aria-label={'เลือก'+(definition?.label||'รายชื่อ')}>
+        <div className="public-content-board-people-grid">
+          {value.map((item,index)=>({person:viewRow(item,section),index})).map(({person,index})=>
+            <button type="button" key={index} className={'public-content-board-person-tile'+(selected===index?' is-selected':'')}
+              aria-pressed={selected===index} disabled={busy||mediaBusy} onClick={()=>setSelected(index)}>
+              {person.image?<img src={person.image} alt="" loading="lazy"/>:<span className="public-content-board-person-noimg">ยังไม่มีรูป</span>}
+              <strong>{person.name||'รอกรอกชื่อ'}</strong>
+              <small>{person.position||'ยังไม่ระบุตำแหน่ง'}</small>
+            </button>)}
+        </div>
+      </section>}
+      </div>
+      <div className={isPeople?'pc-detail':undefined}>
+      {isPeople&&row&&<h3 className="pc-editing">กำลังแก้: {row.name||'รายการใหม่'}</h3>}
+      {section!=='profile'&&Array.isArray(value)&&<div className="public-content-toolbar"><label>เลือกรายการ <select value={selected} disabled={busy||mediaBusy} onChange={e=>setSelected(Number(e.target.value))}>{value.map((item,index)=><option key={index} value={index}>{index+1}. {labelOf(viewRow(item,section))}</option>)}</select></label>{definition?.canEdit&&<><button disabled={busy||mediaBusy} onClick={add}>เพิ่มรายการ</button>{[-1,1].map(offset=><button key={offset} disabled={busy||mediaBusy||selected+offset<0||selected+offset>=value.length} onClick={()=>{const next=[...value];[next[selected],next[selected+offset]]=[next[selected+offset],next[selected]];setValue(next);setSelected(selected+offset);setDirty(true);}}>{offset<0?'เลื่อนขึ้น':'เลื่อนลง'}</button>)}<button disabled={busy||mediaBusy||!value.length} onClick={async ()=>{
+        const confirmed = await showDeleteConfirm('นำรายการออกจากร่าง?', 'นำรายการนี้ออกจากร่าง? ข้อมูลจริงยังไม่เปลี่ยนจนกว่าจะเผยแพร่');
+        if(!confirmed) return;
+        setValue(value.filter((_,index)=>index!==selected));setSelected(0);setDirty(true);
+      }}>นำออกจากร่าง</button></>}</div>}
       {section==='staff'&&row&&definition?.canEdit&&<section className="surface-card public-content-board-tools" aria-label="อัปโหลดรูปเจ้าหน้าที่">
         <header className="public-content-board-tools-heading">
           <h3>รูปภาพเจ้าหน้าที่: {row.name||'รายการใหม่'}</h3>
@@ -340,59 +390,24 @@ export default function PublicContentAdminPage() {
           </figure>:<p className="public-content-board-no-photo">ยังไม่มีรูปเจ้าหน้าที่ในรายการนี้</p>}
         </div>
       </section>}
-      {section==='boards'&&Array.isArray(value)&&<section className="surface-card public-content-board-directory" aria-label="เลือกกรรมการเพื่อแก้ไขข้อมูลและรูปภาพ">
+      {tupleSection(section)&&row&&definition?.canEdit&&<section className="surface-card public-content-board-tools" aria-label={'รูปภาพ'+definition.label}>
         <header className="public-content-board-tools-heading">
-          <h3>ทำเนียบกรรมการแยกตามชุด · จัดการรูปทุกท่าน</h3>
-          <p>เลือกกรรมการเพื่อแก้ชื่อ ตำแหน่ง รูปภาพและสถานะ โดยการเปลี่ยนแปลงจะบันทึกเป็นร่างและต้องอนุมัติเผยแพร่</p>
+          <h3>รูปภาพ{definition.label}: {row.name||'รายการใหม่'}</h3>
+          <p>เลือกรายการด้านบน แล้วอัปโหลดรูป JPEG, PNG, WebP ไม่เกิน 10 MB (ไม่ใส่ก็ได้)</p>
         </header>
-        <div className="public-content-board-term-tabs">
-          {['ชุดที่ 39','ชุดที่ 38','ทั้งหมด'].map(term=><button key={term} type="button"
-            className={boardTermFilter===term?'is-active':''}
-            aria-pressed={boardTermFilter===term} onClick={()=>boardTermFilter!==term&&setBoardTermFilter(term)}>{term}</button>)}
+        <div className="public-content-board-media">
+          <label htmlFor="public-content-adviser-photo">เพิ่มหรือเปลี่ยนรูป</label>
+          <input id="public-content-adviser-photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||mediaBusy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)uploadPersonPhoto(file);}} />
+          {mediaBusy&&<p role="status">กำลังอัปโหลดรูปภาพ...</p>}
+          {row.image&&<button type="button" className="btn btn-outline" disabled={busy||mediaBusy}
+            onClick={async()=>{const ok=await showDeleteConfirm('นำรูปออกจากร่าง?', 'ภาพเดิมยังอยู่บนเว็บไซต์จริงจนกว่าจะเผยแพร่ร่างใหม่');if(ok)change('image','');}}>
+            นำรูปออกจากร่าง
+          </button>}
+          {row.image ? <figure className="public-content-board-photo-preview">
+            <img src={row.image} alt={'ตัวอย่างรูป '+row.name} loading="lazy"/>
+            <figcaption>ตัวอย่างรูปภาพ: {row.name}</figcaption>
+          </figure> : <p className="public-content-board-no-photo">ยังไม่มีรูปในรายการนี้</p>}
         </div>
-        <div className="public-content-board-people-grid">
-          {value.map((person,index)=>({...person,index})).filter(person=>boardTermFilter==='ทั้งหมด'||person.term===boardTermFilter).map(person=>
-            <button type="button" key={person.id||person.index} className={'public-content-board-person-tile'+(selected===person.index?' is-selected':'')}
-              aria-pressed={selected===person.index} disabled={busy||mediaBusy} onClick={()=>setSelected(person.index)}>
-              {person.image?<img src={person.image} alt="" loading="lazy"/>:<span className="public-content-board-person-noimg">ยังไม่มีรูป</span>}
-              <strong>{person.name||'รอกรอกชื่อ'}</strong>
-              <small>{person.position||'ยังไม่ระบุตำแหน่ง'}</small>
-              <span>{person.status==='former'?'พ้นตำแหน่ง':person.term}</span>
-            </button>)}
-        </div>
-      </section>}
-      {section==='boards'&&<section className="public-content-board-audit surface-card" aria-labelledby="board-audit-heading">
-        <h3 id="board-audit-heading">ตรวจสอบคณะกรรมการชุดที่ 38 และ 39</h3>
-        <p>เกณฑ์ตรวจรับชุดละ 15 คน (ไม่รวมผู้พ้นตำแหน่ง) รายชื่อชุดเก่ายังคงเดิม และไม่รวมที่ปรึกษาหรือผู้ตรวจสอบกิจการ</p>
-        <div className="public-content-board-audit-grid">
-          {boardAudit.map(term=><article key={term.term} className="public-content-board-audit-term">
-            <h4>{term.term} — {term.count}/15 คน</h4>
-            <ul>{term.assigned.map(role=><li key={role.position}>{role.position}: {role.count} คน</li>)}</ul>
-            {term.complete?<p className="public-content-board-audit-ok">ผ่านเกณฑ์โครงสร้าง</p>:<div className="public-content-board-audit-warning">
-              <strong>ต้องตรวจสอบข้อมูล:</strong>
-              <ul>{term.issues.map(issue=><li key={issue}>{issue}</li>)}</ul>
-            </div>}
-          </article>)}
-        </div>
-        <p className="public-content-board-audit-note">เป็นการตรวจข้อมูลในตัวแก้ไขเท่านั้น ระบบไม่เปลี่ยนตำแหน่งหรือรายชื่ออัตโนมัติ กรุณาตรวจเอกสารแต่งตั้งก่อนเผยแพร่</p>
-      </section>}
-      {section==='boards'&&definition?.canEdit&&<section className="surface-card public-content-board-tools" aria-label="คัดเลือกกรรมการดำรงตำแหน่งต่อในชุด 39" style={{marginBottom:20}}>
-        <h3>คัดเลือกกรรมการที่ดำรงตำแหน่งต่อ: ชุดที่ 38 → ชุดที่ 39</h3>
-        <p>เลือกรายชื่อหลายท่านเพื่อสร้างสำเนาในร่างชุดที่ 39 โดยข้อมูลและรูปเดิมของชุด 38 ไม่ถูกแก้ไข ระบบจะไม่คัดลอกรายชื่อที่อยู่ในชุด 39 แล้ว</p>
-        <div className="board-carry-grid">
-          {value.filter(p=>p?.term==='ชุดที่ 38'&&p.status!=='former').map(person=>{
-            const checked=carrySelection.includes(Number(person.id));
-            return <label className="board-carry-person" key={person.id}>
-              <input type="checkbox" checked={checked} disabled={busy||mediaBusy}
-                onChange={e=>setCarrySelection(prev=>e.target.checked?[...prev,Number(person.id)]:prev.filter(id=>id!==Number(person.id)))}/>
-              {person.image?<img src={person.image} alt="" loading="lazy"/>:<span className="board-carry-placeholder">ไม่มีรูป</span>}
-              <span><strong>{person.name}</strong><small>{person.position}</small></span>
-            </label>;
-          })}
-        </div>
-        <button type="button" className="btn btn-primary" disabled={busy||mediaBusy||carrySelection.length===0}
-          onClick={carryBoardsTo39}>คัดลอก {carrySelection.length} ท่านไปเป็นร่างชุดที่ 39</button>
-        <p className="public-content-board-audit-note">ต้องตรวจรายชื่อและตำแหน่งจริงจากเอกสารแต่งตั้งก่อน Publish ห้ามถือว่าการคัดลอกเป็นคำสั่งแต่งตั้งอัตโนมัติ</p>
       </section>}
       {section==='boards'&&row&&definition?.canEdit&&<section className="surface-card public-content-board-tools" aria-labelledby="board-tools-heading">
         <header className="public-content-board-tools-heading">
@@ -436,6 +451,44 @@ export default function PublicContentAdminPage() {
         <label>วันที่มีผล (ค.ศ.) <input type="date" required value={effective} onChange={e=>setEffective(e.target.value)}/></label><label>เอกสารหรือหน้าอ้างอิง (HTTPS) <input type="url" required value={source} onChange={e=>setSource(e.target.value)}/></label><label>เหตุผลการแก้ไข <textarea required maxLength={1000} value={note} onChange={e=>setNote(e.target.value)}/></label>
         <label>วันสิ้นสุด (ไม่บังคับ)<input type="date" min={effective} value={expires} onChange={e=>{setExpires(e.target.value);setDirty(true);}} /></label><button type="submit" className="btn btn-primary">บันทึกร่างเพื่อรอเผยแพร่</button>
       </fieldset></form>
+      </div>
+      </div>
+      {section==='boards'&&<details className="pc-extra"><summary>เครื่องมือเพิ่มเติม: ตรวจจำนวนกรรมการ และคัดลอกจากชุด 38 ไปชุด 39</summary>
+      {section==='boards'&&<section className="public-content-board-audit surface-card" aria-labelledby="board-audit-heading">
+        <h3 id="board-audit-heading">ตรวจสอบคณะกรรมการชุดที่ 38 และ 39</h3>
+        <p>เกณฑ์ตรวจรับชุดละ 15 คน (ไม่รวมผู้พ้นตำแหน่ง) รายชื่อชุดเก่ายังคงเดิม และไม่รวมที่ปรึกษาหรือผู้ตรวจสอบกิจการ</p>
+        <div className="public-content-board-audit-grid">
+          {boardAudit.map(term=><article key={term.term} className="public-content-board-audit-term">
+            <h4>{term.term} — {term.count}/15 คน</h4>
+            <ul>{term.assigned.map(role=><li key={role.position}>{role.position}: {role.count} คน</li>)}</ul>
+            {term.complete?<p className="public-content-board-audit-ok">ผ่านเกณฑ์โครงสร้าง</p>:<div className="public-content-board-audit-warning">
+              <strong>ต้องตรวจสอบข้อมูล:</strong>
+              <ul>{term.issues.map(issue=><li key={issue}>{issue}</li>)}</ul>
+            </div>}
+          </article>)}
+        </div>
+        <p className="public-content-board-audit-note">เป็นการตรวจข้อมูลในตัวแก้ไขเท่านั้น ระบบไม่เปลี่ยนตำแหน่งหรือรายชื่ออัตโนมัติ กรุณาตรวจเอกสารแต่งตั้งก่อนเผยแพร่</p>
+      </section>}
+      {section==='boards'&&definition?.canEdit&&<section className="surface-card public-content-board-tools" aria-label="คัดเลือกกรรมการดำรงตำแหน่งต่อในชุด 39" style={{marginBottom:20}}>
+        <h3>คัดเลือกกรรมการที่ดำรงตำแหน่งต่อ: ชุดที่ 38 → ชุดที่ 39</h3>
+        <p>เลือกรายชื่อหลายท่านเพื่อสร้างสำเนาในร่างชุดที่ 39 โดยข้อมูลและรูปเดิมของชุด 38 ไม่ถูกแก้ไข ระบบจะไม่คัดลอกรายชื่อที่อยู่ในชุด 39 แล้ว</p>
+        <div className="board-carry-grid">
+          {value.filter(p=>p?.term==='ชุดที่ 38'&&p.status!=='former').map(person=>{
+            const checked=carrySelection.includes(Number(person.id));
+            return <label className="board-carry-person" key={person.id}>
+              <input type="checkbox" checked={checked} disabled={busy||mediaBusy}
+                onChange={e=>setCarrySelection(prev=>e.target.checked?[...prev,Number(person.id)]:prev.filter(id=>id!==Number(person.id)))}/>
+              {person.image?<img src={person.image} alt="" loading="lazy"/>:<span className="board-carry-placeholder">ไม่มีรูป</span>}
+              <span><strong>{person.name}</strong><small>{person.position}</small></span>
+            </label>;
+          })}
+        </div>
+        <button type="button" className="btn btn-primary" disabled={busy||mediaBusy||carrySelection.length===0}
+          onClick={carryBoardsTo39}>คัดลอก {carrySelection.length} ท่านไปเป็นร่างชุดที่ 39</button>
+        <p className="public-content-board-audit-note">ต้องตรวจรายชื่อและตำแหน่งจริงจากเอกสารแต่งตั้งก่อน Publish ห้ามถือว่าการคัดลอกเป็นคำสั่งแต่งตั้งอัตโนมัติ</p>
+      </section>}
+      </details>}
+
       <button className="btn btn-outline" onClick={()=>setPreview(p=>!p)}>ดูตัวอย่างร่าง</button>{preview&&<Preview value={value} section={section} boardNames={boardNames}/>}
       {/* -------------------------------------------------------------
           ร่างและประวัติการเผยแพร่ (Data Table)

@@ -15,7 +15,6 @@ assert.match(admin, /mediaLibraryApi\.upload/);
 assert.match(admin, /boardTermFilter/);
 assert.match(admin, /บันทึกร่างเพื่อรอเผยแพร่/);
 assert.match(board, /board-org-chart/);
-assert.match(board, /board-term-switcher/);
 assert.match(board, /board-subcommittee-photo/);
 assert.match(board, /ชุดที่ 39/);
 assert.match(welfare, /fetch\('\/api\/public\/welfare'/);

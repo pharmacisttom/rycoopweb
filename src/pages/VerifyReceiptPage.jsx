@@ -124,7 +124,7 @@ export default function VerifyReceiptPage() {
             </div>
 
             {/* Receipt Items Table */}
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
+            <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
               <thead>
                 <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border-subtle)' }}>
                   <th style={{ padding: '0.75rem', textAlign: 'left' }}>รายการชำระ</th>
@@ -149,7 +149,7 @@ export default function VerifyReceiptPage() {
                   </td>
                 </tr>
               </tbody>
-            </table>
+            </table></div>
 
             {/* Digital Signature Info */}
             <div style={{ background: 'var(--bg-subtle)', padding: '1rem', borderRadius: '8px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
