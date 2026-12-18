@@ -16,6 +16,14 @@ const MAX_MB = 20;
 const byOrder = (a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0) || Number(a.id) - Number(b.id);
 const thisYear = () => new Date().getFullYear() + 543;
 
+// After the list reloads, an open form keeps only what the user changed. Everything else, including the version, comes from the latest list.
+function rebase(form, documents) {
+  const latest = form?.id && documents.find((d) => d.id === form.id);
+  if (!latest) return form;
+  const keep = (key) => (form[key] === form.original[key] ? latest[key] : form[key]);
+  return { ...latest, title: keep('title'), status: keep('status'), original: latest };
+}
+
 export default function AdminGovernancePage() {
   const { can } = useAuth();
   const [data, setData] = useState(null);
@@ -36,6 +44,7 @@ export default function AdminGovernancePage() {
       .then((r) => {
         if (!Array.isArray(r.data) || !Array.isArray(r.categories)) throw new Error('ข้อมูลจากเซิร์ฟเวอร์ไม่ครบถ้วน');
         setData(r);
+        setEditing((form) => rebase(form, r.data));
       })
       .catch((e) => { if (e.name !== 'AbortError') setError(e.message); })
       .finally(() => { if (!c.signal.aborted) setLoading(false); });
@@ -46,17 +55,18 @@ export default function AdminGovernancePage() {
   const books = category ? data.data.filter((d) => String(d.category_id) === String(category.id)).sort(byOrder) : [];
   const canEdit = can('documents.edit');
   const reload = () => setRevision((v) => v + 1);
+  const locked = busy || loading; // until the list has reloaded, its versions are out of date
 
   function open(book) {
     setFile(null);
     setEditing(book
-      ? { ...book }
+      ? { ...book, original: book }
       : { title: '', status: 'active', year: thisYear(), sort_order: (books.length ? Number(books[books.length - 1].sort_order ?? 0) : 0) + 1 });
   }
 
   async function save(e) {
     e.preventDefault();
-    if (busy || !editing || !category) return;
+    if (locked || !editing || !category) return;
     if (!editing.title.trim()) { showError('ยังบันทึกไม่ได้', 'กรุณาใส่ชื่อเอกสาร'); return; }
     if (file && file.size > MAX_MB * 1024 * 1024) {
       showError('ไฟล์ใหญ่เกินไป', `ไฟล์มีขนาด ${(file.size / 1048576).toFixed(1)} MB ต้องไม่เกิน ${MAX_MB} MB กรุณาบีบอัดไฟล์ก่อน`);
@@ -82,7 +92,10 @@ export default function AdminGovernancePage() {
       showSuccess('บันทึกแล้ว', 'หน้าธรรมาภิบาลจะแสดงตามนี้');
       reload();
     } catch (err) {
-      showError('บันทึกไม่สำเร็จ', err.message);
+      showError('บันทึกไม่สำเร็จ', err.code === 'STALE_VERSION'
+        ? 'ข้อมูลเล่มนี้เพิ่งถูกแก้จากที่อื่น สิ่งที่คุณกรอกยังอยู่ ตรวจดูอีกครั้งแล้วกดบันทึก'
+        : err.message);
+      if (editing.id) reload();
     } finally {
       setBusy(false);
     }
@@ -127,7 +140,7 @@ export default function AdminGovernancePage() {
 
   // Numbers the governance books 1, 2, 3... in their new order. Other categories are untouched.
   async function move(from, to) {
-    if (busy || from === to || to < 0 || to >= books.length) return;
+    if (locked || from === to || to < 0 || to >= books.length) return;
     const list = [...books];
     list.splice(to, 0, ...list.splice(from, 1));
     const changes = list.map((book, i) => ({ book, order: i + 1 })).filter(({ book, order }) => Number(book.sort_order ?? 0) !== order);
@@ -159,7 +172,7 @@ export default function AdminGovernancePage() {
         actions={<>
           <Link className="acc-btn" to={GOVERNANCE_PATH}>ดูหน้าธรรมาภิบาล</Link>
           {category && can('documents.create') && (
-            <button type="button" className="acc-btn primary hs-add" disabled={busy || loading} onClick={() => open(null)}>+ เพิ่มเอกสาร</button>
+            <button type="button" className="acc-btn primary hs-add" disabled={locked} onClick={() => open(null)}>+ เพิ่มเอกสาร</button>
           )}
         </>}
       />
@@ -181,7 +194,7 @@ export default function AdminGovernancePage() {
               </select>
             </label>
             <div className="hs-actions">
-              <button type="submit" className="acc-btn primary" disabled={busy}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
+              <button type="submit" className="acc-btn primary" disabled={locked}>{busy ? 'กำลังบันทึก…' : 'บันทึก'}</button>
               <button type="button" className="acc-btn" disabled={busy} onClick={() => { setEditing(null); setFile(null); }}>ยกเลิก</button>
             </div>
           </form>
@@ -201,7 +214,7 @@ export default function AdminGovernancePage() {
                 <li
                   key={book.id}
                   className={`eb-book${over === book.id ? ' is-over' : ''}${dragging?.id === book.id ? ' is-dragging' : ''}${book.status === 'active' ? '' : ' gov-hidden'}`}
-                  draggable={canEdit && !busy}
+                  draggable={canEdit && !locked}
                   onDragStart={(e) => startDrag(e, book)}
                   onDragOver={(e) => { if (dragging) { e.preventDefault(); setOver(book.id); } }}
                   onDrop={(e) => { e.preventDefault(); if (dragging) move(books.findIndex((b) => b.id === dragging.id), i); endDrag(); }}
@@ -217,17 +230,17 @@ export default function AdminGovernancePage() {
                   {!book.file_path && <small className="gov-warn">ยังไม่มีไฟล์</small>}
                   {canEdit && (
                     <div className="eb-move">
-                      <button type="button" className="acc-btn" disabled={busy || i === 0} onClick={() => move(i, i - 1)} aria-label={`เลื่อน ${book.title} ไปทางซ้าย`}>◀</button>
-                      <button type="button" className="acc-btn" disabled={busy || i === books.length - 1} onClick={() => move(i, i + 1)} aria-label={`เลื่อน ${book.title} ไปทางขวา`}>▶</button>
+                      <button type="button" className="acc-btn" disabled={locked || i === 0} onClick={() => move(i, i - 1)} aria-label={`เลื่อน ${book.title} ไปทางซ้าย`}>◀</button>
+                      <button type="button" className="acc-btn" disabled={locked || i === books.length - 1} onClick={() => move(i, i + 1)} aria-label={`เลื่อน ${book.title} ไปทางขวา`}>▶</button>
                     </div>
                   )}
                   <div className="hs-actions gov-actions">
                     {book.status === 'active' && book.file_path && (
                       <a className="acc-btn" href={documentUrl(book.id)} target="_blank" rel="noopener noreferrer">เปิดไฟล์</a>
                     )}
-                    {canEdit && <button type="button" className="acc-btn" disabled={busy} onClick={() => open(book)}>แก้ไข</button>}
-                    {canEdit && <button type="button" className="acc-btn" disabled={busy} onClick={() => toggle(book)}>{book.status === 'active' ? 'ซ่อน' : 'เผยแพร่'}</button>}
-                    {can('documents.delete') && <button type="button" className="acc-btn gov-delete" disabled={busy} onClick={() => remove(book)}>ลบ</button>}
+                    {canEdit && <button type="button" className="acc-btn" disabled={locked} onClick={() => open(book)}>แก้ไข</button>}
+                    {canEdit && <button type="button" className="acc-btn" disabled={locked} onClick={() => toggle(book)}>{book.status === 'active' ? 'ซ่อน' : 'เผยแพร่'}</button>}
+                    {can('documents.delete') && <button type="button" className="acc-btn gov-delete" disabled={locked} onClick={() => remove(book)}>ลบ</button>}
                   </div>
                 </li>
               ))}
