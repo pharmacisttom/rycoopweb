@@ -34,6 +34,7 @@ const exact = {
   '/admin/navigation-copy': FilePenLine,
   '/admin/mega-menu': ListTree,
   '/admin/documents': FolderOpen,
+  '/admin/governance': Landmark,
   '/admin/media': Image,
   '/admin/welfare': HeartHandshake,
   '/admin/hero-slides': GalleryHorizontalEnd,
