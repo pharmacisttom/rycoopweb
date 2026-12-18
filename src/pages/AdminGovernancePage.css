@@ -6,5 +6,5 @@
 .gov-hidden .gov-cover { filter: grayscale(.85); opacity: .6; }
 .gov-warn { color: #b42318; font-weight: 600; }
 .gov-actions { flex-wrap: wrap; }
-.gov-actions > * { flex: 1 1 calc(50% - .5rem); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+.eb-book .hs-actions.gov-actions > * { flex: 1 1 calc(50% - .5rem); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
 .gov-delete { color: #b42318; }
