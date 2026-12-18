@@ -3,6 +3,9 @@ export const GOVERNANCE_CATEGORY = 'ธรรมาภิบาล';
 export const GOVERNANCE_PATH = '/governance';
 export const ANNOUNCEMENT_CATEGORY = 'ประกาศสหกรณ์';
 export const ANNOUNCEMENTS_PATH = '/news?tab=announcements';
+/** Notices staff write in the CMS menu "ประกาศสำคัญ". They are not files, so they have their own tab. */
+export const IMPORTANT_PATH = '/news?tab=important';
+export const importantPath = (id) => `${IMPORTANT_PATH}&id=${encodeURIComponent(id)}`;
 
 export const isGovernanceDoc = (doc) => doc?.category === GOVERNANCE_CATEGORY;
 export const isAnnouncementDoc = (doc) => doc?.category === ANNOUNCEMENT_CATEGORY;

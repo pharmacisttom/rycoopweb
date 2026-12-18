@@ -1,17 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, Eye, Megaphone, Pin, Search } from 'lucide-react';
+import { Download, Eye, Megaphone, Search } from 'lucide-react';
 import { isAnnouncementDoc, titleYear } from '../../config/documentCategories';
 import { fetchAnnouncements, fetchDocuments } from '../../services/api';
-import { formatNewsDate } from '../../utils/news';
 import DocumentPreview, { canPreviewInPage } from '../common/DocumentPreview';
-import RichTextContent from '../common/RichTextContent';
 
 const ALL_YEARS = 'ทุกปี';
 
 /** Notices staff publish in the CMS, plus the files of the "ประกาศสหกรณ์" document category (newest year first). */
 export function useAnnouncements() {
-  const [state, setState] = useState({ notices: [], docs: [], status: 'loading' });
+  const [state, setState] = useState({ notices: [], noticesStatus: 'loading', docs: [], status: 'loading' });
   useEffect(() => {
     let active = true;
     Promise.allSettled([fetchAnnouncements(), fetchDocuments()]).then(([a, d]) => {
@@ -20,21 +18,21 @@ export function useAnnouncements() {
       const docs = (Array.isArray(d.value?.data) ? d.value.data : []).filter(isAnnouncementDoc)
         .map((doc) => ({ ...doc, year: titleYear(doc.title) }))
         .sort((x, y) => Number(y.year) - Number(x.year) || Number(x.sort_order ?? 0) - Number(y.sort_order ?? 0));
-      setState({ notices, docs, status: Array.isArray(d.value?.data) ? 'ready' : 'error' });
+      setState({ notices, noticesStatus: Array.isArray(a.value?.data) ? 'ready' : 'error', docs, status: Array.isArray(d.value?.data) ? 'ready' : 'error' });
     });
     return () => { active = false; };
   }, []);
   return state;
 }
 
-export default function AnnouncementsPanel({ notices, docs, status }) {
+/** Tab "ประกาศสหกรณ์": the files of the "ประกาศสหกรณ์" document category. */
+export default function AnnouncementsPanel({ docs, status }) {
   const [term, setTerm] = useState('');
   const [year, setYear] = useState(ALL_YEARS);
   const [preview, setPreview] = useState(null);
 
   const years = useMemo(() => [...new Set(docs.map((d) => d.year).filter(Boolean))], [docs]);
   const q = term.trim().toLowerCase();
-  const shownNotices = notices.filter((n) => !q || `${n.title} ${n.badge_text ?? ''}`.toLowerCase().includes(q));
   const shownDocs = docs.filter((d) => (year === ALL_YEARS || d.year === year) && (!q || d.title.toLowerCase().includes(q)));
 
   return (
@@ -56,27 +54,6 @@ export default function AnnouncementsPanel({ notices, docs, status }) {
 
       {status === 'loading' && <p className="dl-empty" role="status">กำลังโหลดประกาศ...</p>}
       {status === 'error' && <p className="dl-empty" role="alert">โหลดประกาศไม่สำเร็จ กรุณาลองใหม่อีกครั้ง</p>}
-
-      {shownNotices.length > 0 && (
-        <section className="an-pinned" aria-labelledby="an-pinned-heading">
-          <h2 id="an-pinned-heading" className="lp-heading"><Pin size={18} aria-hidden="true" />ประกาศสำคัญ</h2>
-          {shownNotices.map((n) => (
-            <details key={n.id} className="an-notice" open={shownNotices.length === 1}>
-              <summary>
-                <span className="an-notice-icon"><Megaphone size={20} aria-hidden="true" /></span>
-                <span className="an-notice-head">
-                  <b>{n.title}</b>
-                  <span className="dl-meta">
-                    {n.badge_text && <span className="dl-cat">{n.badge_text}</span>}
-                    {n.publication_date && <span>{formatNewsDate(n.publication_date)}</span>}
-                  </span>
-                </span>
-              </summary>
-              {n.content && <div className="an-notice-body"><RichTextContent value={n.content} /></div>}
-            </details>
-          ))}
-        </section>
-      )}
 
       {status === 'ready' && (
         <>

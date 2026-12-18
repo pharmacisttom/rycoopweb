@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { AdminPageHeader, AdminCard, AdminErrorState, AdminEmptyState, AdminStatusBadge } from '../components/admin/AdminUI';
 import RichTextEditor from '../components/common/RichTextEditor';
 import { memberAdminApi } from '../services/memberAdminApi';
-import { ANNOUNCEMENTS_PATH } from '../config/documentCategories';
+import { IMPORTANT_PATH } from '../config/documentCategories';
 import { showSuccess, showError } from '../utils/swal';
 import './AdminHeroSlidesPage.css';
 import './AdminAnnouncementsPage.css';
@@ -112,7 +112,7 @@ export default function AdminAnnouncementsPage() {
         title="ประกาศสำคัญ"
         description="หน้าแรกแสดง 3 ประกาศแรก ประกาศที่ปักหมุดขึ้นก่อน ตามด้วยวันที่ล่าสุด"
         actions={<>
-          <Link className="acc-btn" to={ANNOUNCEMENTS_PATH}>ดูหน้าประกาศ</Link>
+          <Link className="acc-btn" to={IMPORTANT_PATH}>ดูหน้าประกาศ</Link>
           {can('announcements.create') && <button type="button" className="acc-btn primary hs-add" disabled={locked} onClick={() => open(null)}>+ เพิ่มประกาศ</button>}
         </>}
       />

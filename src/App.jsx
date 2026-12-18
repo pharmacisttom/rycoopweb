@@ -1,5 +1,5 @@
 import { ESERVICE_PUBLIC_ENABLED } from './config/publicServiceVisibility';
-import { ANNOUNCEMENTS_PATH } from './config/documentCategories';
+import { IMPORTANT_PATH } from './config/documentCategories';
 import AdminStoredContentPage from './pages/AdminStoredContentPage';
 import AdminActionProvider from './components/admin/AdminActionProvider';
 import AdminAppShell from './components/admin/AdminAppShell';
@@ -65,7 +65,7 @@ const ContactPage = lazy(() => import('./pages/ContactPage'));
 const AnnualReportsPage = lazy(() => import('./pages/AnnualReportsPage'));
 const BalanceSheetsPage = lazy(() => import('./pages/BalanceSheetsPage'));
 // Announcements are a tab of the news page now; old links keep working.
-const AnnouncementsMoved = () => <Navigate to={ANNOUNCEMENTS_PATH} replace />;
+const AnnouncementsMoved = () => <Navigate to={IMPORTANT_PATH} replace />;
 const CalculatorPage = lazy(() => import('./pages/CalculatorPage'));
 // Calendar is hidden until the events API is deployed; restore CalendarPage here to bring it back.
 const CalendarHidden = () => <Navigate to="/news" replace />;

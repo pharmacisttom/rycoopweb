@@ -273,3 +273,5 @@
  .acc-shell .admin-module {min-width:0}
  .acc-shell .admin-module :is(.admin-card,.surface-card) {padding:14px}
 }
+/* The round "ตั้งค่าคุกกี้" button sits over the bottom of the sidebar: leave room to scroll past it. */
+.acc-shell .acc-sidebar-nav { padding-bottom: 64px; }

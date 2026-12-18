@@ -1,6 +1,6 @@
-import { AdminPageHeader, AdminErrorState, AdminStatusBadge } from '../components/admin/AdminUI';
+import { AdminPageHeader, AdminCard, AdminEmptyState, AdminErrorState, AdminModal, AdminStatusBadge } from '../components/admin/AdminUI';
 import React, { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { memberAdminApi } from '../services/memberAdminApi';
 import RichTextEditor from '../components/common/RichTextEditor';
@@ -8,6 +8,7 @@ import RichTextContent from '../components/common/RichTextContent';
 import NewsGalleryEditor from '../components/common/NewsGalleryEditor';
 import ActivitySlideshow from '../components/common/ActivitySlideshow';
 import { normalizeGallery } from '../utils/news';
+import './ContentAdminPage.css';
 import { showConfirm, showDeleteConfirm, showSuccess, showError, showToast } from '../utils/swal';
 const empty={title:'',category:'ข่าวประชาสัมพันธ์',excerpt:'',content:'',image:'',workflow_status:'draft',gallery_images:[]};
 export default function ContentAdminPage(){
@@ -81,24 +82,45 @@ export default function ContentAdminPage(){
   }
   setParams({tab:t});setPreview(null);
  }
- return <section className="admin-module"><Link to="/admin/workspace">กลับพื้นที่ทำงาน</Link><AdminPageHeader title="จัดการข่าวและคำถาม" description="บันทึกร่าง ส่งตรวจ และตรวจตัวอย่างก่อนเผยแพร่" actions={<button className="btn btn-outline" disabled={busy||loading} onClick={handleReload}>โหลดข้อมูลล่าสุด</button>}/>
- <nav style={{display:'flex',gap:12,marginBottom:20}}>{['news','faqs'].filter(t=>can(`${t}.view`)).map(t=><button className="btn btn-outline" key={t} disabled={busy||readingImages} onClick={()=>handleTabChange(t)}>{t==='news'?'ข่าวประชาสัมพันธ์':'คำถามที่พบบ่อย'}</button>)}</nav>
+ const isNews=tab==='news';
+ const closed=item=>isNews?item.workflow_status==='archived':item.status==='inactive';
+ function openEdit(item){setEdit(item);window.scrollTo({top:0});}
+ return <section className="admin-module ca-page">
+ <AdminPageHeader title="จัดการข่าวและคำถาม" description={isNews?'บันทึกร่าง ส่งตรวจ และตรวจตัวอย่างก่อนเผยแพร่':'คำถามและคำตอบที่แสดงบนเว็บไซต์'} actions={<>
+  <button type="button" className="acc-btn" disabled={busy||loading} onClick={handleReload}>โหลดข้อมูลล่าสุด</button>
+  {allowed&&!loadFailed&&can(`${tab}.create`)&&<button type="button" className="acc-btn primary" disabled={busy||loading||readingImages} onClick={()=>openEdit(isNews?{...empty}:{question:'',answer:''})}>เพิ่ม{isNews?'ข่าว':'คำถาม'}</button>}
+ </>}/>
+ <div className="ca-tabs" role="group" aria-label="เลือกหมวด">{['news','faqs'].filter(t=>can(`${t}.view`)).map(t=><button type="button" className={`acc-btn${t===tab?' primary':''}`} aria-pressed={t===tab} key={t} disabled={busy||readingImages} onClick={()=>handleTabChange(t)}>{t==='news'?'ข่าวประชาสัมพันธ์':'คำถามที่พบบ่อย'}</button>)}</div>
  {error&&<AdminErrorState message={error}/>}{message&&<p role="status">{message}</p>}
  {!allowed?<p>ไม่มีสิทธิ์ในหมวดนี้</p>:loading&&!items.length?<p role="status">กำลังโหลด…</p>:loadFailed?null:<>
- {can(`${tab}.create`)&&<button className="btn btn-primary" disabled={busy||readingImages} onClick={()=>setEdit(tab==='news'?{...empty}:{question:'',answer:''})}>เพิ่ม{tab==='news'?'ข่าว':'คำถาม'}</button>}
- {edit&&<form onSubmit={save} style={{display:'grid',gap:12,margin:'24px 0'}}>
- <label>{tab==='news'?'หัวข้อข่าว':'คำถาม'}<input required className="form-control" value={tab==='news'?edit.title:edit.question} onChange={e=>setEdit({...edit,[tab==='news'?'title':'question']:e.target.value})}/></label>
- {tab==='faqs'&&<label>สถานะ<select aria-label="สถานะ" value={edit.status||'active'} onChange={e=>setEdit({...edit,status:e.target.value})}><option value="active">ใช้งาน</option><option value="inactive">ปิดใช้งาน</option></select></label>}
- {tab==='news'&&<><label>หมวดหมู่<input required className="form-control" value={edit.category} onChange={e=>setEdit({...edit,category:e.target.value})}/></label><label>คำโปรย<textarea className="form-control" value={edit.excerpt||''} onChange={e=>setEdit({...edit,excerpt:e.target.value})}/></label></>}
- {tab==='news'&&<NewsGalleryEditor newsId={edit.id} images={edit.gallery_images||[]} disabled={busy||readingImages} onBusyChange={setReadingImages} onChange={gallery_images=>setEdit(previous=>({...previous,gallery_images}))}/>}
- <RichTextEditor value={tab==='news'?edit.content:edit.answer} onChange={value=>setEdit({...edit,[tab==='news'?'content':'answer']:value})}/>
- {tab==='news'&&<label>สถานะ<select className="form-control" value={edit.workflow_status} onChange={e=>setEdit({...edit,workflow_status:e.target.value})}><option value="draft">ร่าง</option><option value="submitted">ส่งตรวจเพื่อเผยแพร่</option></select></label>}
- {tab==='news'&&edit.id&&<p>การแก้ไขจะกลับเป็นร่าง / ส่งตรวจ และพักการแสดงข่าวนี้จนเผยแพร่อีกครั้ง</p>}
- <div><button className="btn btn-primary" disabled={busy||readingImages}>บันทึก</button><button type="button" className="btn btn-outline" disabled={busy||readingImages} onClick={()=>setEdit(null)}>ยกเลิก</button></div></form>}
- {!items.length&&<p>ยังไม่มีรายการ</p>}
- {sortable&&items.length>1&&<p>ลากแถว หรือกด ▲▼ เพื่อจัดลำดับข่าว ระบบบันทึกให้ทันที และข่าวใหม่จะขึ้นบนสุด</p>}
- <div style={{overflowX:'auto'}}><table style={{width:'100%'}}><thead><tr>{sortable&&<th scope="col">ลำดับ</th>}<th scope="col">หัวข้อ</th>{tab==='news'&&<th scope="col">วันที่เพิ่ม</th>}<th scope="col">สถานะ</th><th scope="col">ดำเนินการ</th></tr></thead><tbody>{items.map((item,index)=><tr key={item.id} {...dragRow(item)}>{sortable&&<td style={{whiteSpace:'nowrap'}}><span aria-hidden="true">☰ </span><button type="button" className="btn btn-outline btn-sm" disabled={busy||index===0} onClick={()=>reorder(item.id,items[index-1]?.id)} aria-label={`เลื่อน ${item.title} ขึ้น`}>▲</button><button type="button" className="btn btn-outline btn-sm" disabled={busy||index===items.length-1} onClick={()=>reorder(item.id,items[index+1]?.id)} aria-label={`เลื่อน ${item.title} ลง`}>▼</button></td>}<td>{item.title||item.question}</td>{tab==='news'&&<td style={{whiteSpace:'nowrap'}}>{addedDate(item.created_at)}</td>}<td><AdminStatusBadge status={item.workflow_status||(item.status==='inactive'?'inactive':'active')}/></td><td><button className="btn btn-outline btn-sm" onClick={()=>setPreview(item)}>ดูตัวอย่าง</button>{can(`${tab}.update`)&&<button className="btn btn-outline btn-sm" disabled={busy||readingImages} onClick={()=>setEdit({...item,workflow_status:item.workflow_status==='submitted'?'submitted':'draft'})}>แก้ไข</button>}{can(`${tab}.delete`)&&<button className="btn btn-outline btn-sm" disabled={busy||readingImages} onClick={()=>disable(item)}>ปิดรายการ</button>}</td></tr>)}</tbody></table></div>
- {preview&&<article className="surface-card" style={{padding:24,marginTop:24}}><h2>{preview.title||preview.question}</h2>{tab==='news'&&<ActivitySlideshow images={preview.gallery_images||[]} title={preview.title}/>}<RichTextContent value={preview.content||preview.answer}/>{tab==='news'&&can('news.publish')&&preview.workflow_status==='submitted'&&<button disabled={busy||readingImages} className="btn btn-primary" onClick={()=>publish(preview)}>อนุมัติและเผยแพร่ข่าวนี้</button>}</article>}
+ {edit&&<AdminCard title={`${edit.id?'แก้ไข':'เพิ่ม'}${isNews?'ข่าว':'คำถาม'}`}><form className="ca-form" onSubmit={save}>
+  {isNews&&edit.id&&<p className="ca-note">บันทึกแล้วข่าวนี้จะถูกพักจากหน้าเว็บ จนกว่าจะเผยแพร่อีกครั้ง</p>}
+  <label className="admin-field">{isNews?'หัวข้อข่าว':'คำถาม'}<input required className="form-control" value={isNews?edit.title:edit.question} onChange={e=>setEdit({...edit,[isNews?'title':'question']:e.target.value})}/></label>
+  {!isNews&&<label className="admin-field">สถานะ<select className="form-control" aria-label="สถานะ" value={edit.status||'active'} onChange={e=>setEdit({...edit,status:e.target.value})}><option value="active">ใช้งาน</option><option value="inactive">ปิดใช้งาน</option></select></label>}
+  {isNews&&<><label className="admin-field">หมวดหมู่<input required className="form-control" value={edit.category} onChange={e=>setEdit({...edit,category:e.target.value})}/></label><label className="admin-field">คำโปรย<textarea className="form-control" rows={3} value={edit.excerpt||''} onChange={e=>setEdit({...edit,excerpt:e.target.value})}/></label></>}
+  {isNews&&<NewsGalleryEditor newsId={edit.id} images={edit.gallery_images||[]} disabled={busy||readingImages} onBusyChange={setReadingImages} onChange={gallery_images=>setEdit(previous=>({...previous,gallery_images}))}/>}
+  <RichTextEditor key={edit.id||'new'} value={isNews?edit.content:edit.answer} onChange={value=>setEdit(previous=>previous&&({...previous,[isNews?'content':'answer']:value}))}/>
+  {isNews&&<label className="admin-field">สถานะ<select className="form-control" value={edit.workflow_status} onChange={e=>setEdit({...edit,workflow_status:e.target.value})}><option value="draft">ร่าง</option><option value="submitted">ส่งตรวจเพื่อเผยแพร่</option></select></label>}
+  <div className="admin-actions"><button className="acc-btn primary" disabled={busy||readingImages}>บันทึก</button><button type="button" className="acc-btn" disabled={busy||readingImages} onClick={()=>setEdit(null)}>ยกเลิก</button></div>
+ </form></AdminCard>}
+ <AdminCard title={`${isNews?'ข่าวทั้งหมด':'คำถามทั้งหมด'} (${items.length} รายการ)`} description={sortable&&items.length>1?'ลากแถว หรือกด ▲▼ เพื่อจัดลำดับ ระบบบันทึกให้ทันที ข่าวใหม่จะขึ้นบนสุด':undefined}>
+  {!items.length?<AdminEmptyState>ยังไม่มีรายการ</AdminEmptyState>:<ul className="ca-list">{items.map((item,index)=><li key={item.id} {...dragRow(item)}>
+   {sortable&&<div className="ca-order"><button type="button" className="acc-btn" disabled={busy||index===0} onClick={()=>reorder(item.id,items[index-1]?.id)} aria-label={`เลื่อน ${item.title} ขึ้น`}>▲</button><button type="button" className="acc-btn" disabled={busy||index===items.length-1} onClick={()=>reorder(item.id,items[index+1]?.id)} aria-label={`เลื่อน ${item.title} ลง`}>▼</button></div>}
+   <div className="ca-info"><strong>{item.title||item.question}</strong>{isNews&&<span>{addedDate(item.created_at)}</span>}</div>
+   <div className="ca-status"><AdminStatusBadge status={item.workflow_status||(item.status==='inactive'?'inactive':'active')}/></div>
+   <div className="ca-actions">
+    {isNews&&can('news.publish')&&item.workflow_status==='submitted'&&<button type="button" className="acc-btn primary" disabled={busy||readingImages} onClick={()=>setPreview(item)}>ตรวจและเผยแพร่</button>}
+    <button type="button" className="acc-btn" onClick={()=>setPreview(item)}>ดูตัวอย่าง</button>
+    {can(`${tab}.update`)&&<button type="button" className="acc-btn" disabled={busy||readingImages} onClick={()=>openEdit({...item,workflow_status:item.workflow_status==='submitted'?'submitted':'draft'})}>แก้ไข</button>}
+    {can(`${tab}.delete`)&&!closed(item)&&<button type="button" className="acc-btn danger" disabled={busy||readingImages} onClick={()=>disable(item)}>ปิดรายการ</button>}
+   </div>
+  </li>)}</ul>}
+ </AdminCard>
+ <AdminModal open={!!preview} title={preview?.title||preview?.question||'ตัวอย่าง'} busy={busy} onClose={()=>setPreview(null)}>{preview&&<>
+  {isNews&&<ActivitySlideshow images={preview.gallery_images||[]} title={preview.title}/>}
+  <RichTextContent value={preview.content||preview.answer}/>
+  {isNews&&can('news.publish')&&preview.workflow_status==='submitted'&&<div className="admin-actions"><button type="button" disabled={busy||readingImages} className="acc-btn primary" onClick={()=>{const item=preview;setPreview(null);publish(item);}}>อนุมัติและเผยแพร่ข่าวนี้</button></div>}
+ </>}</AdminModal>
  </>}
  </section>;
 }

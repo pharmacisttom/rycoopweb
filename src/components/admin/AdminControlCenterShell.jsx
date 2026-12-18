@@ -110,7 +110,7 @@ export const ADMIN_SIDEBAR_GROUPS = [
     thaiLabel: 'จัดการเนื้อหาและข่าวสาร',
     icon: FileText,
     items: [
-      { label: 'ข่าวสาร & ประกาศ', to: '/admin/content?tab=news', permissions: ['news.view'] },
+      { label: 'ข่าวประชาสัมพันธ์', to: '/admin/content?tab=news', permissions: ['news.view'] },
       { label: 'ประกาศสำคัญ', to: '/admin/announcements', permissions: ['announcements.view'] },
       { label: 'คำถามที่พบบ่อย (FAQ)', to: '/admin/content?tab=faqs', permissions: ['faqs.view'] },
       { label: 'ข้อมูลสหกรณ์ & บุคลากร', to: '/admin/public-content', permissions: ['coop_info.view', 'people.view', 'rates.view', 'products.view'] },
