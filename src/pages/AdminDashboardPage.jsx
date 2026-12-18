@@ -2030,7 +2030,7 @@ const modalHeaderStyle = {
 const CMS_SECTIONS = [
   { title: 'ข่าวและเอกสาร', note: 'สิ่งที่สมาชิกอ่านและดาวน์โหลด', items: [
     { path: '/admin/content?tab=news', label: 'ข่าวประชาสัมพันธ์และอัลบั้มข่าว', hint: 'ลงข่าวพร้อมรูปภาพ', permission: 'news.view' },
-    { path: '/admin/workspace', label: 'ประกาศสำคัญ', hint: 'ประกาศถึงสมาชิก', permission: 'announcements.view' },
+    { path: '/admin/announcements', label: 'ประกาศสำคัญ', hint: 'ประกาศถึงสมาชิก', permission: 'announcements.view' },
     { path: '/admin/documents', label: 'ศูนย์เอกสารดาวน์โหลด', hint: 'แบบฟอร์ม ระเบียบ ข้อบังคับ', permission: 'documents.view' },
     { path: '/admin/governance', label: 'ธรรมาภิบาล', hint: 'เอกสารที่แสดงเป็นเล่มบนหน้าธรรมาภิบาล', permission: 'documents.view' },
     { path: '/admin/content?tab=faqs', label: 'คำถามที่พบบ่อย', hint: 'คำถามและคำตอบ', permission: 'faqs.view' },
