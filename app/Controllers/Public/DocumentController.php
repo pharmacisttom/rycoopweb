@@ -55,6 +55,12 @@ class DocumentController extends Controller
         ]);
     }
 
+    /** updated_at is set to itself because MySQL would otherwise mark the document as edited on every download. */
+    public static function countDownload(int $id): void
+    {
+        Database::execute("UPDATE documents SET download_count = download_count + 1, updated_at = updated_at WHERE id = ?", [$id]);
+    }
+
     public function download(string $id): void
     {
         $apiRequest = str_starts_with((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/api/public/documents/');
@@ -92,7 +98,7 @@ class DocumentController extends Controller
 
         if (file_exists($filePath) && is_file($filePath)) {
             // Increment download counter
-            Database::execute("UPDATE documents SET download_count = download_count + 1 WHERE id = ?", [$doc['id']]);
+            self::countDownload((int) $doc['id']);
 
             $mimeType = $doc['file_type'] ?: 'application/pdf';
             header('Content-Type: ' . $mimeType);
