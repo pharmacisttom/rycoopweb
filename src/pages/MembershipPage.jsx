@@ -28,8 +28,8 @@ export default function MembershipPage() {
       .then((res) => {
         if (!active) return;
         const rows = Array.isArray(res?.data) ? res.data : [];
-        setForms(rows.filter((d) => d.category_slug === 'member-forms' && APPLY_FORM.test(d.title)));
-        setBylaws(rows.filter((d) => d.category_slug === 'regulations' && BYLAWS.test(d.title)).slice(0, 2));
+        setForms(rows.filter((d) => APPLY_FORM.test(d.title)));
+        setBylaws(rows.filter((d) => BYLAWS.test(d.title)).slice(0, 2));
       })
       .catch(() => {})
       .finally(() => { if (active) setLoading(false); });

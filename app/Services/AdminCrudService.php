@@ -9,9 +9,11 @@ final class AdminCrudService
 {
     private const TABLES=['faqs'=>'faqs','announcements'=>'important_announcements','documents'=>'documents','news'=>'news'];
     public static function lock(): string {return Database::pdo()->getAttribute(\PDO::ATTR_DRIVER_NAME)==='mysql'?' FOR UPDATE':'';}
-    public static function version(array $row): array {unset($row['version']);return [...$row,'version'=>AccessService::version($row)];}
+    /** Visitors change download_count, so it must not count as an edit. */
+    private static function fingerprint(array $row): string {unset($row['version'],$row['download_count']);return AccessService::version($row);}
+    public static function version(array $row): array {return [...$row,'version'=>self::fingerprint($row)];}
     public static function checkVersion(array $row,array $input): void {
-        if(!hash_equals(AccessService::version($row),(string)($input['version']??'')))throw new SecurityGateException('ข้อมูลเปลี่ยนแปลงแล้ว กรุณาโหลดล่าสุดก่อนบันทึก',409,'STALE_VERSION');
+        if(!hash_equals(self::fingerprint($row),(string)($input['version']??'')))throw new SecurityGateException('ข้อมูลเปลี่ยนแปลงแล้ว กรุณาโหลดล่าสุดก่อนบันทึก',409,'STALE_VERSION');
     }
     private static function permission(string $module,string $action): void {
         if(!Auth::check())throw new SecurityGateException('กรุณาเข้าสู่ระบบและยืนยัน MFA',401,'UNAUTHORIZED');

@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarDays, Clock, ChevronLeft, ChevronRight, Link2, Search, X } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { CalendarDays, Clock, ChevronLeft, ChevronRight, FileText, Link2, Megaphone, Newspaper, Search, X } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { fetchNews, fetchNewsBySlug } from '../services/api';
 import { normalizeNewsItem } from '../utils/news';
+import AnnouncementsPanel, { useAnnouncements } from '../components/news/AnnouncementsPanel';
+import ImportantNotices from '../components/news/ImportantNotices';
+import { ANNOUNCEMENTS_PATH, IMPORTANT_PATH } from '../config/documentCategories';
 import SafeImage from '../components/common/SafeImage';
 import RichTextContent from '../components/common/RichTextContent';
 
@@ -79,6 +82,10 @@ export default function NewsPage() {
   const gridNews = showFeatured ? filteredNews.slice(1) : filteredNews;
   const totalPages =Math.max(1, Math.ceil(total / 12));
   const changePage = (next) => { setPage(next); setActiveCategory(ALL_CATEGORIES); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+  const [searchParams] = useSearchParams();
+  const tab = ['important', 'announcements'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'news';
+  const announcements = useAnnouncements();
 
   const latest = newsList.filter(item => item.slug !== slug).slice(0, 5);
   const share = encodeURIComponent(shareUrl);
@@ -163,6 +170,21 @@ export default function NewsPage() {
           <div className="section-line" />
         </div>
 
+        <nav className="news-tabs" aria-label="ข่าวสารและประกาศ">
+          <Link to="/news" replace aria-current={tab === 'news' ? 'page' : undefined}>
+            <Newspaper size={18} aria-hidden="true" /><span>ข่าวกิจกรรม</span>{total > 0 && <small>{total}</small>}
+          </Link>
+          <Link to={IMPORTANT_PATH} replace aria-current={tab === 'important' ? 'page' : undefined}>
+            <Megaphone size={18} aria-hidden="true" /><span>ประกาศสำคัญ</span>{announcements.notices.length > 0 && <small>{announcements.notices.length}</small>}
+          </Link>
+          <Link to={ANNOUNCEMENTS_PATH} replace aria-current={tab === 'announcements' ? 'page' : undefined}>
+            <FileText size={18} aria-hidden="true" /><span>ประกาศสหกรณ์</span>{announcements.docs.length > 0 && <small>{announcements.docs.length}</small>}
+          </Link>
+        </nav>
+
+        {tab === 'important' && <ImportantNotices notices={announcements.notices} status={announcements.noticesStatus} openId={searchParams.get('id')} />}
+        {tab === 'announcements' && <AnnouncementsPanel docs={announcements.docs} status={announcements.status} />}
+        {tab === 'news' && <>
         {/* Category pills + search on one bar */}
         <div className="news-toolbar">
           {categories.length > 2 && (
@@ -260,6 +282,7 @@ export default function NewsPage() {
           <span>หน้า {page} จาก {totalPages}</span>
           <button type="button" className="btn btn-outline" disabled={loading||page>=totalPages} onClick={()=>changePage(page+1)}>หน้าถัดไป</button>
         </nav>
+        </>}
 
       </div>
     </div>

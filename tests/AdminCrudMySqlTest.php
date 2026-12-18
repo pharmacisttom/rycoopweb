@@ -117,6 +117,8 @@ try {
     $category=(int)Database::value("SELECT id FROM document_categories WHERE status='active' LIMIT 1");$doc=['title'=>'CRUD draft '.$run,'category_id'=>$category,'year'=>2569,'status'=>'inactive'];
     $r=crudRequest('POST','/api/admin/documents',$doc);crudAssert($r->status===201,'create draft document');$doc=$r->body['data'];
     $r=crudRequest('POST','/api/admin/documents/'.$doc['id'].'/update',[...$doc,'title'=>'Updated document']);crudAssert($r->status===200,'update document metadata');$doc=$r->body['data'];
+    Database::execute('UPDATE documents SET updated_at=DATE_SUB(updated_at,INTERVAL 1 HOUR) WHERE id=?',[$doc['id']]);$doc=array_values(array_filter(AdminCrudService::listing('documents'),fn($d)=>$d['id']===$doc['id']))[0];
+    \App\Controllers\Public\DocumentController::countDownload((int)$doc['id']);$r=crudRequest('POST','/api/admin/documents/'.$doc['id'].'/update',$doc);crudAssert($r->status===200&&(int)$r->body['data']['download_count']===(int)$doc['download_count']+1,'a public download does not block the next document edit');$doc=$r->body['data'];
     crudAssert(crudRequest('POST','/api/admin/documents/'.$doc['id'].'/update',[...$doc,'status'=>'active'])->status===422,'active document requires real file');
     crudAssert(crudRequest('POST','/api/admin/documents',[...$doc,'category_id'=>PHP_INT_MAX])->status===422,'invalid foreign category rejected');
     crudAssert(crudRequest('POST','/api/admin/documents/'.$doc['id'].'/delete',['version'=>$doc['version']])->status===200,'soft-delete document');
