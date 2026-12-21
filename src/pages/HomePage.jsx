@@ -9,6 +9,7 @@ import { fetchHomeData, fetchDocuments } from '../services/api';
 import heroPortrait from '../assets/chair-portrait.webp';
 import heroOffice from '../assets/hero-coop-office.jpg';
 import { normalizeNewsItem, formatNewsDate } from '../utils/news';
+import { pickCurrentChair } from '../utils/currentChair';
 import SafeImage from '../components/common/SafeImage';
 import BalanceSheetShelf from '../components/common/BalanceSheetShelf';
 import { rateText } from '../utils/rateText';
@@ -62,7 +63,13 @@ function MoreLink({ to, children = 'ดูทั้งหมด' }) {
 // Annual report e-book shelf is hidden for now; set to true to show it again.
 
 export default function HomePage() {
-  const { COOP_INFO, INTEREST_RATES, LOAN_PRODUCTS } = usePublicInformation();
+  const { COOP_INFO, INTEREST_RATES, LOAN_PRODUCTS, BOARD_MEMBERS } = usePublicInformation();
+  // Chairperson photo and name come from the board list in the admin; the built-in ones are the fallback.
+  const adminChair = useMemo(() => pickCurrentChair(BOARD_MEMBERS), [BOARD_MEMBERS]);
+  const [chairImageFailed, setChairImageFailed] = useState(false);
+  const chair = adminChair && !chairImageFailed
+    ? adminChair
+    : { name: 'นางสาวอุษา อิศรางกูร ณ อยุธยา', position: 'ประธานกรรมการ', image: heroPortrait };
   const loanProducts = (LOAN_PRODUCTS || []).slice(0, 3);
 
   // Published-only visibility. No draft config is consumed by the public UI.
@@ -429,10 +436,10 @@ export default function HomePage() {
 
         <aside className="hp-col" aria-label="บริการสมาชิก">
           <section className="hp-card hp-chair">
-            <img src={heroPortrait} alt="นางสาวอุษา อิศรางกูร ณ อยุธยา ประธานกรรมการ" width="294" height="394" loading="lazy" />
+            <img src={chair.image} alt={`${chair.name} ${chair.position}`} width="294" height="394" loading="lazy" onError={() => setChairImageFailed(true)} />
             <div>
-              <b>นางสาวอุษา อิศรางกูร ณ อยุธยา</b>
-              <span>ประธานกรรมการ</span>
+              <b>{chair.name}</b>
+              <span>{chair.position}</span>
               <MoreLink to="/board">คณะกรรมการ</MoreLink>
             </div>
           </section>
