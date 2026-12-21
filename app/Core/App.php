@@ -29,6 +29,29 @@ class App
         return $this->router;
     }
 
+    /**
+     * When a file is bigger than PHP's post_max_size, PHP drops the whole body ($_POST and $_FILES
+     * come in empty), so the CSRF check would fail with a confusing message. Catch it first and
+     * tell the user the real reason and the limit.
+     */
+    private function rejectOversizedUpload(): void
+    {
+        if (strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+            return;
+        }
+        $length = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
+        $limit = php_size_to_bytes((string)ini_get('post_max_size'));
+        if ($length <= 0 || $limit <= 0 || $length <= $limit || $_POST !== [] || $_FILES !== []) {
+            return;
+        }
+        $mb = max(1, (int)floor($limit / 1048576));
+        $this->response->json([
+            'success' => false,
+            'code' => 'UPLOAD_TOO_LARGE',
+            'message' => "ไฟล์ใหญ่เกินไป เซิร์ฟเวอร์รับไฟล์ได้ไม่เกิน {$mb} MB ต่อครั้ง กรุณาลดขนาดไฟล์แล้วลองใหม่",
+        ], 413);
+    }
+
     public function run(): void
     {
         try {
@@ -38,6 +61,8 @@ class App
             if (file_exists($routesFile)) {
                 require $routesFile;
             }
+
+            $this->rejectOversizedUpload();
 
             // Dispatch request
             $this->router->dispatch($this->request, $this->response);

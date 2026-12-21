@@ -417,3 +417,48 @@ if (!function_exists('str_slug')) {
         return trim($title, $separator);
     }
 }
+
+
+if (!function_exists('php_size_to_bytes')) {
+    /** Convert php.ini sizes such as "8M" or "512K" to bytes (0 = unlimited/unknown). */
+    function php_size_to_bytes(string $value): int
+    {
+        $value = trim($value);
+        if ($value === '' || $value === '-1') {
+            return 0;
+        }
+        $number = (float)$value;
+        switch (strtolower(substr($value, -1))) {
+            case 'g': $number *= 1024;
+            // no break
+            case 'm': $number *= 1024;
+            // no break
+            case 'k': $number *= 1024;
+        }
+        return (int)$number;
+    }
+}
+
+if (!function_exists('upload_error_message')) {
+    /** Thai explanation for a PHP upload error code ($_FILES[...]['error']). */
+    function upload_error_message(int $code): string
+    {
+        $mb = static fn(string $ini): int => max(1, (int)floor(php_size_to_bytes((string)ini_get($ini)) / 1048576));
+        switch ($code) {
+            case UPLOAD_ERR_INI_SIZE:
+                return 'ไฟล์ใหญ่เกินไป เซิร์ฟเวอร์รับไฟล์ได้ไม่เกิน ' . $mb('upload_max_filesize') . ' MB ต่อไฟล์';
+            case UPLOAD_ERR_FORM_SIZE:
+                return 'ไฟล์ใหญ่เกินขนาดที่แบบฟอร์มกำหนด';
+            case UPLOAD_ERR_PARTIAL:
+                return 'อัปโหลดไม่ครบไฟล์ (สัญญาณอินเทอร์เน็ตอาจหลุด) กรุณาลองใหม่';
+            case UPLOAD_ERR_NO_FILE:
+                return 'กรุณาเลือกไฟล์ก่อนอัปโหลด';
+            case UPLOAD_ERR_NO_TMP_DIR:
+            case UPLOAD_ERR_CANT_WRITE:
+            case UPLOAD_ERR_EXTENSION:
+                return 'เซิร์ฟเวอร์เก็บไฟล์ชั่วคราวไม่ได้ กรุณาแจ้งผู้ดูแลระบบ';
+            default:
+                return 'อัปโหลดไฟล์ไม่สำเร็จ กรุณาลองใหม่';
+        }
+    }
+}

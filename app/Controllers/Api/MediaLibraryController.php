@@ -35,7 +35,7 @@ final class MediaLibraryController extends Controller
     private static function id(string $value): int
     {
         if (!preg_match('/^[1-9][0-9]*$/D', $value)) {
-            throw new \InvalidArgumentException('Invalid media ID');
+            throw new \InvalidArgumentException('รหัสรูปภาพไม่ถูกต้อง');
         }
         return (int)$value;
     }
@@ -82,10 +82,10 @@ final class MediaLibraryController extends Controller
             $folder = trim((string)$this->request->query('folder', ''));
             $search = trim((string)$this->request->query('search', ''));
             if ($folder !== '' && !preg_match('/^[a-z0-9][a-z0-9_-]{0,49}$/D', $folder)) {
-                throw new \InvalidArgumentException('Invalid folder');
+                throw new \InvalidArgumentException('โฟลเดอร์ไม่ถูกต้อง');
             }
             if (mb_strlen($search) > 100) {
-                throw new \InvalidArgumentException('Search term too long');
+                throw new \InvalidArgumentException('คำค้นหายาวเกินไป');
             }
             $where = "deleted_at IS NULL AND mime_type IN ('image/jpeg','image/png','image/webp','image/gif')";
             $params = [];
@@ -177,43 +177,43 @@ final class MediaLibraryController extends Controller
             $file = $this->request->file('file');
             if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
                 || !is_uploaded_file((string)($file['tmp_name'] ?? ''))) {
-                throw new \InvalidArgumentException('Select a valid image');
+                throw new \InvalidArgumentException($file ? upload_error_message((int)($file['error'] ?? UPLOAD_ERR_NO_FILE)) : 'กรุณาเลือกไฟล์รูปภาพที่ถูกต้อง');
             }
             $size = (int)($file['size'] ?? 0);
             if ($size < 1 || $size > 10 * 1024 * 1024) {
-                throw new \InvalidArgumentException('Maximum image size is 10 MB');
+                throw new \InvalidArgumentException('ไฟล์ใหญ่เกินไป รูปภาพต้องไม่เกิน 10 MB');
             }
             $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
             $extensions = ['image/jpeg' => 'jpg', 'image/png' => 'png',
                 'image/webp' => 'webp'];
             if (!isset($extensions[$mime])) {
-                throw new \InvalidArgumentException('Only JPEG, PNG and WebP are supported');
+                throw new \InvalidArgumentException('รองรับเฉพาะไฟล์ JPEG, PNG และ WebP');
             }
             $dimensions = @getimagesize($file['tmp_name']);
             if (!$dimensions || (int)$dimensions[0] < 1 || (int)$dimensions[1] < 1
                 || (int)$dimensions[0] * (int)$dimensions[1] > 16000000) {
-                throw new \InvalidArgumentException('Invalid image or too many pixels');
+                throw new \InvalidArgumentException('ไฟล์รูปไม่ถูกต้อง หรือมีความละเอียดสูงเกินไป');
             }
             if (!function_exists('imagecreatefromstring') || !function_exists('imagewebp')) {
-                throw new \RuntimeException('GD WebP support required');
+                throw new \RuntimeException('เซิร์ฟเวอร์ยังไม่รองรับการแปลงรูปเป็น WebP กรุณาแจ้งผู้ดูแลระบบ');
             }
             $folder = (string)$this->request->input('folder', 'general');
             if ($this->uploadPortraitOnly && !in_array($folder, ['staff','board'], true)) {
                 throw new SecurityGateException('Portraits may be stored only in staff or board folders', 403, 'FORBIDDEN');
             }
             if (!preg_match('/^[a-z0-9][a-z0-9_-]{0,49}$/D', $folder)) {
-                throw new \InvalidArgumentException('Invalid folder');
+                throw new \InvalidArgumentException('โฟลเดอร์ไม่ถูกต้อง');
             }
             $alt = trim((string)$this->request->input('alt_text', ''));
             $caption = trim((string)$this->request->input('caption', ''));
             if (mb_strlen($alt) > 255 || mb_strlen($caption) > 255) {
-                throw new \InvalidArgumentException('Alt text or caption too long');
+                throw new \InvalidArgumentException('ข้อความอธิบายรูปหรือคำบรรยายยาวเกินไป');
             }
             $raw = file_get_contents($file['tmp_name']);
             $image = $raw === false ? false : @imagecreatefromstring($raw);
             unset($raw);
             if (!$image) {
-                throw new \InvalidArgumentException('Unreadable image');
+                throw new \InvalidArgumentException('อ่านไฟล์รูปไม่ได้ ไฟล์อาจเสียหาย');
             }
             $width = imagesx($image);
             $height = imagesy($image);
@@ -229,13 +229,13 @@ final class MediaLibraryController extends Controller
             $directory = storage_upload_path($folder);
             if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
                 imagedestroy($processed);
-                throw new \RuntimeException('Storage unavailable');
+                throw new \RuntimeException('ที่เก็บไฟล์ใช้งานไม่ได้ในขณะนี้ กรุณาแจ้งผู้ดูแลระบบ');
             }
             $destination = rtrim($directory, '/') . '/' . $filename;
             $saved = imagewebp($processed, $destination, 82);
             imagedestroy($processed);
             if (!$saved) {
-                throw new \RuntimeException('Image processing failed');
+                throw new \RuntimeException('ประมวลผลรูปภาพไม่สำเร็จ กรุณาลองใหม่');
             }
             @chmod($destination, 0640);
             $path = $folder . '/' . $filename;
@@ -268,7 +268,7 @@ final class MediaLibraryController extends Controller
             $caption = trim((string)$this->request->input('caption', ''));
             $version = (string)$this->request->input('version', '');
             if (mb_strlen($alt) > 255 || mb_strlen($caption) > 255) {
-                throw new \InvalidArgumentException('Alt text or caption too long');
+                throw new \InvalidArgumentException('ข้อความอธิบายรูปหรือคำบรรยายยาวเกินไป');
             }
             return Database::transaction(static function () use ($mediaId, $alt, $caption, $version): array {
                 $old = self::record($mediaId, true);

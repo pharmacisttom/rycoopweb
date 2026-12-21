@@ -26,15 +26,15 @@ final class DynamicLayoutService
     {
         if ($input === null) return self::DEFAULT_APPEARANCE;
         if (!is_array($input) || array_keys($input) !== array_keys(self::DEFAULT_APPEARANCE)) {
-            throw new InvalidArgumentException('Invalid section color settings');
+            throw new InvalidArgumentException('การตั้งค่าสีของส่วนไม่ถูกต้อง');
         }
         foreach ($input as $color) {
             if (!is_string($color) || !preg_match('/^#[0-9a-fA-F]{6}$/D', $color)) {
-                throw new InvalidArgumentException('Section colors must be 6-digit hex values');
+                throw new InvalidArgumentException('สีต้องเป็นรหัส hex 6 หลัก เช่น #1e3c72');
             }
         }
         if (self::contrastRatio($input['background'], $input['text']) < 4.5) {
-            throw new InvalidArgumentException('Section text/background contrast must be at least 4.5:1');
+            throw new InvalidArgumentException('สีตัวอักษรกับสีพื้นหลังต้องมีค่าความต่างอย่างน้อย 4.5:1');
         }
         return array_map('strtolower', $input);
     }
@@ -85,16 +85,16 @@ final class DynamicLayoutService
     public static function validate(mixed $tree): array
     {
         if (!is_array($tree) || !array_is_list($tree) || count($tree) > 40) {
-            throw new InvalidArgumentException('Invalid section list');
+            throw new InvalidArgumentException('รายการส่วนไม่ถูกต้อง');
         }
         $ids = [];
         $walk = static function (array $items, int $depth) use (&$walk, &$ids): array {
             if ($depth > 3 || count($items) > 40 || !array_is_list($items)) {
-                throw new InvalidArgumentException('Section hierarchy limit exceeded');
+                throw new InvalidArgumentException('ซ้อนส่วนลึกเกินกำหนด');
             }
             $output = [];
             foreach ($items as $node) {
-                if (!is_array($node)) throw new InvalidArgumentException('Invalid section');
+                if (!is_array($node)) throw new InvalidArgumentException('ข้อมูลส่วนไม่ถูกต้อง');
                 $id = $node['id'] ?? null;
                 $title = $node['title'] ?? null;
                 $type = $node['type'] ?? null;
@@ -115,10 +115,10 @@ final class DynamicLayoutService
                     || ($link !== '' && !preg_match('~^/(?:activities(?:/[0-9]+)?|news|documents|about|welfare|contact)/?$~D', $link))
                     || !is_array($children) || !is_array($albumIds) || !array_is_list($albumIds)
                     || count($albumIds) > 50 || count(array_unique($albumIds)) !== count($albumIds)) {
-                    throw new InvalidArgumentException('Invalid section fields');
+                    throw new InvalidArgumentException('ข้อมูลในส่วนไม่ถูกต้อง');
                 }
                 foreach ($albumIds as $albumId) {
-                    if (!is_int($albumId) || $albumId < 1) throw new InvalidArgumentException('Invalid album selection');
+                    if (!is_int($albumId) || $albumId < 1) throw new InvalidArgumentException('อัลบั้มที่เลือกไม่ถูกต้อง');
                 }
                 $ids[$id] = true;
                 $output[] = [
@@ -133,7 +133,7 @@ final class DynamicLayoutService
                     'appearance' => $appearance,
                     'children' => $walk($children, $depth + 1),
                 ];
-                if (count($ids) > 120) throw new InvalidArgumentException('Too many sections');
+                if (count($ids) > 120) throw new InvalidArgumentException('จำนวนส่วนมากเกินกำหนด');
             }
             return $output;
         };
@@ -170,7 +170,7 @@ final class DynamicLayoutService
             if (!hash_equals($old['version'], (string) ($input['version'] ?? ''))) {
                 throw new RuntimeException('LAYOUT_VERSION_CONFLICT', 409);
             }
-            if ($old['draft'] === null) throw new InvalidArgumentException('No draft to publish');
+            if ($old['draft'] === null) throw new InvalidArgumentException('ไม่มีฉบับร่างให้เผยแพร่');
             self::store(self::LIVE, $old['draft']);
             Database::execute('DELETE FROM site_settings WHERE ' . chr(96) . 'key' . chr(96) . '=?', [self::DRAFT]);
             AuditService::log('dynamic_layout', 'publish', null, $old['published'], $old['draft'], required: true);

@@ -19,8 +19,8 @@ final class SiteChromeVisibilityService {
     ];
     public static function defaults():array {return array_fill_keys(array_keys(self::LABELS),true);}
     public static function validate(mixed $raw):array {
-      if(!is_array($raw) || array_keys($raw)!==array_keys(self::LABELS))throw new InvalidArgumentException('Invalid site chrome settings');
-      foreach($raw as $v)if(!is_bool($v))throw new InvalidArgumentException('Invalid visibility flag');
+      if(!is_array($raw) || array_keys($raw)!==array_keys(self::LABELS))throw new InvalidArgumentException('การตั้งค่าการแสดงผลไม่ถูกต้อง');
+      foreach($raw as $v)if(!is_bool($v))throw new InvalidArgumentException('ค่าการแสดงผลไม่ถูกต้อง');
       return $raw;
     }
     private static function load(string $key,bool $lock=false):?array {
@@ -55,7 +55,7 @@ final class SiteChromeVisibilityService {
       return Database::transaction(static function()use($input){
         $old=self::state(true);
         if(!hash_equals($old['version'],(string)($input['version']??'')))throw new RuntimeException('VERSION_CONFLICT',409);
-        if($old['draft']===null)throw new InvalidArgumentException('No draft to publish');
+        if($old['draft']===null)throw new InvalidArgumentException('ไม่มีฉบับร่างให้เผยแพร่');
         self::store(self::LIVE,$old['draft']);
         $q=chr(96);Database::execute('DELETE FROM site_settings WHERE '.$q.'key'.$q.'=?',[self::DRAFT]);
         AuditService::log('site_chrome','publish',null,$old['published'],$old['draft'],required:true);
