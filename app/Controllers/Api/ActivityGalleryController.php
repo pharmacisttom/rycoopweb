@@ -14,17 +14,17 @@ final class ActivityGalleryController extends Controller
 {
     private static function authorize(string $action): void
     {
-        if (!Auth::check()) throw new SecurityGateException('MFA session required',401,'UNAUTHORIZED');
+        if (!Auth::check()) throw new SecurityGateException('กรุณาเข้าสู่ระบบก่อน',401,'UNAUTHORIZED');
         if ((Auth::user()['role_slug'] ?? '') === 'member'
             || !Auth::hasPermission('news','view')
             || !Auth::hasPermission('news',$action)) {
-            throw new SecurityGateException('Permission denied',403,'FORBIDDEN');
+            throw new SecurityGateException('คุณไม่มีสิทธิ์ทำรายการนี้',403,'FORBIDDEN');
         }
     }
 
     private static function id(string $id): int
     {
-        if (!preg_match('/^[1-9][0-9]*$/D',$id)) throw new \InvalidArgumentException('Invalid ID');
+        if (!preg_match('/^[1-9][0-9]*$/D',$id)) throw new \InvalidArgumentException('รหัสไม่ถูกต้อง');
         return (int)$id;
     }
 
@@ -32,7 +32,7 @@ final class ActivityGalleryController extends Controller
     {
         $row=Database::first('SELECT * FROM activity_albums WHERE id=? AND deleted_at IS NULL'
             .($lock?AdminCrudService::lock():''),[$id]);
-        if (!$row) throw new SecurityGateException('Album not found',404,'NOT_FOUND');
+        if (!$row) throw new SecurityGateException('ไม่พบอัลบั้ม',404,'NOT_FOUND');
         return $row;
     }
 
@@ -62,7 +62,7 @@ final class ActivityGalleryController extends Controller
     {
         AdminCrudService::respond($this->response,static function() use ($id):array {
             $album=self::album(self::id($id));
-            if ($album['status']!=='published') throw new SecurityGateException('Album not found',404,'NOT_FOUND');
+            if ($album['status']!=='published') throw new SecurityGateException('ไม่พบอัลบั้ม',404,'NOT_FOUND');
             return ['data'=>['album'=>[
                 'id'=>$album['id'],'title'=>$album['title'],'description'=>$album['description'],
                 'event_date'=>$album['event_date'],'location'=>$album['location']],
@@ -92,16 +92,16 @@ final class ActivityGalleryController extends Controller
         AdminCrudService::respond($this->response,function():array {
             self::authorize('update');
             $title=trim((string)$this->request->input('title',''));
-            if ($title===''||mb_strlen($title)>255)throw new \InvalidArgumentException('Title is required (maximum 255)');
+            if ($title===''||mb_strlen($title)>255)throw new \InvalidArgumentException('กรุณากรอกชื่ออัลบั้ม (ไม่เกิน 255 ตัวอักษร)');
             $description=trim((string)$this->request->input('description',''));
-            if(mb_strlen($description)>10000)throw new \InvalidArgumentException('Description too long');
+            if(mb_strlen($description)>10000)throw new \InvalidArgumentException('รายละเอียดยาวเกินไป');
             $date=(string)$this->request->input('event_date','');
             if($date!=='') {
                 $parsed=\DateTimeImmutable::createFromFormat('!Y-m-d',$date);
-                if(!$parsed||$parsed->format('Y-m-d')!==$date)throw new \InvalidArgumentException('Invalid event date');
+                if(!$parsed||$parsed->format('Y-m-d')!==$date)throw new \InvalidArgumentException('วันที่จัดกิจกรรมไม่ถูกต้อง');
             }
             $location=trim((string)$this->request->input('location',''));
-            if(mb_strlen($location)>255)throw new \InvalidArgumentException('Location too long');
+            if(mb_strlen($location)>255)throw new \InvalidArgumentException('สถานที่ยาวเกินไป');
             return Database::transaction(static function()use($title,$description,$date,$location):array {
                 $id=(int)Database::insert("INSERT INTO activity_albums (title,description,event_date,location,created_by,status,created_at,updated_at) VALUES (?,?,?,?,?,'draft',NOW(),NOW())",
                   [$title,$description,$date?:null,$location,Auth::id()]);
@@ -117,13 +117,13 @@ final class ActivityGalleryController extends Controller
             self::authorize('update');$albumId=self::id($id);
             return Database::transaction(function() use($albumId):array {
                 $old=self::album($albumId,true);
-                if($old['status']!=='draft')throw new SecurityGateException('Only drafts can be edited',409,'NOT_DRAFT');
+                if($old['status']!=='draft')throw new SecurityGateException('แก้ไขได้เฉพาะอัลบั้มที่ยังเป็นฉบับร่าง',409,'NOT_DRAFT');
                 $title=trim((string)$this->request->input('title',$old['title']));
                 $description=trim((string)$this->request->input('description',$old['description']??''));
                 $location=trim((string)$this->request->input('location',$old['location']??''));
                 $date=(string)$this->request->input('event_date',$old['event_date']??'');
-                if($title===''||mb_strlen($title)>255||mb_strlen($description)>10000||mb_strlen($location)>255)throw new \InvalidArgumentException('Invalid album information');
-                if($date!==''){$d=\DateTimeImmutable::createFromFormat('!Y-m-d',$date);if(!$d||$d->format('Y-m-d')!==$date)throw new \InvalidArgumentException('Invalid date');}
+                if($title===''||mb_strlen($title)>255||mb_strlen($description)>10000||mb_strlen($location)>255)throw new \InvalidArgumentException('ข้อมูลอัลบั้มไม่ถูกต้อง');
+                if($date!==''){$d=\DateTimeImmutable::createFromFormat('!Y-m-d',$date);if(!$d||$d->format('Y-m-d')!==$date)throw new \InvalidArgumentException('วันที่ไม่ถูกต้อง');}
                 Database::execute('UPDATE activity_albums SET title=?,description=?,location=?,event_date=?,updated_at=NOW() WHERE id=?',[$title,$description,$location,$date?:null,$albumId]);
                 AuditService::log('activity_albums','update',(string)$albumId,$old,['title'=>$title,'status'=>'draft'],required:true);
                 return ['id'=>$albumId,'status'=>'draft'];
@@ -143,19 +143,19 @@ final class ActivityGalleryController extends Controller
             self::authorize('update');$albumId=self::id($id);
             // Single image per request supports queue/retry and bounded client concurrency.
             $file=$this->request->file('file');
-            if(!$file||($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK)throw new \InvalidArgumentException('Select one valid image');
-            if(!is_uploaded_file((string)($file['tmp_name']??'')))throw new \InvalidArgumentException('Invalid upload');
+            if(!$file||($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK)throw new \InvalidArgumentException($file?upload_error_message((int)($file['error']??UPLOAD_ERR_NO_FILE)):'กรุณาเลือกไฟล์รูปภาพที่ถูกต้อง 1 ไฟล์');
+            if(!is_uploaded_file((string)($file['tmp_name']??'')))throw new \InvalidArgumentException('ไฟล์ที่อัปโหลดไม่ถูกต้อง');
             $mime=(new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
-            if(!in_array($mime,['image/jpeg','image/png','image/webp','image/gif'],true))throw new \InvalidArgumentException('Images only');
+            if(!in_array($mime,['image/jpeg','image/png','image/webp','image/gif'],true))throw new \InvalidArgumentException('อัปโหลดได้เฉพาะไฟล์รูปภาพ');
             // No publication until explicit publish action.
             self::album($albumId);
             $uploaded=null;
             try {
                 return Database::transaction(static function()use($albumId,$file,&$uploaded):array {
                     $album=self::album($albumId,true);
-                    if($album['status']!=='draft')throw new SecurityGateException('Only draft albums accept uploads',409,'NOT_DRAFT');
+                    if($album['status']!=='draft')throw new SecurityGateException('อัปโหลดรูปได้เฉพาะอัลบั้มที่ยังเป็นฉบับร่าง',409,'NOT_DRAFT');
                     if((int)Database::value('SELECT COUNT(*) FROM activity_photos WHERE album_id=?',[$albumId])>=1000)
-                        throw new \InvalidArgumentException('Album limit: 1,000 images');
+                        throw new \InvalidArgumentException('อัลบั้มหนึ่งใส่รูปได้ไม่เกิน 1,000 รูป');
                     $ext=strtolower(pathinfo((string)$file['name'],PATHINFO_EXTENSION));
                     $extensions=['jpg'=>'image/jpeg','jpeg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp','gif'=>'image/gif'];
                     $actual=(new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
@@ -163,18 +163,18 @@ final class ActivityGalleryController extends Controller
                     if(!isset($extensions[$ext])||$extensions[$ext]!==$actual
                         ||(int)($file['size']??0)>20*1024*1024||!is_array($dimensions)
                         ||(int)$dimensions[0]*(int)$dimensions[1]>16000000)
-                        throw new \InvalidArgumentException('Invalid, oversized or overly large image');
+                        throw new \InvalidArgumentException('ไฟล์รูปไม่ถูกต้อง ใหญ่เกิน 20 MB หรือมีความละเอียดสูงเกินไป');
                     if(!function_exists('imagecreatefromstring')||!function_exists('imagewebp'))
-                        throw new \RuntimeException('GD WebP processing unavailable');
+                        throw new \RuntimeException('เซิร์ฟเวอร์ยังไม่รองรับการแปลงรูปเป็น WebP กรุณาแจ้งผู้ดูแลระบบ');
                     // Re-encode before storage: bounded display size and strips EXIF GPS metadata.
                     $input=@file_get_contents($file['tmp_name']);
                     $image=$input!==false ? @imagecreatefromstring($input) : false;
                     unset($input);
-                    if(!$image)throw new \InvalidArgumentException('Unreadable image content');
+                    if(!$image)throw new \InvalidArgumentException('อ่านไฟล์รูปไม่ได้ ไฟล์อาจเสียหาย');
                     $root=self::photoRoot();
                     if(!is_dir($root)&&!mkdir($root,0700,true)&&!is_dir($root)){
                         imagedestroy($image);
-                        throw new \RuntimeException('Private photo storage unavailable');
+                        throw new \RuntimeException('ที่เก็บรูปใช้งานไม่ได้ในขณะนี้ กรุณาแจ้งผู้ดูแลระบบ');
                     }
                     $key=bin2hex(random_bytes(16));
                     $filename=$key.'.webp';
@@ -192,7 +192,7 @@ final class ActivityGalleryController extends Controller
                             imagecopyresampled($output,$image,0,0,0,0,$w,$h,$width,$height);
                             $saved=imagewebp($output,$destination,$quality);
                             imagedestroy($output);
-                            if(!$saved)throw new \RuntimeException('Image processing failed');
+                            if(!$saved)throw new \RuntimeException('ประมวลผลรูปภาพไม่สำเร็จ กรุณาลองใหม่');
                             @chmod($destination,0600);
                         }
                     } finally {imagedestroy($image);}
@@ -215,9 +215,9 @@ final class ActivityGalleryController extends Controller
             self::authorize('publish');$albumId=self::id($id);
             return Database::transaction(static function()use($albumId):array {
                 $old=self::album($albumId,true);
-                if($old['status']!=='draft')throw new SecurityGateException('Album is not a draft',409,'NOT_DRAFT');
+                if($old['status']!=='draft')throw new SecurityGateException('อัลบั้มนี้ไม่ได้เป็นฉบับร่าง',409,'NOT_DRAFT');
                 if((int)Database::value('SELECT COUNT(*) FROM activity_photos WHERE album_id=?',[$albumId])<1)
-                    throw new \InvalidArgumentException('Upload at least one image before publication');
+                    throw new \InvalidArgumentException('กรุณาอัปโหลดรูปอย่างน้อย 1 รูปก่อนเผยแพร่');
                 Database::execute("UPDATE activity_albums SET status='published',published_by=?,published_at=NOW(),updated_at=NOW() WHERE id=?",[Auth::id(),$albumId]);
                 AuditService::log('activity_albums','publish',(string)$albumId,$old,['status'=>'published'],required:true);
                 return ['id'=>$albumId,'status'=>'published'];
@@ -231,9 +231,9 @@ final class ActivityGalleryController extends Controller
             self::authorize('update');$albumId=self::id($id);$photoId=self::id($photo);
             return Database::transaction(static function()use($albumId,$photoId):array {
                 $album=self::album($albumId,true);
-                if($album['status']!=='draft')throw new SecurityGateException('Draft required',409,'NOT_DRAFT');
+                if($album['status']!=='draft')throw new SecurityGateException('ต้องเป็นอัลบั้มฉบับร่างเท่านั้น',409,'NOT_DRAFT');
                 if(!Database::first('SELECT id FROM activity_photos WHERE id=? AND album_id=?',[$photoId,$albumId]))
-                    throw new SecurityGateException('Photo not found',404,'NOT_FOUND');
+                    throw new SecurityGateException('ไม่พบรูปภาพ',404,'NOT_FOUND');
                 Database::execute('UPDATE activity_albums SET cover_photo_id=?,updated_at=NOW() WHERE id=?',[$photoId,$albumId]);
                 AuditService::log('activity_albums','cover',(string)$albumId,null,['photo_id'=>$photoId],required:true);
                 return ['cover_photo_id'=>$photoId];
@@ -246,11 +246,11 @@ final class ActivityGalleryController extends Controller
         AdminCrudService::respond($this->response,function()use($id,$photo):array {
             self::authorize('update');$albumId=self::id($id);$photoId=self::id($photo);
             $caption=trim((string)$this->request->input('caption',''));
-            if(mb_strlen($caption)>500)throw new \InvalidArgumentException('Caption too long');
+            if(mb_strlen($caption)>500)throw new \InvalidArgumentException('คำบรรยายยาวเกินไป');
             return Database::transaction(static function()use($albumId,$photoId,$caption):array {
-                if(self::album($albumId,true)['status']!=='draft')throw new SecurityGateException('Draft required',409,'NOT_DRAFT');
+                if(self::album($albumId,true)['status']!=='draft')throw new SecurityGateException('ต้องเป็นอัลบั้มฉบับร่างเท่านั้น',409,'NOT_DRAFT');
                 if(!Database::first('SELECT id FROM activity_photos WHERE id=? AND album_id=?',[$photoId,$albumId]))
-                    throw new SecurityGateException('Photo not found',404,'NOT_FOUND');
+                    throw new SecurityGateException('ไม่พบรูปภาพ',404,'NOT_FOUND');
                 Database::execute('UPDATE activity_photos SET caption=? WHERE id=?',[$caption,$photoId]);
                 AuditService::log('activity_albums','caption',(string)$albumId,null,['photo_id'=>$photoId],required:true);
                 return ['photo_id'=>$photoId];
@@ -263,9 +263,9 @@ final class ActivityGalleryController extends Controller
         AdminCrudService::respond($this->response,static function()use($id,$photo):array {
             self::authorize('update');$albumId=self::id($id);$photoId=self::id($photo);
             $path=Database::transaction(static function()use($albumId,$photoId):string {
-                if(self::album($albumId,true)['status']!=='draft')throw new SecurityGateException('Draft required',409,'NOT_DRAFT');
+                if(self::album($albumId,true)['status']!=='draft')throw new SecurityGateException('ต้องเป็นอัลบั้มฉบับร่างเท่านั้น',409,'NOT_DRAFT');
                 $row=Database::first('SELECT path FROM activity_photos WHERE id=? AND album_id=?',[$photoId,$albumId]);
-                if(!$row)throw new SecurityGateException('Photo not found',404,'NOT_FOUND');
+                if(!$row)throw new SecurityGateException('ไม่พบรูปภาพ',404,'NOT_FOUND');
                 Database::execute('DELETE FROM activity_photos WHERE id=? AND album_id=?',[$photoId,$albumId]);
                 Database::execute('UPDATE activity_albums SET cover_photo_id=NULL WHERE id=? AND cover_photo_id=?',[$albumId,$photoId]);
                 AuditService::log('activity_albums','remove_photo',(string)$albumId,null,['photo_id'=>$photoId],required:true);
@@ -283,14 +283,14 @@ final class ActivityGalleryController extends Controller
         AdminCrudService::respond($this->response,function()use($id):array {
             self::authorize('update');$albumId=self::id($id);
             $ids=$this->request->input('ids',[]);
-            if(!is_array($ids)||count($ids)>1000)throw new \InvalidArgumentException('Invalid photo order');
+            if(!is_array($ids)||count($ids)>1000)throw new \InvalidArgumentException('ลำดับรูปไม่ถูกต้อง');
             return Database::transaction(static function()use($albumId,$ids):array {
-                if(self::album($albumId,true)['status']!=='draft')throw new SecurityGateException('Draft required',409,'NOT_DRAFT');
+                if(self::album($albumId,true)['status']!=='draft')throw new SecurityGateException('ต้องเป็นอัลบั้มฉบับร่างเท่านั้น',409,'NOT_DRAFT');
                 $original=array_map('intval',array_column(Database::query('SELECT id FROM activity_photos WHERE album_id=? ORDER BY id',[$albumId]),'id'));
                 $incoming=[];
-                foreach($ids as $v){if(!is_scalar($v)||!preg_match('/^[1-9][0-9]*$/D',(string)$v))throw new \InvalidArgumentException('Invalid photo ID');$incoming[]=(int)$v;}
+                foreach($ids as $v){if(!is_scalar($v)||!preg_match('/^[1-9][0-9]*$/D',(string)$v))throw new \InvalidArgumentException('รหัสรูปไม่ถูกต้อง');$incoming[]=(int)$v;}
                 sort($incoming);
-                if($incoming!==$original)throw new SecurityGateException('Photo list has changed; reload',409,'STALE_PHOTOS');
+                if($incoming!==$original)throw new SecurityGateException('รายการรูปมีการเปลี่ยนแปลง กรุณาโหลดหน้าใหม่',409,'STALE_PHOTOS');
                 foreach($ids as $i=>$photoId)Database::execute('UPDATE activity_photos SET sort_order=? WHERE id=? AND album_id=?',[$i+1,(int)$photoId,$albumId]);
                 AuditService::log('activity_albums','reorder',(string)$albumId,null,['count'=>count($ids)],required:true);
                 return ['reordered'=>count($ids)];

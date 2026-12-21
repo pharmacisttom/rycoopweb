@@ -182,7 +182,7 @@ final class SiteNavigationCopyService
         $row = Database::first($sql, [$key]);
         if (!$row) return null;
         $value = json_decode((string) $row['value'], true);
-        if (!is_array($value)) throw new RuntimeException('Invalid navigation copy');
+        if (!is_array($value)) throw new RuntimeException('ข้อความเมนูไม่ถูกต้อง');
         return self::validate($value);
     }
     public static function published(): array { return self::read(self::PUBLISHED) ?? self::defaults(); }

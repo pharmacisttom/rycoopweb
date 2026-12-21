@@ -95,7 +95,7 @@ final class EbookController extends Controller
     {
         $file = $this->request->file($field);
         if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
-        if ($file['error'] !== UPLOAD_ERR_OK) throw new InvalidArgumentException('อัปโหลดไม่สำเร็จ ไฟล์อาจใหญ่เกินไป');
+        if ($file['error'] !== UPLOAD_ERR_OK) throw new InvalidArgumentException(upload_error_message((int)$file['error']));
         if (!preg_match($pattern, (string)$file['name'])) throw new InvalidArgumentException($wrongType);
         return MediaService::upload($file, 'ebooks', $title)['path'];
     }

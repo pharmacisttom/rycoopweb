@@ -30,7 +30,7 @@ final class RelatedLinkFileController extends Controller
             $file = $this->request->file('file');
             if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
                 || !is_uploaded_file((string)($file['tmp_name'] ?? ''))) {
-                throw new InvalidArgumentException('กรุณาเลือกไฟล์รูปภาพ');
+                throw new InvalidArgumentException($file ? upload_error_message((int)($file['error'] ?? UPLOAD_ERR_NO_FILE)) : 'กรุณาเลือกไฟล์รูปภาพ');
             }
             $size = (int)($file['size'] ?? 0);
             if ($size < 1 || $size > self::MAX_BYTES) throw new InvalidArgumentException('ไฟล์ต้องมีขนาดไม่เกิน 8 MB');
@@ -63,7 +63,7 @@ final class RelatedLinkFileController extends Controller
             $directory = storage_upload_path(self::FOLDER);
             if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
                 imagedestroy($out);
-                throw new \RuntimeException('Storage unavailable');
+                throw new \RuntimeException('ที่เก็บไฟล์ใช้งานไม่ได้ในขณะนี้ กรุณาแจ้งผู้ดูแลระบบ');
             }
             $name = bin2hex(random_bytes(16)) . '.' . $ext;
             $destination = rtrim($directory, '/\\') . '/' . $name;
@@ -74,7 +74,7 @@ final class RelatedLinkFileController extends Controller
                 default => imagejpeg($out, $destination, 90),
             };
             imagedestroy($out);
-            if (!$saved) throw new \RuntimeException('Image processing failed');
+            if (!$saved) throw new \RuntimeException('ประมวลผลรูปภาพไม่สำเร็จ กรุณาลองใหม่');
             @chmod($destination, 0644);
 
             $url = '/api/public/files/related-links/' . $name;

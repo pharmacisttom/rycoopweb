@@ -13,11 +13,11 @@ class MediaService
     public static function upload(array $file, string $folder = 'general', ?string $altText = null): array
     {
         if (preg_match('/^[a-z0-9][a-z0-9_-]{0,49}$/', $folder) !== 1) {
-            throw new \InvalidArgumentException('Invalid media folder.');
+            throw new \InvalidArgumentException('โฟลเดอร์ไม่ถูกต้อง');
         }
 
         if ($file['error'] !== UPLOAD_ERR_OK) {
-            throw new \InvalidArgumentException('การอัปโหลดไฟล์ล้มเหลว (Error Code: ' . $file['error'] . ')');
+            throw new \InvalidArgumentException(upload_error_message((int)$file['error']));
         }
 
         $config = config('security.upload');
@@ -57,10 +57,10 @@ class MediaService
             'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
         ];
         if (!isset($extensionMimes[$ext]) || !in_array($mime, $extensionMimes[$ext], true)) {
-            throw new \InvalidArgumentException('File extension does not match its content type.');
+            throw new \InvalidArgumentException('นามสกุลไฟล์ไม่ตรงกับเนื้อหาจริงของไฟล์');
         }
         if (in_array($mime, $allowedImages, true) && @getimagesize($file['tmp_name']) === false) {
-            throw new \InvalidArgumentException('Invalid image content.');
+            throw new \InvalidArgumentException('เนื้อหารูปภาพไม่ถูกต้อง');
         }
 
         // Generate safe randomized filename
@@ -68,7 +68,7 @@ class MediaService
         $targetDir = storage_upload_path($folder);
 
         if (!is_dir($targetDir) && !mkdir($targetDir, 0775, true) && !is_dir($targetDir)) {
-            throw new RuntimeException('Unable to create media directory.');
+            throw new RuntimeException('สร้างโฟลเดอร์เก็บไฟล์ไม่ได้ กรุณาแจ้งผู้ดูแลระบบ');
         }
 
         $targetPath = $targetDir . '/' . $uniqueName;

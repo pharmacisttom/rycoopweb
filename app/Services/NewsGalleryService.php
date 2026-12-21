@@ -94,12 +94,12 @@ final class NewsGalleryService
             || $info[0] < 1 || $info[1] < 1 || $info[0] > 8000 || $info[1] > 8000 || $info[0] * $info[1] > 16000000) {
             throw new \InvalidArgumentException('ไฟล์ภาพเสียหรือเกิน 8000 พิกเซล / 16 ล้านพิกเซล');
         }
-        if (!function_exists('imagecreatefromstring') || !function_exists('imagewebp')) throw new \RuntimeException('Image processing unavailable');
+        if (!function_exists('imagecreatefromstring') || !function_exists('imagewebp')) throw new \RuntimeException('เซิร์ฟเวอร์ประมวลผลรูปไม่ได้ในขณะนี้ กรุณาแจ้งผู้ดูแลระบบ');
         $source = @imagecreatefromstring($binary);
         if (!$source) throw new \InvalidArgumentException('อ่านไฟล์ภาพไม่ได้');
         $directory = storage_upload_path('news/gallery');
         try {
-            if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) throw new \RuntimeException('Image storage unavailable');
+            if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) throw new \RuntimeException('ที่เก็บรูปใช้งานไม่ได้ในขณะนี้ กรุณาแจ้งผู้ดูแลระบบ');
             $name = bin2hex(random_bytes(16)); $paths = [];
             foreach (['src' => 1920, 'thumbnail' => 480] as $key => $limit) {
                 $ratio = min(1, $limit / max($info[0], $info[1]));
@@ -111,7 +111,7 @@ final class NewsGalleryService
                     imagecopyresampled($canvas, $source, 0, 0, 0, 0, $width, $height, $info[0], $info[1]);
                     $file = $directory . '/' . $name . '-' . $key . '.webp';
                     $created[] = $file;
-                    if (!imagewebp($canvas, $file, 85)) throw new \RuntimeException('Image write failed');
+                    if (!imagewebp($canvas, $file, 85)) throw new \RuntimeException('บันทึกไฟล์รูปไม่สำเร็จ กรุณาลองใหม่');
                     $paths[$key] = '/storage/uploads/news/gallery/' . basename($file);
                 } finally { imagedestroy($canvas); }
             }
