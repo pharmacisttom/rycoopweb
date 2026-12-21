@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminPageHeader, AdminCard, AdminErrorState } from '../components/admin/AdminUI';
 import { memberAdminApi } from '../services/memberAdminApi';
-import { DEFAULT_RELATED_GROUPS, isRouterPath, usableGroups } from '../utils/relatedLinks';
+import { DEFAULT_RELATED_GROUPS, isImageUrl, isRouterPath, usableGroups } from '../utils/relatedLinks';
 import { showConfirm, showError, showSuccess } from '../utils/swal';
 import './AdminRelatedLinksPage.css';
 
@@ -42,6 +42,7 @@ export default function AdminRelatedLinksPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -74,6 +75,24 @@ export default function AdminRelatedLinksPage() {
       showError('บันทึกไม่สำเร็จ', e.message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function uploadImage(gi, li, file) {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { showError('ไฟล์ไม่ถูกต้อง', 'ใช้ได้เฉพาะไฟล์ JPG, PNG หรือ WebP'); return; }
+    if (file.size > 8 * 1024 * 1024) { showError('ไฟล์ใหญ่เกินไป', 'ขนาดไม่เกิน 8 MB'); return; }
+    setUploading(`${gi}-${li}`);
+    try {
+      const data = new FormData();
+      data.append('file', file);
+      const r = await memberAdminApi('/api/admin/related-links/image', { data });
+      edit((g) => { g[gi].links[li].url = r.data.url; });
+      showSuccess('อัปโหลดแล้ว', 'ใส่ลิงก์รูปให้แล้ว อย่าลืมกดบันทึก');
+    } catch (e) {
+      showError('อัปโหลดไม่สำเร็จ', e.message);
+    } finally {
+      setUploading('');
     }
   }
 
@@ -136,11 +155,21 @@ export default function AdminRelatedLinksPage() {
                           <span>ชื่อลิงก์</span>
                           <input className="form-control" value={link.label} maxLength={120} onChange={(e) => edit((g) => { g[gi].links[li].label = e.target.value; })} />
                         </label>
+                        <div className="rl-url">
                         <label className="rl-field">
                           <span>ลิงก์ (URL)</span>
-                          <input className="form-control" value={link.url} maxLength={500} placeholder="https://..." aria-invalid={Boolean(bad)} onChange={(e) => edit((g) => { g[gi].links[li].url = e.target.value; })} />
-                          {bad ? <small className="rl-bad">{bad}</small> : <small>{isRouterPath(link.url) ? 'หน้าในเว็บนี้ เปิดในหน้าเดิม' : link.url ? 'เปิดในแท็บใหม่' : ''}</small>}
+                          <input className="form-control" value={link.url} maxLength={500} placeholder="https://... หรือลิงก์รูปภาพ" aria-invalid={Boolean(bad)} onChange={(e) => edit((g) => { g[gi].links[li].url = e.target.value; })} />
+                          {bad ? <small className="rl-bad">{bad}</small> : <small>{isRouterPath(link.url) ? 'หน้าในเว็บนี้ เปิดในหน้าเดิม' : isImageUrl(link.url) ? 'ลิงก์รูปภาพ เปิดดูรูปในแท็บใหม่' : link.url ? 'เปิดในแท็บใหม่' : ''}</small>}
                         </label>
+                        <div className="rl-upload">
+                          <label className={`acc-btn${busy || uploading ? ' is-disabled' : ''}`}>
+                            {uploading === `${gi}-${li}` ? 'กำลังอัปโหลด...' : 'อัปโหลดรูป'}
+                            <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy || Boolean(uploading)}
+                              onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; uploadImage(gi, li, f); }} />
+                          </label>
+                          {link.url.startsWith('/') && isImageUrl(link.url) && <a href={link.url} target="_blank" rel="noreferrer"><img className="rl-thumb" src={link.url} alt={`รูปของ ${link.label || 'ลิงก์นี้'}`} /></a>}
+                        </div>
+                        </div>
                       </div>
                       <div className="rl-actions">
                         <button type="button" className="acc-btn" disabled={busy || li === 0} onClick={() => edit((g) => swap(g[gi].links, li, -1))} aria-label={`เลื่อน ${link.label} ขึ้น`}>▲</button>
@@ -162,6 +191,7 @@ export default function AdminRelatedLinksPage() {
           </div>
           {dirty && issues.length > 0 && <ul className="rl-issues" role="alert">{issues.slice(0, 4).map((i) => <li key={i}>{i}</li>)}</ul>}
           <p className="rl-note">ลิงก์ภายนอก (https://...) เปิดในแท็บใหม่ ส่วนหน้าในเว็บนี้ให้ใส่ที่ขึ้นต้นด้วย / เช่น /ethics</p>
+          <p className="rl-note">อยากแนบรูปภาพ: กด “อัปโหลดรูป” ข้างช่องลิงก์ (ไฟล์ JPG, PNG หรือ WebP ไม่เกิน 8 MB) ระบบเก็บรูปไว้ในเว็บของเรา แล้วใส่ลิงก์ให้เอง ผู้ใช้กดแล้วจะเห็นรูปในแท็บใหม่ จะวางลิงก์รูปจากที่อื่นเองก็ได้</p>
         </>
       )}
     </section>
