@@ -27,6 +27,18 @@ return {
     // serve it from the same document root as the PHP backend.
     outDir: 'public/app',
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        // The loan schedule picture is linked from the homepage and saved in the
+        // admin related links, so its address must not change with every build.
+        assetFileNames: (asset) => {
+          const names = asset.names || [asset.name];
+          return names.includes('loan-schedule-2569.png')
+            ? 'assets/[name][extname]'
+            : 'assets/[name]-[hash][extname]';
+        },
+      },
+    },
   },
   server: {
     port: 3000,

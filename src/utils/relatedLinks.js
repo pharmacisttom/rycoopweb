@@ -24,6 +24,10 @@ export const DEFAULT_RELATED_GROUPS = [
   ] },
 ];
 
+const IMAGE_URL = /\.(png|jpe?g|webp|gif|svg)(\?.*)?(#.*)?$/i;
+/** A link to a picture file: it opens in a new tab like any other file. */
+export const isImageUrl = (url) => typeof url === 'string' && IMAGE_URL.test(url.trim());
+
 /** A page of this site (opened by the router) versus a web address or a file (opened in a new tab). */
 export const isRouterPath = (url) => typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')
   && !/^\/(app|api|storage|assets|src)\//.test(url);

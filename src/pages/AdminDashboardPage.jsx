@@ -18,6 +18,7 @@ import { useToast } from '../context/ToastContext';
 import { COOP_INFO, KEY_STATS, INTEREST_RATES, ANNOUNCEMENTS, NEWS_LIST, FAQS, MEMBER_COMPLAINTS, LOAN_PRODUCTS } from '../data/mockData';
 import { fetchAdminDashboard, fetchAdminNews, createAdminNews, deleteAdminNews, fetchFaqs, apiPost, fetchAdminRates, updateAdminRate, updateAdminLoanProduct } from '../services/api';
 import { normalizeNewsItem } from '../utils/news';
+import { DEFAULT_NEWS_CATEGORY, NEWS_CATEGORIES } from '../config/newsCategories';
 import { richTextPlain } from '../utils/richText';
 import RichTextEditor from '../components/common/RichTextEditor';
 import RichTextContent from '../components/common/RichTextContent';
@@ -48,7 +49,7 @@ export function LegacyAdminDashboardPage() {
   const [newsModal, setNewsModal] = useState(false);
   const [newNews, setNewNews] = useState({
     title: '',
-    category: 'ข่าวประชาสัมพันธ์',
+    category: DEFAULT_NEWS_CATEGORY,
     date: '11 มี.ค. 2567',
     excerpt: '',
     content: '',
@@ -372,7 +373,7 @@ export function LegacyAdminDashboardPage() {
     if(!result?.success){toast.error(result?.message || 'บันทึกข่าวไม่สำเร็จ');return;}
     setNews(current=>newNews.id?current.map(item=>item.id===newNews.id?normalizeNewsItem(result.data):item):[normalizeNewsItem(result.data), ...current]);
     setNewsModal(false);
-    setNewNews({ title: '', category: 'ข่าวประชาสัมพันธ์', date: '', excerpt: '', content: '', image: '/assets/img/news_placeholder.jpg' });
+    setNewNews({ title: '', category: DEFAULT_NEWS_CATEGORY, date: '', excerpt: '', content: '', image: '/assets/img/news_placeholder.jpg' });
     toast.success('บันทึกข่าวประชาสัมพันธ์เรียบร้อยแล้ว');
   };
 
@@ -859,7 +860,7 @@ export function LegacyAdminDashboardPage() {
                 <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>เพิ่ม/แก้ไขข่าวสาร พร้อมภาพประกอบและสรุปย่อ</p>
               </div>
 
-              <button onClick={() => {setNewNews({title:'',category:'ข่าวประชาสัมพันธ์',excerpt:'',content:'',image:'/assets/img/news_placeholder.jpg'});setNewsModal(true);}} className="btn btn-primary btn-sm">
+              <button onClick={() => {setNewNews({title:'',category: DEFAULT_NEWS_CATEGORY,excerpt:'',content:'',image:'/assets/img/news_placeholder.jpg'});setNewsModal(true);}} className="btn btn-primary btn-sm">
                 <Plus size={15} />
                 <span>เพิ่มข่าวสารใหม่</span>
               </button>
@@ -1711,10 +1712,7 @@ export function LegacyAdminDashboardPage() {
                   <div className="form-group">
                     <label className="form-label">หมวดหมู่</label>
                     <select className="form-control" value={newNews.category} onChange={(e) => setNewNews({ ...newNews, category: e.target.value })}>
-                      <option value="ข่าวประชาสัมพันธ์">ข่าวประชาสัมพันธ์</option>
-                      <option value="กิจกรรม">กิจกรรม</option>
-                      <option value="บริการดิจิทัล">บริการดิจิทัล</option>
-                      <option value="รายงานประจำปี">รายงานประจำปี</option>
+                      {NEWS_CATEGORIES.map((name) => <option key={name} value={name}>{name}</option>)}
                     </select>
                   </div>
                   <div className="form-group">
@@ -2030,8 +2028,8 @@ const modalHeaderStyle = {
 const CMS_SECTIONS = [
   { title: 'ข่าวและเอกสาร', note: 'สิ่งที่สมาชิกอ่านและดาวน์โหลด', items: [
     { path: '/admin/content?tab=news', label: 'ข่าวประชาสัมพันธ์และอัลบั้มข่าว', hint: 'ลงข่าวพร้อมรูปภาพ', permission: 'news.view' },
-    { path: '/admin/workspace', label: 'ประกาศสำคัญ', hint: 'ประกาศถึงสมาชิก', permission: 'announcements.view' },
     { path: '/admin/documents', label: 'ศูนย์เอกสารดาวน์โหลด', hint: 'แบบฟอร์ม ระเบียบ ข้อบังคับ', permission: 'documents.view' },
+    { path: '/admin/governance', label: 'ธรรมาภิบาล', hint: 'เอกสารที่แสดงเป็นเล่มบนหน้าธรรมาภิบาล', permission: 'documents.view' },
     { path: '/admin/content?tab=faqs', label: 'คำถามที่พบบ่อย', hint: 'คำถามและคำตอบ', permission: 'faqs.view' },
     { path: '/admin/activities', label: 'คลังภาพกิจกรรม', hint: 'อัลบั้มรูปกิจกรรม', permission: 'news.view' },
     { path: '/admin/media', label: 'คลังรูปภาพ (Media Library)', hint: 'รูปทั้งหมดที่อัปโหลด', permission: 'news.view' },
