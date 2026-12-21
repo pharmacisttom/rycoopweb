@@ -1,11 +1,11 @@
+import { NOTICE_CATEGORY, newsCategoryPath } from './newsCategories';
+
 /** Document categories that have their own place on the site and are left out of the document centre. */
 export const GOVERNANCE_CATEGORY = 'ธรรมาภิบาล';
 export const GOVERNANCE_PATH = '/governance';
 export const ANNOUNCEMENT_CATEGORY = 'ประกาศสหกรณ์';
-export const ANNOUNCEMENTS_PATH = '/news?tab=announcements';
-/** Notices staff write in the CMS menu "ประกาศสำคัญ". They are not files, so they have their own tab. */
-export const IMPORTANT_PATH = '/news?tab=important';
-export const importantPath = (id) => `${IMPORTANT_PATH}&id=${encodeURIComponent(id)}`;
+/** The announcement files are listed on the news page under the category "ประกาศ". */
+export const ANNOUNCEMENTS_PATH = newsCategoryPath(NOTICE_CATEGORY);
 
 export const isGovernanceDoc = (doc) => doc?.category === GOVERNANCE_CATEGORY;
 export const isAnnouncementDoc = (doc) => doc?.category === ANNOUNCEMENT_CATEGORY;

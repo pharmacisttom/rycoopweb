@@ -258,31 +258,6 @@
   background: var(--primary-800);
   color: #fff;
 }
-.hp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.hp-list li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.8rem;
-  align-items: start;
-  padding: 0.7rem 0;
-  border-bottom: 1px dashed var(--border-subtle);
-}
-.hp-list li:last-child { border-bottom: 0; }
-.hp-list li > div { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
-.hp-list a { color: var(--text-main); font-weight: 500; line-height: 1.45; text-decoration: none; }
-.hp-list a:hover { color: var(--primary-600); }
-.hp-date {
-  min-width: 52px;
-  padding: 0.35rem 0.5rem;
-  text-align: center;
-  border-radius: 8px;
-  background: var(--primary-50);
-  color: var(--primary-700);
-  font: 500 0.72rem/1.15 var(--font-heading);
-  font-variant-numeric: tabular-nums;
-}
-.hp-date b { display: block; font-size: 1.15rem; font-weight: 700; }
-.hp-date--empty { display: grid; place-items: center; min-height: 44px; }
 
 /* documents */
 .hp-docs { list-style: none; margin: 0; padding: 0; }

@@ -1,6 +1,0 @@
-.ann-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: .75rem; }
-.ann-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
-.ann-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: .9rem 1rem; border: 1px solid var(--acc-border); border-radius: 14px; }
-.ann-info { display: grid; gap: .2rem; flex: 1 1 260px; min-width: 0; }
-.ann-info span { color: var(--acc-muted, #64748b); }
-.ann-list .hs-actions > button { min-width: 88px; min-height: 44px; }

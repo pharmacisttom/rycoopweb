@@ -6,7 +6,7 @@ import {
   FileSpreadsheet, FileText, FolderOpen, GalleryHorizontalEnd,
   HeartHandshake, Home, IdCard, Image, KeyRound, Landmark, LayoutDashboard,
   LayoutTemplate, ListFilter, ListTree, LockKeyhole, MailPlus, Menu,
-  Megaphone, Newspaper, PanelTop, ReceiptText, RotateCcw, Search,
+  Newspaper, PanelTop, ReceiptText, RotateCcw, Search,
   Settings, ShieldCheck, ShieldAlert, SlidersHorizontal, SquareChartGantt,
   Users, UserRoundCog, UserRoundSearch, Wallet, Workflow
 } from 'lucide-react';
@@ -35,7 +35,6 @@ const exact = {
   '/admin/mega-menu': ListTree,
   '/admin/documents': FolderOpen,
   '/admin/governance': Landmark,
-  '/admin/announcements': Megaphone,
   '/admin/media': Image,
   '/admin/welfare': HeartHandshake,
   '/admin/hero-slides': GalleryHorizontalEnd,

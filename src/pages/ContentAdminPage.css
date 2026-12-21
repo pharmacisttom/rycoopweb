@@ -18,3 +18,17 @@
   .ca-list li:not(:has(.ca-order)) .ca-status { justify-self: start; grid-column: 1 / -1; }
   .ca-list .ca-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
+.ca-cats { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+.ca-count { margin-left: .35rem; padding: 0 .5rem; border-radius: 999px; background: rgba(100, 116, 139, .18); font-size: .85em; }
+.ca-cats .acc-btn.primary .ca-count { background: rgba(255, 255, 255, .25); }
+.ca-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.ca-chip { display: inline-block; padding: .1rem .7rem; border-radius: 999px; font-weight: 600; font-size: .9rem; line-height: 1.6; background: #e2e8f0; color: #334155; }
+.ca-chip--0 { background: #e0e7ff; color: #3730a3; }
+.ca-chip--1 { background: #fef3c7; color: #92400e; }
+.ca-chip--2 { background: #dcfce7; color: #166534; }
+.ca-chip--3 { background: #e0f2fe; color: #075985; }
+[data-theme='dark'] .ca-chip { background: #334155; color: #e2e8f0; }
+[data-theme='dark'] .ca-chip--0 { background: #312e81; color: #e0e7ff; }
+[data-theme='dark'] .ca-chip--1 { background: #78350f; color: #fef3c7; }
+[data-theme='dark'] .ca-chip--2 { background: #14532d; color: #dcfce7; }
+[data-theme='dark'] .ca-chip--3 { background: #0c4a6e; color: #e0f2fe; }

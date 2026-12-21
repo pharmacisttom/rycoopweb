@@ -5,6 +5,9 @@ use App\Core\{Auth, Database};
 
 class NewsWorkflowService
 {
+    /** Name on the site => slug in news_categories. A missing row is created when the category is first used. */
+    private const CATEGORIES=['ประชาสัมพันธ์'=>'pr-news','ประกาศ'=>'announcements','สินเชื่อ'=>'loan-news','การเงินและเงินฝาก'=>'finance-deposit-news'];
+
     private static function permission(string $action): void {
         if (!Auth::check()) throw new \RuntimeException('กรุณาเข้าสู่ระบบ',401);
         if (!Auth::hasPermission('news','view') || !Auth::hasPermission('news',$action)) throw new \RuntimeException('ไม่มีสิทธิ์ดำเนินการ',403);
@@ -33,10 +36,17 @@ class NewsWorkflowService
         $status=(string)($input['workflow_status']??'draft');
         if(!in_array($status,['draft','submitted'],true))throw new \InvalidArgumentException('บันทึกได้เฉพาะร่างหรือส่งตรวจ ให้เผยแพร่จากขั้นตอนอนุมัติ');
         $category=Database::value("SELECT id FROM news_categories WHERE name=? AND status='active'",[(string)($input['category']??'ข่าวประชาสัมพันธ์')]);
-        if(!$category)throw new \InvalidArgumentException('ไม่พบหมวดหมู่ข่าว');
+        $newCategory=null;
+        if(!$category){
+            $name=(string)($input['category']??'');
+            if(!isset(self::CATEGORIES[$name]))throw new \InvalidArgumentException('ไม่พบหมวดหมู่ข่าว');
+            $category=Database::value('SELECT id FROM news_categories WHERE slug=? OR name=? ORDER BY id LIMIT 1',[self::CATEGORIES[$name],$name]);
+            if(!$category)$newCategory=$name;
+        }
         $created=[];
-        try { return Database::transaction(function()use($input,$image,$id,$title,$summary,$content,$status,$category,&$created){
+        try { return Database::transaction(function()use($input,$image,$id,$title,$summary,$content,$status,$category,$newCategory,&$created){
             $old=null;
+            if($newCategory!==null)$category=(int)Database::insert("INSERT INTO news_categories(name,slug,status,sort_order) VALUES(?,?,'active',?)",[$newCategory,self::CATEGORIES[$newCategory],array_search($newCategory,array_keys(self::CATEGORIES),true)+1]);
             if(is_string($image) && str_starts_with($image,'data:')) {
                 $coverUpload=NewsGalleryService::prepare([['src'=>$image,'alt'=>$title]],[],$created);
                 $image=$coverUpload[0]['src'];
