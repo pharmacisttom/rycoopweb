@@ -12,6 +12,7 @@ import { normalizeNewsItem, formatNewsDate } from '../utils/news';
 import SafeImage from '../components/common/SafeImage';
 import BalanceSheetShelf from '../components/common/BalanceSheetShelf';
 import { rateText } from '../utils/rateText';
+import { isCentreDoc } from '../config/documentCategories';
 import AnnualReportShelf, { buildReportShelf } from '../components/common/AnnualReportShelf';
 import { DEFAULT_RELATED_GROUPS, isRouterPath, usableGroups } from '../utils/relatedLinks';
 import { usePublicInformation } from '../context/PublicContentContext';
@@ -41,21 +42,6 @@ const fileLabel = (type) => {
   if (hit) return FILE_LABELS[hit];
   return (t.split('/').pop() || 'file').slice(0, 4).toUpperCase();
 };
-
-const splitDate = (value) => {
-  const date = value ? new Date(value) : null;
-  if (!date || Number.isNaN(date.getTime())) return null;
-  return {
-    day: new Intl.DateTimeFormat('th-TH', { day: '2-digit' }).format(date),
-    month: new Intl.DateTimeFormat('th-TH', { month: 'short' }).format(date),
-  };
-};
-
-function DateBadge({ value }) {
-  const parts = splitDate(value);
-  if (!parts) return <span className="hp-date hp-date--empty" aria-hidden="true"><FileText size={18} /></span>;
-  return <span className="hp-date"><b>{parts.day}</b>{parts.month}</span>;
-}
 
 function Card({ title, action, children, className = '' }) {
   return (
@@ -111,7 +97,6 @@ export default function HomePage() {
     return () => { cancelled = true; };
   }, []);
   const [newsList, setNewsList] = useState([]);
-  const [announcements, setAnnouncements] = useState([]);
   const [apiDepositRates, setApiDepositRates] = useState([]);
   const [apiLoanRates, setApiLoanRates] = useState([]);
   const [keyStats, setKeyStats] = useState([]);
@@ -128,7 +113,6 @@ export default function HomePage() {
       if (home) {
         setHeroSlides(home.heroSlides || []);
         setNewsList((home.latestNews || []).map(normalizeNewsItem));
-        setAnnouncements(home.importantAnnouncements || []);
         setApiDepositRates(home.depositRates || []);
         setApiLoanRates(home.loanRates || []);
         const s = home.latestStats;
@@ -155,7 +139,7 @@ export default function HomePage() {
   }, []);
 
   /* ---------- hero slides: banner images from the CMS; text slides from
-     announcements/news only when no banner is published ---------- */
+     news only when no banner is published ---------- */
   const slides = useMemo(() => {
     // photo only until the data arrives, so fallback text and buttons do not flash
     if (!homeLoaded) return [{ key: 'loading', loading: true }];
@@ -181,13 +165,6 @@ export default function HomePage() {
       }));
     if (banners.length) return banners.slice(0, 6);
 
-    const fromAnnouncements = announcements.map((a) => ({
-      key: `a-${a.id}`,
-      kicker: [a.badge_text || 'ประกาศสหกรณ์', formatNewsDate(a.publication_date)].filter(Boolean).join(' · '),
-      title: a.title,
-      cta: 'อ่านรายละเอียด',
-      to: '/announcements',
-    }));
     const fromNews = newsList.slice(0, 3).map((n) => ({
       key: `n-${n.id}`,
       kicker: [n.category, n.date].filter(Boolean).join(' · '),
@@ -196,10 +173,9 @@ export default function HomePage() {
       cta: 'อ่านรายละเอียด',
       to: n.slug ? `/news/${n.slug}` : '/news',
     }));
-    const list = [...fromAnnouncements, ...fromNews].slice(0, 5);
-    if (list.length) return list;
+    if (fromNews.length) return fromNews;
     return [{ key: 'welcome', kicker: 'ยินดีต้อนรับ', title: COOP_INFO.nameTh, text: COOP_INFO.slogan, cta: 'เกี่ยวกับสหกรณ์', to: '/about' }];
-  }, [homeLoaded, heroSlides, announcements, newsList, COOP_INFO.nameTh, COOP_INFO.slogan]);
+  }, [homeLoaded, heroSlides, newsList, COOP_INFO.nameTh, COOP_INFO.slogan]);
 
   const [slide, setSlide] = useState(0);
   const touchX = useRef(null);
@@ -246,7 +222,7 @@ export default function HomePage() {
   }, []);
   const docGroups = useMemo(() => {
     const groups = new Map();
-    documents.forEach((d) => {
+    documents.filter(isCentreDoc).forEach((d) => {
       const key = d.category || 'เอกสารอื่น ๆ';
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(d);
@@ -389,23 +365,7 @@ export default function HomePage() {
     rates_news: (
       <div className="container hp-main">
         <div className="hp-col">
-          <Card title="ประกาศสำคัญ" action={<MoreLink to="/announcements" />}>
-            {announcements.length ? (
-              <ul className="hp-list">
-                {announcements.slice(0, 3).map((a) => (
-                  <li key={a.id}>
-                    <DateBadge value={a.publication_date} />
-                    <div>
-                      <Link to="/announcements">{a.title}</Link>
-                      <span className="hp-meta">{a.badge_text || 'ประกาศ'}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="hp-empty">ยังไม่มีประกาศในขณะนี้</p>}
-          </Card>
-
-          <Card title="ข่าวกิจกรรม">
+          <Card title="ข่าวสารและประชาสัมพันธ์">
             {newsList.length ? (
               <div className="hp-gallery">
                 {newsList.slice(0, 3).map((n) => (

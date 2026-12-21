@@ -7,6 +7,7 @@ namespace App\Controllers\Api;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
+use App\Core\Logger;
 use App\Core\Session;
 use App\Services\MemberPortalService;
 use App\Services\AuditService;
@@ -70,9 +71,7 @@ class SpaApiController extends Controller
             $eservices = Database::query("SELECT id, title, description, url, icon, badge FROM eservice_links WHERE status = 'active' ORDER BY sort_order ASC LIMIT 6");
         } catch (\Throwable $e) {}
 
-        try {
-            $importantAnnouncements = Database::query("SELECT id, title, slug, content, priority, is_pinned, publication_date, badge_text, badge_color FROM important_announcements WHERE status = 'published' AND publication_date <= CURDATE() AND (expiry_date IS NULL OR expiry_date >= CURDATE()) ORDER BY is_pinned DESC, priority DESC, publication_date DESC LIMIT 3");
-        } catch (\Throwable $e) {}
+        $importantAnnouncements = $this->publishedAnnouncements(3);
 
         try {
             $upcomingEvents = Database::query("SELECT id, title, description, start_date, start_time, end_date, location, category AS event_type FROM events WHERE status = 'upcoming' AND deleted_at IS NULL AND start_date >= CURDATE() ORDER BY start_date ASC, start_time ASC LIMIT 4");
@@ -171,12 +170,18 @@ class SpaApiController extends Controller
      */
     public function announcements(): void
     {
-        $items = [];
-        try {
-            $items = Database::query("SELECT id, title, slug, content, priority, is_pinned, publication_date, badge_text, badge_color FROM important_announcements WHERE status = 'published' AND publication_date <= CURDATE() AND (expiry_date IS NULL OR expiry_date >= CURDATE()) ORDER BY is_pinned DESC, priority DESC, publication_date DESC LIMIT 20");
-        } catch (\Throwable $e) {}
+        $this->json(['success' => true, 'data' => $this->publishedAnnouncements(20)]);
+    }
 
-        $this->json(['success' => true, 'data' => $items]);
+    /** Announcements the public may see now: pinned first, then the newest. */
+    private function publishedAnnouncements(int $limit): array
+    {
+        try {
+            return Database::query("SELECT id, title, slug, content, priority, is_pinned, publication_date FROM important_announcements WHERE status = 'published' AND deleted_at IS NULL AND publication_date <= CURDATE() AND (expiry_date IS NULL OR expiry_date >= CURDATE()) ORDER BY is_pinned DESC, publication_date DESC, id DESC LIMIT {$limit}");
+        } catch (\Throwable $e) {
+            Logger::error('Public announcements query failed: ' . $e->getMessage());
+            return [];
+        }
     }
 
     /**

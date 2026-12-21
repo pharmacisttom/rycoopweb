@@ -1,4 +1,5 @@
 import { resolveMediaUrl } from './media';
+import { newsCategory } from '../config/newsCategories';
 
 const DEFAULT_IMAGE = '/assets/img/news_placeholder.jpg';
 
@@ -26,7 +27,7 @@ export function normalizeGallery(value) {
 export const normalizeNewsItem = (item) => ({
   ...item,
   gallery_images: normalizeGallery(item.gallery_images),
-  category: item.category || item.category_name || 'ข่าวสาร',
+  category: newsCategory(item.category || item.category_name),
   date: formatNewsDate(item.date || item.publish_at),
   excerpt: item.excerpt || item.summary || '',
   image: resolveMediaUrl(item.image || item.cover_image, DEFAULT_IMAGE),

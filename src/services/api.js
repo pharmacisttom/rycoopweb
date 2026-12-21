@@ -5,6 +5,8 @@
  * All data fetching goes through these functions instead of importing mockData.
  */
 
+import { documentUrl } from '../config/documentCategories';
+
 const getApiUrl = (path) => path.startsWith('/') ? path : `/${path}`;
 
 /**
@@ -67,6 +69,15 @@ export const fetchLoanProducts = () => apiFetch('/api/public/loan-products');
 
 /** Fetch news articles with pagination */
 export const fetchNews = (page = 1) => apiFetch(`/api/public/news?page=${page}`);
+/** Every published news item, so categories and search cover all of it and not one page of twelve. */
+export const fetchAllNews = async () => {
+  const first = await fetchNews(1);
+  if (!first?.success || !Array.isArray(first.data)) return first;
+  const pages = Math.ceil((first.meta?.total || 0) / (first.meta?.per_page || 12));
+  const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => fetchNews(i + 2)));
+  const failed = rest.find((r) => !r?.success || !Array.isArray(r.data));
+  return failed || { success: true, data: [first, ...rest].flatMap((r) => r.data) };
+};
 // The list API has no slug filter, so walk its pages until the article turns up.
 export const fetchNewsBySlug = async (slug) => {
   for (let page = 1; ; page += 1) {
@@ -79,9 +90,6 @@ export const fetchNewsBySlug = async (slug) => {
   }
 };
 
-/** Fetch announcements */
-export const fetchAnnouncements = () => apiFetch('/api/public/announcements');
-
 /** Events in one month (the year may be Buddhist), or upcoming events when no month is given */
 export const fetchEvents = (year, month) => apiFetch(
   year && month
@@ -90,7 +98,12 @@ export const fetchEvents = (year, month) => apiFetch(
 );
 
 /** Fetch downloadable documents */
-export const fetchDocuments = () => apiFetch('/api/public/documents');
+// The API sends no link to the file, so every document gets its download address here.
+export const fetchDocuments = async () => {
+  const result = await apiFetch('/api/public/documents');
+  if (!Array.isArray(result?.data)) return result;
+  return { ...result, data: result.data.map((doc) => ({ ...doc, download_url: doc.download_url || documentUrl(doc.id) })) };
+};
 
 /** Fetch welfare benefit types */
 export const fetchWelfareTypes = () => apiFetch('/api/public/welfare');

@@ -38,3 +38,5 @@
 .admin-status--danger{background:#fee2e2;color:#7f1d1d;border-color:#fca5a5}
 .admin-status--draft{background:#dbeafe;color:#1e3a8a;border-color:#93c5fd}
 .admin-status--off{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+/* the site-wide form style hides the arrow, which makes a dropdown look like a text box */
+.acc-content select.form-control,.admin-dialog select.form-control{-webkit-appearance:auto;appearance:auto}
