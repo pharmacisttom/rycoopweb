@@ -32,3 +32,6 @@
 [data-theme='dark'] .ca-chip--1 { background: #78350f; color: #fef3c7; }
 [data-theme='dark'] .ca-chip--2 { background: #14532d; color: #dcfce7; }
 [data-theme='dark'] .ca-chip--3 { background: #0c4a6e; color: #e0f2fe; }
+.ca-when { font-style: normal; font-weight: 600; color: var(--acc-warning, #92400e); }
+.ca-publish { display: grid; gap: .75rem; max-width: 420px; margin-top: 1rem; }
+.ca-publish .admin-field { margin: 0; }

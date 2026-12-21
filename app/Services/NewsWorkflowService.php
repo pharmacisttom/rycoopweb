@@ -27,7 +27,7 @@ class NewsWorkflowService
     }
     public static function listing(): array {
         self::permission('view');
-        return array_map(function($row){$row['version']=self::version($row);$row['gallery_images']=NewsGalleryService::decode($row['gallery_images']??null);$row['excerpt']=$row['summary'];$row['image']=$row['cover_image'];$row['category']=Database::value('SELECT name FROM news_categories WHERE id=?',[$row['category_id']]);return $row;},NewsOrderService::sort(Database::query('SELECT * FROM news WHERE deleted_at IS NULL ORDER BY id DESC')));
+        return array_map(function($row){$scheduled=(int)($row['is_scheduled']??0);unset($row['is_scheduled']);$row['version']=self::version($row);$row['is_scheduled']=$scheduled;$row['gallery_images']=NewsGalleryService::decode($row['gallery_images']??null);$row['excerpt']=$row['summary'];$row['image']=$row['cover_image'];$row['category']=Database::value('SELECT name FROM news_categories WHERE id=?',[$row['category_id']]);return $row;},NewsOrderService::sort(Database::query('SELECT *,(publish_at IS NOT NULL AND publish_at>CURRENT_TIMESTAMP) AS is_scheduled FROM news WHERE deleted_at IS NULL ORDER BY id DESC')));
     }
     public static function save(array $input,?string $image,?int $id=null): array {
         self::permission($id?'update':'create');
@@ -66,7 +66,15 @@ class NewsWorkflowService
         self::permission('publish');
         Database::transaction(function()use($id,$input){$row=self::row($id,true);self::checkVersion($row,$input);
             if($row['workflow_status']!=='submitted')throw new \RuntimeException('ต้องส่งข่าวตรวจสอบก่อนเผยแพร่',409);
-            Database::execute("UPDATE news SET workflow_status='published',publish_at=CURRENT_TIMESTAMP,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",[Auth::id(),$id]);
+            // Empty = now. A past time publishes now but shows that date (back-dating); a later time keeps the news hidden until then.
+            $when=trim((string)($input['publish_at']??''));$at=null;
+            if($when!==''){
+                $parsed=\DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$when)?:\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$when);
+                if(!$parsed)throw new \InvalidArgumentException('เวลาที่ตั้งเผยแพร่ไม่ถูกต้อง');
+                $at=$parsed->format('Y-m-d H:i:s');
+                if($at<'2000-01-01'||$parsed>new \DateTimeImmutable('+3 years'))throw new \InvalidArgumentException('วันที่เผยแพร่ผิดปกติ กรุณาตรวจปีและเดือนอีกครั้ง');
+            }
+            Database::execute("UPDATE news SET workflow_status='published',publish_at=".($at===null?'CURRENT_TIMESTAMP':'?').",updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",[...($at===null?[]:[$at]),Auth::id(),$id]);
             self::audit('publish',$id,$row,self::row($id));
         });
     }
