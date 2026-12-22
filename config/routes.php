@@ -126,6 +126,8 @@ $router->post('/api/admin/frequent-documents', 'Admin\\FrequentDocumentControlle
 $router->get('/api/public/related-links', 'Admin\\RelatedLinksController@published');
 $router->post('/api/admin/related-links', 'Admin\\RelatedLinksController@store', [AuthMiddleware::class, new RoleMiddleware(['super_admin']), CsrfMiddleware::class]);
 $router->post('/api/admin/related-links/reset', 'Admin\\RelatedLinksController@reset', [AuthMiddleware::class, new RoleMiddleware(['super_admin']), CsrfMiddleware::class]);
+$router->post('/api/admin/related-links/image', 'Admin\\RelatedLinkFileController@upload', [AuthMiddleware::class, new RoleMiddleware(['super_admin']), CsrfMiddleware::class]);
+$router->get('/api/public/files/related-links/{filename}', 'Admin\\RelatedLinkFileController@show');
 
 // E-book and hero slide files: Nginx does not serve these upload folders directly.
 $router->get('/api/public/files/ebooks/{filename}', 'Api\\UploadedFileController@ebook');

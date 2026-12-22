@@ -17,6 +17,7 @@ import { useTheme } from '../../context/ThemeContext';
 
 import UserStatusBadge from '../common/UserStatusBadge';
 import { ESERVICE_PUBLIC_ENABLED } from '../../config/publicServiceVisibility';
+import { isCentreDoc } from '../../config/documentCategories';
 import useSiteChromeVisibility from '../../hooks/useSiteChromeVisibility';
 import './Navbar.css';
 
@@ -25,12 +26,13 @@ import './Navbar.css';
 export const NAV_ITEMS = [
   { key: 'home', label: 'หน้าแรก', to: '/' },
   {
-    key: 'about', label: 'ข้อมูลสหกรณ์', match: ['/about', '/board', '/ethics'],
+    key: 'about', label: 'ข้อมูลสหกรณ์', match: ['/about', '/board', '/ethics', '/governance'],
     children: [
       { label: 'ประวัติและวิสัยทัศน์', to: '/about' },
       { label: 'คณะกรรมการดำเนินการ', to: '/board_committee' },
       { label: 'ฝ่ายจัดการและเจ้าหน้าที่', to: '/board_officer' },
       { label: 'จรรยาบรรณ', to: '/ethics' },
+      { label: 'นโยบาย', to: '/governance' },
     ],
   },
   { key: 'news', label: 'ข่าวสาร', to: '/news' },
@@ -80,8 +82,11 @@ function buildNavItems(publishedMenu, navigationCopy, documentCategories = []) {
   if (publishedMenu) {
     const categories = publishedMenu.filter(category => category.enabled).map(category => {
       const children = category.items.filter(item => item.enabled && !isHiddenFromMenu(item.path) && !isDocumentsPath(item.path)).map(item => ({ label: tidyMenuLabel(item.title), to: item.path }));
-      // The ethics page is not in the CMS menu whitelist yet, so add it under the About group here.
-      if (category.id === 'about' && !children.some(child => child.to === '/ethics')) children.push({ label: 'จรรยาบรรณ', to: '/ethics' });
+      // These pages are not in the CMS menu whitelist yet, so add them under the About group here.
+      if (category.id === 'about') {
+        [{ label: 'จรรยาบรรณ', to: '/ethics' }, { label: 'นโยบาย', to: '/governance' }]
+          .forEach(page => { if (!children.some(child => child.to === page.to)) children.push(page); });
+      }
       if (isNewsMenu(category.id)) return { key: category.id, label: tidyNewsLabel(category.title), to: '/news' };
       if (category.id === 'welfare') return { key: category.id, label: category.title, to: '/welfare' };
       return { key: category.id, label: category.title, children, match: children.map(child => child.to.split(/[?#]/)[0]) };
@@ -98,7 +103,7 @@ function buildNavItems(publishedMenu, navigationCopy, documentCategories = []) {
 }
 
 export const documentCategoryNames = docs => Array.isArray(docs)
-  ? [...docs].sort((a, b) => Number(a.category_sort_order ?? 0) - Number(b.category_sort_order ?? 0) || Number(a.category_id ?? 0) - Number(b.category_id ?? 0))
+  ? docs.filter(isCentreDoc).sort((a, b) => Number(a.category_sort_order ?? 0) - Number(b.category_sort_order ?? 0) || Number(a.category_id ?? 0) - Number(b.category_id ?? 0))
       .map(doc => doc.category).filter((name, index, list) => name && list.indexOf(name) === index)
   : [];
 

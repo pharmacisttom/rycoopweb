@@ -110,8 +110,7 @@ export const ADMIN_SIDEBAR_GROUPS = [
     thaiLabel: 'จัดการเนื้อหาและข่าวสาร',
     icon: FileText,
     items: [
-      { label: 'ข่าวสาร & ประกาศ', to: '/admin/content?tab=news', permissions: ['news.view'] },
-      { label: 'ประกาศสำคัญ', to: '/admin/workspace', permissions: ['announcements.view'] },
+      { label: 'ข่าวประชาสัมพันธ์', to: '/admin/content?tab=news', permissions: ['news.view'] },
       { label: 'คำถามที่พบบ่อย (FAQ)', to: '/admin/content?tab=faqs', permissions: ['faqs.view'] },
       { label: 'ข้อมูลสหกรณ์ & บุคลากร', to: '/admin/public-content', permissions: ['coop_info.view', 'people.view', 'rates.view', 'products.view'] },
       { label: 'เจ้าหน้าที่และรูปบุคลากร', to: '/admin/public-content?section=staff', permissions: ['people.view'] },
@@ -129,6 +128,7 @@ export const ADMIN_SIDEBAR_GROUPS = [
       { label: 'จัดการชุดกรรมการและอนุกรรมการ', to: '/admin/public-content?section=boards', permissions: ['people.view'] },
       { label: 'จัดการคณะอนุกรรมการ', to: '/admin/public-content?section=groups', permissions: ['people.view'] },
       { label: 'ศูนย์เอกสาร', to: '/admin/documents', permissions: ['documents.view'] },
+      { label: 'นโยบาย', to: '/admin/governance', permissions: ['documents.view'] },
       { label: 'คลังรูปภาพ (Media Library)', to: '/admin/media', permissions: ['news.view'] },
     ],
   },

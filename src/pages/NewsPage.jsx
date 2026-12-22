@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { CalendarDays, Clock, ChevronLeft, ChevronRight, Link2, Search, X } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { fetchNews, fetchNewsBySlug } from '../services/api';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { fetchAllNews, fetchNewsBySlug } from '../services/api';
 import { normalizeNewsItem } from '../utils/news';
+import AnnouncementsPanel, { useAnnouncements } from '../components/news/AnnouncementsPanel';
+import { NEWS_CATEGORIES, NOTICE_CATEGORY } from '../config/newsCategories';
 import SafeImage from '../components/common/SafeImage';
 import RichTextContent from '../components/common/RichTextContent';
 
@@ -11,6 +13,7 @@ import '../components/common/ContentReaderModal.css';
 import './ListingPages.css';
 
 const ALL_CATEGORIES = 'ทั้งหมด';
+const PER_PAGE = 12;
 
 export default function NewsPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -20,7 +23,6 @@ export default function NewsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
 
   // /news/{slug} is the article's own page (also used by the "read more" button in LINE cards)
   const { slug } = useParams();
@@ -55,9 +57,9 @@ export default function NewsPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);setError('');
-    fetchNews(page).then((result) => {
+    fetchAllNews().then((result) => {
       if (!cancelled && result?.success && Array.isArray(result.data)) {
-        setNewsList(result.data.map(normalizeNewsItem));setTotal(result.meta?.total||0);
+        setNewsList(result.data.map(normalizeNewsItem));
       } else if(!cancelled) {
         setError(result?.message||'โหลดข่าวไม่สำเร็จ');
       }
@@ -65,20 +67,31 @@ export default function NewsPage() {
       if (!cancelled) setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [page]);
+  }, []);
 
-  const [activeCategory, setActiveCategory] = useState(ALL_CATEGORIES);
-  const categories = [ALL_CATEGORIES, ...Array.from(new Set(newsList.map(item => item.category).filter(Boolean)))];
+  // The category is part of the address, so it can be linked to and survives the back button.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('category');
+  const activeCategory = NEWS_CATEGORIES.includes(requested) ? requested
+    : ['important', 'announcements'].includes(searchParams.get('tab')) ? NOTICE_CATEGORY // links from before the categories
+      : ALL_CATEGORIES;
+  const setActiveCategory = (name) => { setPage(1); setSearchParams(name === ALL_CATEGORIES ? {} : { category: name }, { replace: true }); };
   const keyword = searchTerm.trim().toLowerCase();
   const filteredNews = newsList.filter(item =>
     (activeCategory === ALL_CATEGORIES || item.category === activeCategory) &&
     (!keyword || item.title.toLowerCase().includes(keyword) || item.category.toLowerCase().includes(keyword))
   );
-  const showFeatured = page === 1 && !keyword && activeCategory === ALL_CATEGORIES && filteredNews.length > 1;
-  const featured = showFeatured ? filteredNews[0] : null;
-  const gridNews = showFeatured ? filteredNews.slice(1) : filteredNews;
-  const totalPages =Math.max(1, Math.ceil(total / 12));
-  const changePage = (next) => { setPage(next); setActiveCategory(ALL_CATEGORIES); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const totalPages = Math.max(1, Math.ceil(filteredNews.length / PER_PAGE));
+  const currentPage = Math.min(page, totalPages);
+  const pageNews = filteredNews.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+  const showFeatured = currentPage === 1 && !keyword && activeCategory === ALL_CATEGORIES && filteredNews.length > 1;
+  const featured = showFeatured ? pageNews[0] : null;
+  const gridNews = showFeatured ? pageNews.slice(1) : pageNews;
+  const changePage = (next) => { setPage(next); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+  const announcements = useAnnouncements();
+  // The announcement files are listed under "ประกาศ", below the news of that category.
+  const showDocs = activeCategory === NOTICE_CATEGORY;
 
   const latest = newsList.filter(item => item.slug !== slug).slice(0, 5);
   const share = encodeURIComponent(shareUrl);
@@ -157,24 +170,19 @@ export default function NewsPage() {
       <div className="container">
 
         <div className="section-title-wrap">
-          <span className="section-badge">ข่าวสารและกิจกรรม</span>
-          <h1 className="section-title">ข่าวสารประชาสัมพันธ์</h1>
+          <span className="section-badge">ข่าวสารและประชาสัมพันธ์</span>
+          <h1 className="section-title">ข่าวสารทั้งหมด</h1>
           <p className="section-subtitle">ติดตามข่าวสาร กิจกรรม และความเคลื่อนไหวล่าสุดของสหกรณ์ออมทรัพย์สาธารณสุขระยอง จำกัด</p>
           <div className="section-line" />
         </div>
 
         {/* Category pills + search on one bar */}
         <div className="news-toolbar">
-          {categories.length > 2 && (
-            <div className="dl-pills news-pills" role="group" aria-label="หมวดหมู่ข่าว">
-              {categories.map((name) => (
-                <button key={name} type="button" aria-pressed={activeCategory === name} onClick={() => setActiveCategory(name)}>
-                  {name}
-                  <span className="news-pill-count">{name === ALL_CATEGORIES ? newsList.length : newsList.filter(i => i.category === name).length}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          <div className="dl-pills news-pills" role="group" aria-label="หมวดหมู่ข่าว">
+            {[ALL_CATEGORIES, ...NEWS_CATEGORIES].map((name) => (
+              <button key={name} type="button" aria-pressed={activeCategory === name} onClick={() => setActiveCategory(name)}>{name}</button>
+            ))}
+          </div>
           <div className="lp-search">
             <Search size={18} aria-hidden="true" />
             <input
@@ -193,8 +201,8 @@ export default function NewsPage() {
           </div>
         </div>
 
-        {!loading && !error && (
-          <p className="dl-count" role="status">แสดง {filteredNews.length} ข่าว{total > 0 ? ` จากทั้งหมด ${total} ข่าว` : ''}</p>
+        {!loading && !error && !(showDocs && filteredNews.length === 0) && (
+          <p className="dl-count" role="status">พบ {filteredNews.length} ข่าว</p>
         )}
 
         {loading&&<p role="status">กำลังโหลดข่าวและกิจกรรม…</p>}
@@ -205,7 +213,6 @@ export default function NewsPage() {
           <article className="nl-featured">
             <div className="nl-featured-img"><SafeImage src={featured.image} alt="" /></div>
             <div className="nl-featured-body">
-              <span className="nl-featured-tag">ข่าวล่าสุด</span>
               <h2 className="nl-featured-title">{featured.title}</h2>
               <div className="nl-meta">
                 <span><Clock size={13} aria-hidden="true" /> {featured.date}</span>
@@ -244,22 +251,24 @@ export default function NewsPage() {
           ))}
         </div>
 
-        {!loading && filteredNews.length === 0 && (
+        {!loading && !error && filteredNews.length === 0 && !showDocs && (
           <div style={{ textAlign: 'center', color: 'var(--text-muted)', marginTop: '2rem' }}>
-            <p>ยังไม่พบข่าวสารที่ตรงกับเงื่อนไข</p>
+            <p>{keyword ? 'ไม่พบข่าวที่ค้นหา' : 'ยังไม่มีข่าวในหมวดนี้'}</p>
             {(searchTerm || activeCategory !== ALL_CATEGORIES) && (
               <button type="button" className="btn btn-outline" onClick={() => { setSearchTerm(''); setActiveCategory(ALL_CATEGORIES); }}>
-                ล้างตัวกรองทั้งหมด
+                ดูข่าวทั้งหมด
               </button>
             )}
           </div>
         )}
 
-        <nav aria-label="หน้าข่าว" className="activity-controls">
-          <button type="button" className="btn btn-outline" disabled={loading||page===1} onClick={()=>changePage(page-1)}>หน้าก่อนหน้า</button>
-          <span>หน้า {page} จาก {totalPages}</span>
-          <button type="button" className="btn btn-outline" disabled={loading||page>=totalPages} onClick={()=>changePage(page+1)}>หน้าถัดไป</button>
-        </nav>
+        {totalPages > 1 && <nav aria-label="หน้าข่าว" className="activity-controls">
+          <button type="button" className="btn btn-outline" disabled={currentPage===1} onClick={()=>changePage(currentPage-1)}>หน้าก่อนหน้า</button>
+          <span>หน้า {currentPage} จาก {totalPages}</span>
+          <button type="button" className="btn btn-outline" disabled={currentPage>=totalPages} onClick={()=>changePage(currentPage+1)}>หน้าถัดไป</button>
+        </nav>}
+
+        {showDocs && <AnnouncementsPanel docs={announcements.docs} status={announcements.status} term={searchTerm} />}
 
       </div>
     </div>
