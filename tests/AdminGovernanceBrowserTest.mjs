@@ -46,7 +46,7 @@ try {
     await page.route('**/csrf-token', (route) => json(route, { token: 'fixture-csrf' }));
     await page.route('**/api/**', (route) => {
       const req = route.request();
-      if (req.method() === 'GET') return json(route, { success: true, data: docs, categories: [{ id: 9, name: 'ธรรมาภิบาล' }] });
+      if (req.method() === 'GET') return json(route, { success: true, data: docs, categories: [{ id: 9, name: 'นโยบาย' }] });
       const id = Number(/documents\/(\d+)\/update$/.exec(new URL(req.url()).pathname)?.[1]);
       const multipart = req.headers()['content-type'].startsWith('multipart/form-data');
       const fields = multipart

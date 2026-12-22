@@ -32,7 +32,7 @@ export const NAV_ITEMS = [
       { label: 'คณะกรรมการดำเนินการ', to: '/board_committee' },
       { label: 'ฝ่ายจัดการและเจ้าหน้าที่', to: '/board_officer' },
       { label: 'จรรยาบรรณ', to: '/ethics' },
-      { label: 'ธรรมาภิบาล', to: '/governance' },
+      { label: 'นโยบาย', to: '/governance' },
     ],
   },
   { key: 'news', label: 'ข่าวสาร', to: '/news' },
@@ -84,7 +84,7 @@ function buildNavItems(publishedMenu, navigationCopy, documentCategories = []) {
       const children = category.items.filter(item => item.enabled && !isHiddenFromMenu(item.path) && !isDocumentsPath(item.path)).map(item => ({ label: tidyMenuLabel(item.title), to: item.path }));
       // These pages are not in the CMS menu whitelist yet, so add them under the About group here.
       if (category.id === 'about') {
-        [{ label: 'จรรยาบรรณ', to: '/ethics' }, { label: 'ธรรมาภิบาล', to: '/governance' }]
+        [{ label: 'จรรยาบรรณ', to: '/ethics' }, { label: 'นโยบาย', to: '/governance' }]
           .forEach(page => { if (!children.some(child => child.to === page.to)) children.push(page); });
       }
       if (isNewsMenu(category.id)) return { key: category.id, label: tidyNewsLabel(category.title), to: '/news' };

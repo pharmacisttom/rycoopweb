@@ -128,7 +128,7 @@ export const ADMIN_SIDEBAR_GROUPS = [
       { label: 'จัดการชุดกรรมการและอนุกรรมการ', to: '/admin/public-content?section=boards', permissions: ['people.view'] },
       { label: 'จัดการคณะอนุกรรมการ', to: '/admin/public-content?section=groups', permissions: ['people.view'] },
       { label: 'ศูนย์เอกสาร', to: '/admin/documents', permissions: ['documents.view'] },
-      { label: 'ธรรมาภิบาล', to: '/admin/governance', permissions: ['documents.view'] },
+      { label: 'นโยบาย', to: '/admin/governance', permissions: ['documents.view'] },
       { label: 'คลังรูปภาพ (Media Library)', to: '/admin/media', permissions: ['news.view'] },
     ],
   },

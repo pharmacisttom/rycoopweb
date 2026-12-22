@@ -3,14 +3,14 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { AdminPageHeader, AdminCard, AdminErrorState, AdminEmptyState, AdminStatusBadge } from '../components/admin/AdminUI';
 import { memberAdminApi } from '../services/memberAdminApi';
-import { GOVERNANCE_CATEGORY, GOVERNANCE_PATH, documentUrl } from '../config/documentCategories';
+import { isGovernanceCategoryName, GOVERNANCE_PATH, documentUrl } from '../config/documentCategories';
 import { showDeleteConfirm, showSuccess, showError } from '../utils/swal';
 import coopLogo from '../assets/branding/coop-logo.webp';
 import './AdminHeroSlidesPage.css';
 import './AdminEbooksPage.css';
 import './AdminGovernancePage.css';
 
-// Governance documents are ordinary documents in the "ธรรมาภิบาล" category, so this page
+// Governance documents are ordinary documents in the "นโยบาย" category, so this page
 // uses the document centre API and needs no server change.
 const MAX_MB = 20;
 const byOrder = (a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0) || Number(a.id) - Number(b.id);
@@ -51,7 +51,7 @@ export default function AdminGovernancePage() {
     return () => c.abort();
   }, [revision]);
 
-  const category = data?.categories.find((c) => c.name === GOVERNANCE_CATEGORY) || null;
+  const category = data?.categories.find((c) => isGovernanceCategoryName(c.name)) || null;
   const books = category ? data.data.filter((d) => String(d.category_id) === String(category.id)).sort(byOrder) : [];
   const canEdit = can('documents.edit');
   const reload = () => setRevision((v) => v + 1);
@@ -89,7 +89,7 @@ export default function AdminGovernancePage() {
       await memberAdminApi('/api/admin/documents' + (editing.id ? `/${editing.id}/update` : ''), { data: form });
       setEditing(null);
       setFile(null);
-      showSuccess('บันทึกแล้ว', 'หน้าธรรมาภิบาลจะแสดงตามนี้');
+      showSuccess('บันทึกแล้ว', 'หน้านโยบายจะแสดงตามนี้');
       reload();
     } catch (err) {
       showError('บันทึกไม่สำเร็จ', err.code === 'STALE_VERSION'
@@ -119,12 +119,12 @@ export default function AdminGovernancePage() {
     const show = book.status !== 'active';
     if (show && !book.file_path) { showError('ยังเผยแพร่ไม่ได้', 'เล่มนี้ยังไม่มีไฟล์ กด “แก้ไข” เพื่อเลือกไฟล์ PDF ก่อน'); return; }
     if (await update(book, { status: show ? 'active' : 'inactive' }, 'เปลี่ยนสถานะไม่สำเร็จ')) {
-      showSuccess(show ? 'เผยแพร่แล้ว' : 'ซ่อนแล้ว', `“${book.title}” ${show ? 'แสดงบนหน้าธรรมาภิบาลแล้ว' : 'ไม่แสดงบนหน้าธรรมาภิบาลแล้ว'}`);
+      showSuccess(show ? 'เผยแพร่แล้ว' : 'ซ่อนแล้ว', `“${book.title}” ${show ? 'แสดงบนหน้านโยบายแล้ว' : 'ไม่แสดงบนหน้านโยบายแล้ว'}`);
     }
   }
 
   async function remove(book) {
-    if (!(await showDeleteConfirm('ลบเล่มนี้?', `“${book.title}” จะหายจากหน้าธรรมาภิบาลและศูนย์เอกสาร ถ้าแค่ไม่อยากให้แสดง ให้กด “ซ่อน” แทน`))) return;
+    if (!(await showDeleteConfirm('ลบเล่มนี้?', `“${book.title}” จะหายจากหน้านโยบายและศูนย์เอกสาร ถ้าแค่ไม่อยากให้แสดง ให้กด “ซ่อน” แทน`))) return;
     setBusy(true);
     try {
       await memberAdminApi(`/api/admin/documents/${book.id}/delete`, { data: { version: book.version } });
@@ -152,7 +152,7 @@ export default function AdminGovernancePage() {
       for (const { book, order } of changes) {
         await memberAdminApi(`/api/admin/documents/${book.id}/update`, { data: { sort_order: order, version: book.version } });
       }
-      showSuccess('บันทึกลำดับแล้ว', 'หน้าธรรมาภิบาลจะเรียงตามนี้');
+      showSuccess('บันทึกลำดับแล้ว', 'หน้านโยบายจะเรียงตามนี้');
     } catch (err) {
       showError('จัดลำดับไม่สำเร็จ', err.message);
     } finally {
@@ -167,10 +167,10 @@ export default function AdminGovernancePage() {
   return (
     <section className="admin-module hs-admin">
       <AdminPageHeader
-        title="ธรรมาภิบาล"
-        description="เอกสารที่แสดงเป็นเล่มบนหน้าธรรมาภิบาล เพิ่ม แก้ไข เปลี่ยนไฟล์ จัดลำดับ หรือซ่อนได้ที่นี่"
+        title="นโยบาย"
+        description="เอกสารที่แสดงเป็นเล่มบนหน้านโยบาย เพิ่ม แก้ไข เปลี่ยนไฟล์ จัดลำดับ หรือซ่อนได้ที่นี่"
         actions={<>
-          <Link className="acc-btn" to={GOVERNANCE_PATH}>ดูหน้าธรรมาภิบาล</Link>
+          <Link className="acc-btn" to={GOVERNANCE_PATH}>ดูหน้านโยบาย</Link>
           {category && can('documents.create') && (
             <button type="button" className="acc-btn primary hs-add" disabled={locked} onClick={() => open(null)}>+ เพิ่มเอกสาร</button>
           )}
@@ -189,7 +189,7 @@ export default function AdminGovernancePage() {
             </label>
             <label className="admin-field">การแสดงผล
               <select className="form-control" value={editing.status} onChange={(e) => setEditing({ ...editing, status: e.target.value })}>
-                <option value="active">เผยแพร่บนหน้าธรรมาภิบาล</option>
+                <option value="active">เผยแพร่บนหน้านโยบาย</option>
                 <option value="inactive">ซ่อนไว้ก่อน</option>
               </select>
             </label>
@@ -203,10 +203,10 @@ export default function AdminGovernancePage() {
 
       {loading && !data && <p role="status">กำลังโหลดข้อมูล...</p>}
       {data && !category && (
-        <AdminEmptyState>ยังไม่มีหมวด “ธรรมาภิบาล” สร้างหมวดชื่อนี้ในศูนย์เอกสารก่อน แล้วกลับมาที่หน้านี้</AdminEmptyState>
+        <AdminEmptyState>ยังไม่มีหมวด “นโยบาย” สร้างหมวดชื่อนี้ในศูนย์เอกสารก่อน แล้วกลับมาที่หน้านี้</AdminEmptyState>
       )}
       {data && category && (
-        <AdminCard title={`เอกสารธรรมาภิบาล (${books.length} เล่ม)`}>
+        <AdminCard title={`เอกสารนโยบาย (${books.length} เล่ม)`}>
           <p className="gov-hint">{canEdit ? 'ลากเล่ม หรือกด ◀ ▶ เพื่อจัดลำดับ ระบบบันทึกให้ทันที เล่มซ้ายสุดแสดงก่อน' : 'บัญชีนี้ดูได้อย่างเดียว'}</p>
           {books.length === 0 ? <AdminEmptyState>ยังไม่มีเอกสาร กด “+ เพิ่มเอกสาร” เพื่อเริ่ม</AdminEmptyState> : (
             <ul className="eb-shelf">
@@ -222,7 +222,7 @@ export default function AdminGovernancePage() {
                 >
                   <div className="eb-cover eb-auto gov-cover" aria-hidden="true">
                     <img src={coopLogo} alt="" width="36" height="36" />
-                    <small>ธรรมาภิบาล</small>
+                    <small>นโยบาย</small>
                     <strong>{book.title}</strong>
                   </div>
                   <strong>{book.title}</strong>

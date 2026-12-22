@@ -30,8 +30,8 @@ export default function GovernancePage() {
       <div className="container">
         <div className="section-title-wrap">
           <span className="section-badge">เกี่ยวกับสหกรณ์</span>
-          <h1 className="section-title">ธรรมาภิบาล</h1>
-          <p className="section-subtitle">กดที่ปกเพื่อเปิดอ่านนโยบายและเอกสารด้านธรรมาภิบาลของสหกรณ์</p>
+          <h1 className="section-title">นโยบาย</h1>
+          <p className="section-subtitle">กดที่ปกเพื่อเปิดอ่านนโยบายและเอกสารของสหกรณ์</p>
           <div className="section-line" />
         </div>
         {status === 'loading' && <p role="status" className="hp-empty">กำลังโหลด...</p>}
