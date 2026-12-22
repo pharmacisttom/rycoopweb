@@ -7,10 +7,10 @@ import { ArrowDown, ArrowUp, Eye, ListPlus, Plus, RotateCcw, Save, Send, Trash2,
 import './AdminMegaMenuPage.css';
 
 const ICONS = ['landmark','award','users','shield','wallet','calculator','file-text','newspaper','megaphone','heart','graduation','stethoscope','download','globe','calendar','receipt','piggy-bank','banknote','check-circle','book-open'];
-const PATHS = ['/','/about','/board_committee','/board_officer','/statistics','/deposits','/rates','/loans','/calculator','/loan-calculator','/loans/calculator','/loan-checklist','/loan-readiness','/loans/checklist','/dividend-estimator','/welfare','/documents','/news','/announcements','/events','/calendar','/contact','/faqs','/verify-receipt','/privacy/policy','/privacy/cookies','/service-unavailable'];
+const PATHS = ['/','/about','/board_committee','/board_officer','/ethics','/governance','/statistics','/deposits','/rates','/loans','/calculator','/loan-calculator','/loans/calculator','/loan-checklist','/loan-readiness','/loans/checklist','/dividend-estimator','/welfare','/documents','/news','/announcements','/events','/calendar','/contact','/faqs','/verify-receipt','/privacy/policy','/privacy/cookies','/service-unavailable'];
 // Thai names for the allowed links, so nobody has to read URLs.
 const PAGE_NAMES = {
-  '/':'หน้าแรก','/about':'ประวัติและวิสัยทัศน์','/board_committee':'คณะกรรมการ','/board_officer':'เจ้าหน้าที่','/statistics':'สถิติ',
+  '/':'หน้าแรก','/about':'ประวัติและวิสัยทัศน์','/board_committee':'คณะกรรมการ','/board_officer':'เจ้าหน้าที่','/ethics':'จรรยาบรรณ','/governance':'นโยบาย','/statistics':'สถิติ',
   '/deposits':'เงินฝาก','/rates':'อัตราดอกเบี้ย','/loans':'เงินกู้','/calculator':'คำนวณเงินกู้','/loan-calculator':'คำนวณเงินกู้ (2)',
   '/loans/calculator':'คำนวณเงินกู้ (3)','/loan-checklist':'เช็คความพร้อมก่อนกู้','/loan-readiness':'เช็คความพร้อมก่อนกู้ (2)',
   '/loans/checklist':'เช็คความพร้อมก่อนกู้ (3)','/dividend-estimator':'ประมาณการปันผล','/welfare':'สวัสดิการ','/documents':'ศูนย์เอกสาร',

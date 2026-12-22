@@ -16,7 +16,7 @@ final class MegaMenuService {
     private const DRAFT = 'mega_menu_draft_v1';
     private const HISTORY = 'mega_menu_previous_v1';
     private const PATHS = [
-        '/', '/about', '/board_committee', '/board_officer', '/statistics',
+        '/', '/about', '/board_committee', '/board_officer', '/ethics', '/governance', '/statistics',
         '/deposits', '/rates', '/loans', '/calculator', '/loan-calculator',
         '/loans/calculator', '/loan-checklist', '/loan-readiness',
         '/loans/checklist', '/dividend-estimator', '/welfare', '/documents',
@@ -39,6 +39,8 @@ final class MegaMenuService {
                 self::item('officers','ฝ่ายจัดการและเจ้าหน้าที่','/board_officer','users','ข้อมูลและโครงสร้างองค์กร'),
                 self::item('finance_stats','ฐานะและสถิติทางการเงิน','/statistics','wallet','ความมั่นคงและธรรมาภิบาล'),
                 self::item('rules','ข้อบังคับและระเบียบ','/documents','file-text','ความมั่นคงและธรรมาภิบาล'),
+                self::item('ethics','จรรยาบรรณ','/ethics','book-open','ความมั่นคงและธรรมาภิบาล'),
+                self::item('policy','นโยบาย','/governance','shield','ความมั่นคงและธรรมาภิบาล'),
             ]],
             ['id'=>'finance','title'=>'บริการทางการเงิน','enabled'=>true,'items'=>[
                 self::item('deposits','เงินฝากออมทรัพย์','/deposits','piggy-bank','เงินฝากและผลตอบแทน'),

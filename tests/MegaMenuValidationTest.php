@@ -18,6 +18,10 @@ check(Menu::validate($hidden)===$hidden,'disable category and item');
 $added=$baseline;$added[1]['items'][]=['id'=>'new_official','title'=>'ประกาศใหม่','description'=>'',
   'group'=>'บริการทางการเงิน','icon'=>'file-text','path'=>'/documents','enabled'=>false];
 check(count(Menu::validate($added)[1]['items'])===7,'add disabled draft item');
+foreach(['/ethics'=>'จรรยาบรรณ','/governance'=>'นโยบาย'] as $path=>$title){
+  $found=array_filter($baseline[0]['items'],fn($i)=>$i['path']===$path&&$i['title']===$title);
+  check(count($found)===1,'about menu has '.$title);
+}
 $unsafe=$baseline;$unsafe[0]['items'][0]['path']='https://evil.example';
 reject($unsafe,'external URL');
 $unsafe=$baseline;$unsafe[0]['items'][0]['path']='/eservice';
