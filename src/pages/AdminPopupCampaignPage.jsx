@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom';
 import {memberAdminApi} from '../services/memberAdminApi';
 import {mediaLibraryApi} from '../services/mediaLibraryApi';
 import {useToast} from '../context/ToastContext';
+import { imageProblem } from '../utils/uploadLimit';
 import './AdminPopupCampaignPage.css';
 
 const empty = {title:'',content:'',button_text:'',button_url:'',desktop_image:'',priority:'normal',status:'inactive'};
@@ -37,9 +38,8 @@ export default function AdminPopupCampaignPage() {
 
   const uploadImage = async file => {
     if (!file) return;
-    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5*1024*1024) {
-      setError('รองรับภาพ JPG, PNG หรือ WEBP ขนาดไม่เกิน 5MB'); return;
-    }
+    const problem = imageProblem(file, 5);
+    if (problem) { setError(problem); return; }
     setBusy(true);setError('');
     try {
       const result = await mediaLibraryApi.upload(file,{folder:'popup',altText:form?.title||'ภาพประชาสัมพันธ์'});

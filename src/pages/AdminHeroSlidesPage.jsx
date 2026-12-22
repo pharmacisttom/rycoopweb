@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AdminPageHeader, AdminCard, AdminErrorState, AdminEmptyState, AdminStatusBadge } from '../components/admin/AdminUI';
 import { memberAdminApi } from '../services/memberAdminApi';
 import { showDeleteConfirm, showSuccess, showError } from '../utils/swal';
+import { imageProblem } from '../utils/uploadLimit';
 import heroOffice from '../assets/hero-coop-office.jpg';
 import './AdminHeroSlidesPage.css';
 
@@ -49,6 +50,8 @@ export default function AdminHeroSlidesPage() {
   async function save(e) {
     e.preventDefault();
     if (busy || !editing) return;
+    const problem = imageProblem(file, 20);
+    if (problem) { showError('รูปไม่ผ่าน', problem); return; }
     const body = new FormData();
     [...textFields.map(([key]) => key), 'priority', 'status'].forEach((key) => body.append(key, editing[key] ?? ''));
     if (file) body.append('image', file);
@@ -99,7 +102,7 @@ export default function AdminHeroSlidesPage() {
         <AdminCard title={editing.id ? 'แก้ไขสไลด์' : 'เพิ่มสไลด์'}>
           <form className="hs-form" onSubmit={save}>
             <img className="hs-preview" src={shownImage} alt="ตัวอย่างรูปสไลด์" />
-            <label className="admin-field">รูปภาพ (JPG, PNG, WEBP — แนะนำรูปแนวนอน กว้าง 1600px ขึ้นไป)
+            <label className="admin-field">รูปภาพ (JPG, PNG, WEBP — ไม่เกิน 20 MB แนะนำรูปแนวนอน กว้าง 1600px ขึ้นไป)
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { setFile(e.target.files[0] || null); setUseDefault(false); }} />
             </label>
             {editing.image_url && !file && (

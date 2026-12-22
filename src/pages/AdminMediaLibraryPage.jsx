@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import AdminControlCenterShell from '../components/admin/AdminControlCenterShell';
 import { mediaLibraryApi } from '../services/mediaLibraryApi';
 import { showDeleteConfirm, showSuccess, showError, showToast } from '../utils/swal';
+import { imageProblem } from '../utils/uploadLimit';
 import './AdminMediaLibraryPage.css';
 import './AdminMediaModern.css';
 
@@ -43,6 +44,8 @@ export default function AdminMediaLibraryPage({ onSelect }) {
   const upload = async (e) => {
     e.preventDefault();
     if (!file || busy) return;
+    const problem = imageProblem(file, 10);
+    if (problem) { setError(problem); showError('อัปโหลดไม่ได้', problem); return; }
     setBusy(true); setError('');
     try {
       await mediaLibraryApi.upload(file, { folder: folder || 'general', altText: uploadAlt, caption: uploadCaption });
@@ -95,7 +98,7 @@ export default function AdminMediaLibraryPage({ onSelect }) {
           <p className="ry-media-help">JPEG, PNG, WebP สูงสุด 10 MB ระบบแปลงเป็น WebP และลบ EXIF</p>
           <div className="ry-media-fields">
             <label>ไฟล์รูปภาพ<input key={fileInputKey} type="file" accept="image/jpeg,image/png,image/webp" required
-              onChange={(e) => setFile(e.target.files?.[0] || null)} /></label>
+              onChange={(e) => { const next = e.target.files?.[0] || null; setFile(next); setError(imageProblem(next, 10)); }} /></label>
             <label>ข้อความอธิบายภาพ (Alt Text)<input value={uploadAlt} maxLength={255}
               onChange={(e) => setUploadAlt(e.target.value)} /></label>
             <label>คำบรรยาย<input value={uploadCaption} maxLength={255}

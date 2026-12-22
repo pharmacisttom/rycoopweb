@@ -11,6 +11,7 @@ import { mediaLibraryApi } from '../services/mediaLibraryApi';
 import { applyPersonPhotoToDraft } from '../utils/personPhotoDraft';
 import { usePublicContent } from '../context/PublicContentContext';
 import { showConfirm, showDeleteConfirm, showSuccess, showError, showToast, showInfo, confirmPublish, showPrompt } from '../utils/swal';
+import { imageProblem } from '../utils/uploadLimit';
 import './PublicContentAdminPage.css';
 import './BoardTermAdminRC06.css';
 import {auditBoardTerms,BOARD_TERMS,BOARD_POSITION_OPTIONS} from '../utils/boardTermAudit';
@@ -202,8 +203,9 @@ export default function PublicContentAdminPage() {
   async function uploadPersonPhoto(file){
     if(!file||!(['boards','staff'].includes(section)||tupleSection(section))||!row||!definition?.canEdit||busy||mediaBusy)return;
     const targetSection=section, targetId=row.id, targetIndex=selected;
-    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>10*1024*1024){
-      setError('รองรับเฉพาะ JPEG, PNG, WebP ขนาดไม่เกิน 10 MB');
+    const problem=imageProblem(file,10);
+    if(problem){
+      setError(problem);
       return;
     }
     setMediaBusy(true);setError('');
