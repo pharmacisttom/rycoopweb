@@ -25,6 +25,7 @@ import RichTextContent from '../components/common/RichTextContent';
 import EditProfileModal from '../components/member/EditProfileModal';
 import ChangePasswordModal from '../components/common/ChangePasswordModal';
 import DashboardHeader from '../components/dashboard/DashboardHeader';
+import { formatMb } from '../utils/uploadLimit';
 import KpiCard from '../components/dashboard/KpiCard';
 import SectionHeader from '../components/dashboard/SectionHeader';
 import StatusBadge from '../components/dashboard/StatusBadge';
@@ -112,7 +113,7 @@ export function LegacyAdminDashboardPage() {
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('ไฟล์รูปภาพมีขนาดใหญ่เกิน 5MB กรุณาเลือกไฟล์ที่มีขนาดเล็กลง');
+      toast.error(`ไฟล์รูปภาพมีขนาด ${formatMb(file.size)} ใหญ่เกิน 5 MB กรุณาลดขนาดรูปแล้วลองใหม่`);
       return;
     }
 

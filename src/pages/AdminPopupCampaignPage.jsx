@@ -134,7 +134,7 @@ export default function AdminPopupCampaignPage() {
         <label>ลิงก์ปุ่ม (เฉพาะ Path ภายในเว็บไซต์ เช่น /loans)
           <input maxLength={300} value={form.button_url} onChange={event=>change('button_url',event.target.value)}/>
         </label>
-        <label>อัปโหลดภาพไปยัง Media Library
+        <label>อัปโหลดภาพไปยัง Media Library (JPG, PNG, WebP ไม่เกิน 5 MB)
           <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={event=>uploadImage(event.target.files?.[0])}/>
         </label>
         {uploadedPreview && <img src={uploadedPreview} alt="ตัวอย่างภาพ Popup ก่อนบันทึก" className="popup-admin__preview"/>}
