@@ -433,6 +433,10 @@ export default function HomePage() {
               {keyStats[0]?.asOf && <p className="hp-note">ข้อมูล ณ เดือน {keyStats[0].asOf}</p>}
             </Card>
           )}
+
+          <Card title="ปฏิทินกิจกรรม" action={<MoreLink to="/calendar">ดูปฏิทินทั้งหมด</MoreLink>}>
+            <HomeTimeline />
+          </Card>
         </div>
 
         <aside className="hp-col" aria-label="บริการสมาชิก">
@@ -593,17 +597,6 @@ export default function HomePage() {
         <p className="container"><Link to="/service-unavailable" className="btn btn-gold">ระบบสมาชิกออนไลน์อยู่ระหว่างดำเนินการ</Link></p>
       )}
       <PublishedDynamicSections />
-      <section className="section hp-calendar" aria-labelledby="hp-calendar-title">
-        <div className="container">
-          <div className="section-title-wrap">
-            <span className="section-badge">กำหนดการ</span>
-            <h2 className="section-title" id="hp-calendar-title">ปฏิทินกิจกรรม</h2>
-            <div className="section-line" />
-          </div>
-          <div className="hp-calendar-body"><HomeTimeline /></div>
-          <div className="hp-card-foot"><MoreLink to="/calendar">ดูปฏิทินทั้งหมด</MoreLink></div>
-        </div>
-      </section>
     </div>
   );
 }

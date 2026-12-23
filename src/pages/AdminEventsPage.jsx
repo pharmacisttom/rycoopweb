@@ -170,7 +170,9 @@ export default function AdminEventsPage() {
                 {cells.slice(r * 7, r * 7 + 7).map((iso, i) => {
                   if (!iso) return <span key={`e${i}`} role="gridcell" className="cal-day is-empty" />;
                   const list = byDay[iso] || [];
-                  const cls = ['cal-day', iso === todayIso && 'is-today', list.length && 'has-events', selected === iso && 'is-selected'].filter(Boolean).join(' ');
+                  // Saturday and Sunday are always red; a day with a "วันหยุด" event turns red by itself.
+                  const redDay = i === 0 || i === 6 || list.some((ev) => ev.category === 'holiday' && ev.status !== 'cancelled');
+                  const cls = ['cal-day', iso === todayIso && 'is-today', list.length && 'has-events', redDay && 'is-red', selected === iso && 'is-selected'].filter(Boolean).join(' ');
                   return (
                     <button key={iso} type="button" role="gridcell" className={cls} aria-pressed={selected === iso}
                       aria-label={`${thaiDate(iso)}${list.length ? ` มี ${list.length} กิจกรรม` : ' ยังไม่มีกิจกรรม'}`}

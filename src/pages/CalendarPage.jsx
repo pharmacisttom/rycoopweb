@@ -23,8 +23,27 @@ const thaiDate = (iso) => {
   return `${d} ${MONTHS[m - 1]} ${y + 543}`;
 };
 
+/** Is the event happening right now? All-day events (no time) are live for the whole of each day they cover. */
+const isLive = (ev, clock) => {
+  const today = isoDay(clock.getFullYear(), clock.getMonth() + 1, clock.getDate());
+  const start = String(ev.start_date);
+  const end = String(ev.end_date || ev.start_date);
+  if (today < start || today > end || ev.status === 'cancelled') return false;
+  if (!ev.start_time) return true;
+  const minutes = clock.getHours() * 60 + clock.getMinutes();
+  const toMin = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+  const from = toMin(ev.start_time);
+  const to = ev.end_time ? toMin(ev.end_time) : 24 * 60;
+  return minutes >= from && minutes < to;
+};
+
 export default function CalendarPage() {
-  const now = new Date();
+  // A clock that ticks every 30 seconds, so "today" and the events in progress update without reloading.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
   const todayIso = isoDay(now.getFullYear(), now.getMonth() + 1, now.getDate());
   const [view, setView] = useState({ y: now.getFullYear(), m: now.getMonth() + 1 });
   const [events, setEvents] = useState([]);
@@ -106,7 +125,9 @@ export default function CalendarPage() {
                     if (!iso) return <span key={`e${i}`} role="gridcell" className="cal-day is-empty" />;
                     const list = byDay[iso] || [];
                     const day = Number(iso.slice(-2));
-                    const cls = ['cal-day', iso === todayIso && 'is-today', list.length && 'has-events', selected === iso && 'is-selected'].filter(Boolean).join(' ');
+                    // Saturday and Sunday are always red; a day with a "วันหยุด" event turns red by itself.
+                  const redDay = i === 0 || i === 6 || list.some((ev) => ev.category === 'holiday' && ev.status !== 'cancelled');
+                  const cls = ['cal-day', iso === todayIso && 'is-today', list.length && 'has-events', redDay && 'is-red', selected === iso && 'is-selected'].filter(Boolean).join(' ');
                     return (
                       <button
                         key={iso}
@@ -119,7 +140,7 @@ export default function CalendarPage() {
                       >
                         <span className="cal-num">{day}</span>
                         {list.slice(0, 2).map((ev) => (
-                          <span key={ev.id} className={`cal-chip is-${ev.category || 'other'}`}>{ev.title}</span>
+                          <span key={ev.id} className={`cal-chip is-${ev.category || 'other'}${iso === todayIso && isLive(ev, now) ? ' is-live' : ''}`}>{ev.title}</span>
                         ))}
                         {list.length > 2 && <span className="cal-more">+{list.length - 2}</span>}
                         {list.length > 0 && <span className="cal-dot" aria-hidden="true" />}
@@ -151,10 +172,11 @@ export default function CalendarPage() {
                   const [, m, d] = String(ev.start_date).split('-').map(Number);
                   const multi = ev.end_date && ev.end_date !== ev.start_date;
                   return (
-                    <li key={ev.id} className={`cal-item is-${ev.category || 'other'}`}>
+                    <li key={ev.id} className={`cal-item is-${ev.category || 'other'}${isLive(ev, now) ? ' is-live' : ''}`}>
                       <span className="cal-date"><b>{d}</b><small>{MONTHS[m - 1].slice(0, 3)}.</small></span>
                       <div className="cal-item-body">
                         <span className="cal-tag">{CATEGORY[ev.category] || CATEGORY.other}</span>
+                        {isLive(ev, now) && <span className="cal-live"><i aria-hidden="true" /> กำลังดำเนินอยู่</span>}
                         <h3>{ev.title}</h3>
                         {ev.description && <p>{ev.description}</p>}
                         <div className="dl-meta">

@@ -414,7 +414,7 @@
 .cal-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal-row + .cal-row { margin-top: 4px; }
 .cal-wd { padding: 0.4rem 0; text-align: center; font: 600 0.8rem var(--font-heading); color: var(--text-muted); }
-.cal-row > .cal-wd:first-child { color: #c0392b; }
+.cal-row > .cal-wd:first-child, .cal-row > .cal-wd:last-child { color: #c0392b; }
 .cal-day {
   position: relative;
   min-height: 86px;
@@ -851,3 +851,24 @@ button.dl-btn:hover { background: var(--primary-600); }
 .ls-box { max-width: 900px; margin: 0 auto 1.5rem; padding: 1rem; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 18px; box-shadow: 0 8px 24px rgba(13, 12, 69, 0.08); text-align: center; }
 .ls-image { display: block; width: 100%; height: auto; border-radius: 10px; }
 .ls-hint { margin: 0.75rem 0 0; font-size: 0.9rem; color: var(--text-muted); }
+
+/* Live: today's date and the events happening right now pulse (stops for people who prefer less motion). */
+@keyframes cal-pulse { 0% { box-shadow: 0 0 0 0 rgba(212, 160, 23, .6); } 70% { box-shadow: 0 0 0 9px rgba(212, 160, 23, 0); } 100% { box-shadow: 0 0 0 0 rgba(212, 160, 23, 0); } }
+@keyframes cal-glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cat, #5a6482) 60%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.cal-day.is-today .cal-num { animation: cal-pulse 1.8s ease-out infinite; }
+.cal-chip.is-live { animation: cal-glow 1.8s ease-out infinite; }
+.cal-item.is-live { animation: cal-glow 2.2s ease-out infinite; }
+.cal-live { justify-self: start; display: inline-flex; align-items: center; gap: .35rem; font: 600 .72rem var(--font-heading); color: #1e7e45; }
+.cal-live i { width: 8px; height: 8px; border-radius: 50%; background: #1e9e55; animation: cal-pulse-green 1.4s ease-out infinite; }
+@keyframes cal-pulse-green { 0% { box-shadow: 0 0 0 0 rgba(30, 158, 85, .6); } 70% { box-shadow: 0 0 0 7px rgba(30, 158, 85, 0); } 100% { box-shadow: 0 0 0 0 rgba(30, 158, 85, 0); } }
+@media (prefers-reduced-motion: reduce) { .cal-day.is-today .cal-num, .cal-chip.is-live, .cal-item.is-live, .cal-live i { animation: none; } }
+
+/* Red days: every Saturday and Sunday, and any day that has a "วันหยุด" event. */
+.cal-day.is-red { background: #fdeceb; border-color: #efb4af; }
+.cal-day.is-red .cal-num { color: #c0392b; }
+.cal-day.is-red:hover:not(.is-empty) { border-color: #c0392b; }
+.cal-day.is-red.is-selected { background: #fbd9d6; border-color: #c0392b; box-shadow: inset 0 0 0 1px #c0392b; }
+[data-theme='dark'] .cal-day.is-red { background: rgba(192, 57, 43, .18); border-color: rgba(239, 130, 120, .45); }
+[data-theme='dark'] .cal-day.is-red .cal-num { color: #ff8f84; }
+[data-theme='dark'] .cal-day.is-red.is-selected { background: rgba(192, 57, 43, .3); }
+.cal-day.is-red.is-today .cal-num { color: #1b1500; }
