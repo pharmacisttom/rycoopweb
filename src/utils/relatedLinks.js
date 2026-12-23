@@ -32,6 +32,14 @@ export const isImageUrl = (url) => typeof url === 'string' && IMAGE_URL.test(url
 export const isRouterPath = (url) => typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')
   && !/^\/(app|api|storage|assets|src)\//.test(url);
 
+export const LOAN_SCHEDULE_LABEL = 'กำหนดการยื่นคำขอกู้';
+/** The picture of the loan schedule: the admin's saved link wins over the built-in picture. */
+export function loanScheduleImage(groups) {
+  const saved = (groups || []).flatMap((g) => g.links || [])
+    .find((l) => l.label === LOAN_SCHEDULE_LABEL && isImageUrl(l.url));
+  return saved ? saved.url.trim() : loanSchedule;
+}
+
 /** Keeps only well-formed groups from the API; null when nothing usable is saved. */
 export function usableGroups(groups) {
   if (!Array.isArray(groups)) return null;

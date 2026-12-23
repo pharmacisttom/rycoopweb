@@ -49,6 +49,7 @@ const AdminHeroSlidesPage = lazy(() => import('./pages/AdminHeroSlidesPage'));
 const AdminEbooksPage = lazy(() => import('./pages/AdminEbooksPage'));
 const AdminFrequentDocsPage = lazy(() => import('./pages/AdminFrequentDocsPage'));
 const AdminRelatedLinksPage = lazy(() => import('./pages/AdminRelatedLinksPage'));
+const AdminLoanSchedulePage = lazy(() => import('./pages/AdminLoanSchedulePage'));
 const AdminGovernancePage = lazy(() => import('./pages/AdminGovernancePage'));
 const AdminHomepageLayoutPage = lazy(() => import('./pages/AdminHomepageLayoutPage'));
 const AdminUserManualPage = lazy(() => import('./pages/AdminUserManualPage'));
@@ -73,6 +74,7 @@ const AboutPage = lazy(() => import('./pages/AboutPage'));
 const EthicsPage = lazy(() => import('./pages/EthicsPage'));
 const GovernancePage = lazy(() => import('./pages/GovernancePage'));
 const ShareholdingPage = lazy(() => import('./pages/ShareholdingPage'));
+const LoanSchedulePage = lazy(() => import('./pages/LoanSchedulePage'));
 const BoardPage = lazy(() => import('./pages/BoardPage'));
 const BoardOfficerPage = lazy(() => import('./pages/BoardOfficerPage'));
 const StatisticsPage = lazy(() => import('./pages/StatisticsPage'));
@@ -115,6 +117,7 @@ const publicRoutes = [
   ['/ethics', EthicsPage],
   ['/governance', GovernancePage],
   ['/shareholding', ShareholdingPage],
+  ['/loan-schedule', LoanSchedulePage],
   ['/activities', ActivitiesPage],
   ['/events', ActivitiesPage],
   ['/board', BoardPage],
@@ -198,7 +201,7 @@ export default function App() {
   useVisitorTracker();
   const { isLoggedIn, logout } = useAuth();
   const { pathname } = useLocation();
-  const memberAdminPage = pathname === '/admin' || pathname === '/staff' || pathname.startsWith('/staff/') || pathname === '/dashboard' || pathname === '/admin/dividends/import' || /^\/admin\/(members|access|workspace|public-content|content|mfa|dashboard|analytics|operations|users|roles|permissions|departments|audit-logs|security|backups|health|reports|settings|cms|documents|led|control-center|approvals|welfare|activities|media|layout|popups|hero-slides|frequent-documents|related-links|governance|ebooks|balance-sheets|navigation-copy|mega-menu|manual|login|2fa)(?:\/|$)/.test(pathname);
+  const memberAdminPage = pathname === '/admin' || pathname === '/staff' || pathname.startsWith('/staff/') || pathname === '/dashboard' || pathname === '/admin/dividends/import' || /^\/admin\/(members|access|workspace|public-content|content|mfa|dashboard|analytics|operations|users|roles|permissions|departments|audit-logs|security|backups|health|reports|settings|cms|documents|led|control-center|approvals|welfare|activities|media|layout|popups|hero-slides|frequent-documents|related-links|loan-schedule|governance|ebooks|balance-sheets|navigation-copy|mega-menu|manual|login|2fa)(?:\/|$)/.test(pathname);
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -287,6 +290,7 @@ export default function App() {
             <Route path="/admin/ebooks" element={<StaffProtectedRoute roles={['super_admin']}><AdminEbooksPage key="annual" /></StaffProtectedRoute>} />
             <Route path="/admin/balance-sheets" element={<StaffProtectedRoute roles={['super_admin']}><AdminEbooksPage key="balance" category="balance" /></StaffProtectedRoute>} />
             <Route path="/admin/frequent-documents" element={<StaffProtectedRoute roles={['super_admin']}><AdminFrequentDocsPage /></StaffProtectedRoute>} />
+            <Route path="/admin/loan-schedule" element={<StaffProtectedRoute roles={['super_admin']}><AdminLoanSchedulePage /></StaffProtectedRoute>} />
             <Route path="/admin/related-links" element={<StaffProtectedRoute roles={['super_admin']}><AdminRelatedLinksPage /></StaffProtectedRoute>} />
             <Route path="/admin/manual" element={<StaffProtectedRoute><AdminUserManualPage /></StaffProtectedRoute>} />
             <Route path="/admin/public-content" element={<StaffProtectedRoute anyPermissions={['coop_info.view','people.view','rates.view','products.view']}><PublicContentAdminPage /></StaffProtectedRoute>} />

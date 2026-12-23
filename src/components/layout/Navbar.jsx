@@ -38,11 +38,13 @@ export const NAV_ITEMS = [
   { key: 'news', label: 'ข่าวสาร', to: '/news' },
   { key: 'docs', label: 'เอกสาร', match: ['/documents'], children: [{ label: 'เอกสารทั้งหมด', to: '/documents' }] },
   {
-    key: 'finance', label: 'บริการ', match: ['/membership', '/deposits', '/loans', '/loan-checklist', '/welfare', '/verify-receipt', '/faqs'],
+    key: 'finance', label: 'บริการ', match: ['/membership', '/deposits', '/shareholding', '/loans', '/loan-schedule', '/loan-checklist', '/welfare', '/verify-receipt', '/faqs'],
     children: [
       { label: 'สมัครสมาชิก', to: '/membership' },
       { label: 'เงินฝากและอัตราดอกเบี้ย', to: '/deposits' },
+      { label: 'ตารางการถือหุ้น', to: '/shareholding' },
       { label: 'เงินกู้', to: '/loans' },
+      { label: 'ตารางยื่นคำขอกู้', to: '/loan-schedule' },
       { label: 'สวัสดิการสมาชิก', to: '/welfare' },
       { label: 'เช็คความพร้อมก่อนกู้', to: '/loan-checklist' },
       { label: 'โปรแกรมคำนวณเงินกู้', to: '/calculator' },
@@ -85,6 +87,11 @@ function buildNavItems(publishedMenu, navigationCopy, documentCategories = []) {
       // These pages are not in the CMS menu whitelist yet, so add them under the About group here.
       if (category.id === 'about') {
         [{ label: 'จรรยาบรรณ', to: '/ethics' }, { label: 'นโยบาย', to: '/governance' }]
+          .forEach(page => { if (!children.some(child => child.to === page.to)) children.push(page); });
+      }
+      // Same for the share table and the loan application schedule under the finance group.
+      if (category.id === 'finance') {
+        [{ label: 'ตารางการถือหุ้น', to: '/shareholding' }, { label: 'ตารางยื่นคำขอกู้', to: '/loan-schedule' }]
           .forEach(page => { if (!children.some(child => child.to === page.to)) children.push(page); });
       }
       if (isNewsMenu(category.id)) return { key: category.id, label: tidyNewsLabel(category.title), to: '/news' };

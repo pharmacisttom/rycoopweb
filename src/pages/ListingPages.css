@@ -847,3 +847,7 @@ button.dl-btn:hover { background: var(--primary-600); }
   .an-list .dl-btn { grid-column: auto; width: 44px; min-height: 44px; padding: 0; justify-content: center; }
   .an-list .dl-btn span { display: none; }
 }
+
+.ls-box { max-width: 900px; margin: 0 auto 1.5rem; padding: 1rem; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 18px; box-shadow: 0 8px 24px rgba(13, 12, 69, 0.08); text-align: center; }
+.ls-image { display: block; width: 100%; height: auto; border-radius: 10px; }
+.ls-hint { margin: 0.75rem 0 0; font-size: 0.9rem; color: var(--text-muted); }
