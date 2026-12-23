@@ -51,6 +51,7 @@ export const NAV_ITEMS = [
       { label: 'คำถามที่พบบ่อย', to: '/faqs' },
     ],
   },
+  { key: 'calendar', label: 'ปฏิทิน', to: '/calendar' },
   { key: 'contact', label: 'ติดต่อเรา', to: '/contact' },
 ];
 
@@ -66,7 +67,7 @@ const isUnder = (pathname, base) => pathname === base || pathname.startsWith(`${
 const COPY_KEYS = { home: 'home_nav', about: 'about_nav', news: 'news_nav', finance: 'finance_nav' };
 
 // Pages kept out of the public menu even when the CMS menu still lists them.
-const HIDDEN_MENU_PATHS = ['/statistics', '/dividend-estimator', '/calendar'];
+const HIDDEN_MENU_PATHS = ['/statistics', '/dividend-estimator'];
 export const isHiddenFromMenu = (path) => HIDDEN_MENU_PATHS.includes(String(path || '').split(/[?#]/)[0]);
 
 // Drop the "6 ประเภท" count from menu labels (the CMS title still carries it).
@@ -100,6 +101,8 @@ function buildNavItems(publishedMenu, navigationCopy, documentCategories = []) {
     }).filter(category => category.to || category.children.length);
     const newsAt = categories.findIndex(category => isNewsMenu(category.key));
     categories.splice(newsAt >= 0 ? newsAt + 1 : categories.length, 0, docsItem);
+    // the events calendar is a plain link after "เอกสาร" (not part of the CMS menu)
+    categories.splice(categories.indexOf(docsItem) + 1, 0, NAV_ITEMS.find(item => item.key === 'calendar'));
     return [NAV_ITEMS[0], ...categories, NAV_ITEMS[NAV_ITEMS.length - 1]];
   }
   return NAV_ITEMS.map(item => {

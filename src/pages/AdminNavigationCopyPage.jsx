@@ -110,6 +110,7 @@ export default function AdminNavigationCopyPage() {
       });
       const newsAt = top.findIndex(t => isNewsMenu(t.key));
       top.splice(newsAt >= 0 ? newsAt + 1 : top.length, 0, { key: 'docs' });
+      top.splice(top.findIndex(t => t.key === 'docs') + 1, 0, { key: 'calendar' });
       top.unshift({ key: 'home' });
       top.push({ key: 'contact' });
     } else {
