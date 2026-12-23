@@ -15,6 +15,7 @@ import BalanceSheetShelf from '../components/common/BalanceSheetShelf';
 import { rateText } from '../utils/rateText';
 import { isCentreDoc } from '../config/documentCategories';
 import AnnualReportShelf, { buildReportShelf } from '../components/common/AnnualReportShelf';
+import HomeTimeline from '../components/home/HomeTimeline';
 import { DEFAULT_RELATED_GROUPS, isRouterPath, usableGroups } from '../utils/relatedLinks';
 import { usePublicInformation } from '../context/PublicContentContext';
 import PublishedDynamicSections from '../components/layout/PublishedDynamicSections';
@@ -592,6 +593,17 @@ export default function HomePage() {
         <p className="container"><Link to="/service-unavailable" className="btn btn-gold">ระบบสมาชิกออนไลน์อยู่ระหว่างดำเนินการ</Link></p>
       )}
       <PublishedDynamicSections />
+      <section className="section hp-calendar" aria-labelledby="hp-calendar-title">
+        <div className="container">
+          <div className="section-title-wrap">
+            <span className="section-badge">กำหนดการ</span>
+            <h2 className="section-title" id="hp-calendar-title">ปฏิทินกิจกรรม</h2>
+            <div className="section-line" />
+          </div>
+          <div className="hp-calendar-body"><HomeTimeline /></div>
+          <div className="hp-card-foot"><MoreLink to="/calendar">ดูปฏิทินทั้งหมด</MoreLink></div>
+        </div>
+      </section>
     </div>
   );
 }

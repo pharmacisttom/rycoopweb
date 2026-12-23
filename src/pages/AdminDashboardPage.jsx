@@ -2041,6 +2041,7 @@ const CMS_SECTIONS = [
     { path: '/admin/ebooks', label: 'รายงานประจำปี (Ebook)', hint: 'อัปโหลด PDF และรูปปก', permission: null },
     { path: '/admin/balance-sheets', label: 'สินทรัพย์และหนี้สิน', hint: 'อัปโหลดรายการย่อ', permission: null },
     { path: '/admin/frequent-documents', label: 'เอกสารใช้บ่อย', hint: 'ติ๊กไฟล์ที่จะโชว์บนหน้าแรก', permission: null },
+    { path: '/admin/events', label: 'ปฏิทินกิจกรรม', hint: 'เพิ่มและแก้กำหนดการ ประชุม วันรับกู้ ปันผล', permission: null },
     { path: '/admin/loan-schedule', label: 'ตารางยื่นคำขอกู้', hint: 'เปลี่ยนรูปตารางกำหนดการยื่นกู้', permission: null },
     { path: '/admin/related-links', label: 'ลิงก์หน่วยงานที่เกี่ยวข้อง', hint: 'แก้ลิงก์กล่องท้ายหน้าแรก', permission: null },
   ] },

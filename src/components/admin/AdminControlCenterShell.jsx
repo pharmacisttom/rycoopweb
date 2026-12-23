@@ -121,6 +121,7 @@ export const ADMIN_SIDEBAR_GROUPS = [
       { label: 'เอกสารใช้บ่อย', to: '/admin/frequent-documents', roles: ['super_admin'] },
       { label: 'ลิงก์หน่วยงานที่เกี่ยวข้อง', to: '/admin/related-links', roles: ['super_admin'] },
       { label: 'ตารางยื่นคำขอกู้', to: '/admin/loan-schedule', roles: ['super_admin'] },
+      { label: 'ปฏิทินกิจกรรม', to: '/admin/events', roles: ['super_admin'] },
       { label: 'จัดการ Ebook', to: '/admin/ebooks', roles: ['super_admin'] },
       { label: 'สินทรัพย์และหนี้สิน', to: '/admin/balance-sheets', roles: ['super_admin'] },
       { label: 'จัดการ Layout หน้าแรก', to: '/admin/layout', roles: ['super_admin'] },

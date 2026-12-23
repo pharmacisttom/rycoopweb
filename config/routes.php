@@ -105,7 +105,7 @@ $router->get('/api/public/news', 'Api\\SpaApiController@news');
 $router->get('/api/public/news/{id}/gallery/{filename}', 'Api\\NewsGalleryImageController@published');
 $router->get('/api/admin/news/{id}/gallery/{filename}', 'Api\\NewsGalleryImageController@admin', [AuthMiddleware::class, new PermissionMiddleware('news', 'view')]);
 $router->get('/api/public/announcements', 'Api\\SpaApiController@announcements');
-$router->get('/api/public/events', 'Api\\SpaApiController@events');
+$router->get('/api/public/events', 'Admin\\EventCmsController@published');
 $router->get('/api/public/documents', 'Api\\SpaApiController@documents');
 $router->get('/api/public/documents/{id}/download', 'Public\\DocumentController@download');
 $router->get('/api/public/activities', 'Api\\ActivityGalleryController@publicAlbums');
@@ -118,6 +118,13 @@ $router->group(['prefix'=>'api/admin/hero-slides','middleware'=>[AuthMiddleware:
     $r->post('','Admin\\HeroSlideCmsController@store',[CsrfMiddleware::class]);
     $r->post('/{id}/update','Admin\\HeroSlideCmsController@update',[CsrfMiddleware::class]);
     $r->post('/{id}/delete','Admin\\HeroSlideCmsController@destroy',[CsrfMiddleware::class]);
+});
+
+$router->group(['prefix'=>'api/admin/events','middleware'=>[AuthMiddleware::class,new RoleMiddleware(['super_admin'])]],function(\App\Core\Router $r){
+    $r->get('','Admin\\EventCmsController@index');
+    $r->post('','Admin\\EventCmsController@store',[CsrfMiddleware::class]);
+    $r->post('/{id}/update','Admin\\EventCmsController@update',[CsrfMiddleware::class]);
+    $r->post('/{id}/delete','Admin\\EventCmsController@destroy',[CsrfMiddleware::class]);
 });
 
 $router->get('/api/public/frequent-documents', 'Admin\\FrequentDocumentController@published');
